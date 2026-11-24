@@ -9,7 +9,9 @@ namespace Stellar.RaidManager;
 // normal player builds no string). One line per NEW mechanic instance (kind, target(s), start), B5 group order,
 // mirror lit-set changes, Mirror Ring plan (blocked / will fire per lit mirror) and which mirrors really fired, Ice
 // Tether green/red changes, Mirror Beam cycle / targets / step 2, and on-me MOVE edges — enough for the next run to
-// validate detection + the EST timings (Rules.Mirror.cs) against the video.
+// validate detection + the EST timings (Rules.Mirror.cs) against the video. Round 1 (2026-11-24) adds the TIMING trail:
+// every Mirror warn as it starts ("warn <name>"), then per instance the predicted hit (from that warn, or the fallback
+// source) and the real end event where one is observable (tornado spawn, tether freeze, repeat dummies / warn, …).
 internal sealed partial class MechanicCalloutTracker
 {
     private readonly HashSet<long> _mjLogged = new();
@@ -42,6 +44,34 @@ internal sealed partial class MechanicCalloutTracker
         float r = MjDist(e.Pos.x, e.Pos.z, MjCx, MjCz);
         McDiag.Info($"[MechMirror] {MjClock()} {kind}: base={e.MonsterId} uuid={e.Uuid} pos=({MjF1(e.Pos.x)},{MjF1(e.Pos.y)},{MjF1(e.Pos.z)}) " +
                     $"r={MjF1(r)} yaw={(float.IsNaN(e.Facing) ? "?" : MjF1(e.Facing))} startAge={Environment.TickCount64 - t0}ms");
+    }
+
+    private void MjLogT(string msg) => McDiag.Info($"[MechMirror] {MjClock()} {msg}");
+
+    // Every Mirror telegraph start (Warns.cs sink) — the raw timeline the predictions are checked against.
+    private void MjLogWarn(long show, long host)
+    {
+        var e = Ent(host);
+        string name = show switch
+        {
+            MjWGuilt => "Guilt Line", MjWBlame => "Blame Mark", MjWWorth => "Worthiness Donut", MjWSpike => "Ice Spikes",
+            MjWTank => "Tank Buster", MjWClone => "Clone Strike", MjWBlizzard => "Blizzard Mark", MjWStar => "Star-Track",
+            MjWBurst => "Zero-Degree Burst", MjWCircle => "Big Circle", MjWCircleMid => "Big Circle (centre)",
+            MjWFire => "Ground Fire", MjWRing => "Mirror Ring", MjWBeam => "Mirror Beam step 1", MjWRepeat => "Mirror Beam step 2",
+            _ => "?",
+        };
+        string who = e == null ? "not in scan yet" : e.IsPlayer ? NameFor(host)
+                   : $"base={e.MonsterId} pos=({MjF1(e.Pos.x)},{MjF1(e.Pos.z)})";
+        McDiag.Info($"[MechMirror] {MjClock()} warn {show} {name}: host={host} {who}");
+    }
+
+    // A buff-on-player mark's timing (once per instance): start source + predicted hit.
+    private void MjLogMark(string kind, in McBuff b, long hit, bool fromWarn)
+    {
+        if (!MjOnce(kind + "#t", b.Target, b.Create)) return;
+        long now = Environment.TickCount64, ct = MjBuffTick(b, 0);
+        McDiag.Info($"[MechMirror] {MjClock()} {kind} timing: from {(fromWarn ? "WARN start" : "buff create (no warn)")} → hit in " +
+                    $"{MjF1((hit - now) / 1000f)}s (= buff create +{(ct > 0 ? (hit - ct).ToString(CultureInfo.InvariantCulture) : "?")}ms) target={NameFor(b.Target)}");
     }
 
     private void MjLogMove(string name, bool moveOut) =>
@@ -95,20 +125,13 @@ internal sealed partial class MechanicCalloutTracker
                     $"(plan said {(s >= 0 && _ringBlocked[s] ? "BLOCKED" : "will fire")})");
     }
 
-    private void MjLogBeamCycle(long t0) =>
-        McDiag.Info($"[MechMirror] {MjClock()} Mirror Beam cycle start (step 1 fires in {MjF1(MjBeamSec)}s, step 2 est. {MjF1(MjRepeatAfterSec)}s)");
-
     private void MjLogBeamTarget(long t0, long clone, long target)
     {
         var c = Ent(clone);
         int s = c != null ? MjSlotOf(c.Pos.x, c.Pos.z) : -1;
         McDiag.Info($"[MechMirror] {MjClock()} Mirror Beam clone at {(s >= 0 ? MjSlotDeg[s] + "°" : "?")} → {NameFor(target)} " +
-                    $"(+{Environment.TickCount64 - t0}ms)");
+                    $"(+{Environment.TickCount64 - t0}ms after the clone warn)");
     }
-
-    private void MjLogBeamRepeat(long t0, long repeatT0) =>
-        McDiag.Info($"[MechMirror] {MjClock()} Mirror Beam step 2: repeat dummies at +{repeatT0 - t0}ms after the cycle start → fire in " +
-                    $"{MjF1((repeatT0 + (long)(MjRepeatSec * 1000f) - Environment.TickCount64) / 1000f)}s");
 
     private static string SlotList(int mask)
     {

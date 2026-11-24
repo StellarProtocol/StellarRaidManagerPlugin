@@ -1,21 +1,26 @@
 namespace Stellar.RaidManager;
 
-// Mirror Judgment boss — buff-on-PLAYER marks (only player carriers count; fire = boss / clone):
-//   B1 Spread        884807 (6 s) on 2 players → row 6.0 s; on-me "Spread — YOU" only; minimap yellow circle per player.
-//   B2 Tank Buster   884800 (5 s) on 1 player  → row 5.0 s (hit ≈ buff end); target "Tank Buster — YOU"; any OTHER
-//                    player inside the target's circle → MOVE OUT card; minimap red circle on the target.
-//   B4 Clone Strike  884841 (1 player) / 884804 (2 players), 10 s buff, warn 3 s → row 3.0 s; on-me "Clone Strike — YOU"
-//                    only; NO warning for others (non-lethal thrust). The clone's ice tornado is B6 (.Mirror.Ice.cs).
-//   Blizzard Mark    884857 (20 s; warn 6 s) on 2 players → row 6.0 s to the storm placement; on-me "Blizzard Mark — YOU"
-//                    / "Place it in front of a lit mirror"; minimap purple storm preview + dashed hint to the nearest lit
-//                    mirror (Minimap.Mirror.cs).
-//   Ice Tether       884840 on the player, fire = tether clone 34003 (at an UNLIT mirror slot) → row (live duration);
-//                    on-me "Ice Tether — YOU" / "Point it at a storm"; minimap clone→player line green when it passes
-//                    through a live storm circle, red when not (TetherThroughStorm).
-// Row countdowns that end before the buff (Blizzard, Clone Strike) simply expire there (Expiry.cs PruneExpired) and the
-// minimap shapes follow the row (drawn only while its countdown runs).
+// Mirror Judgment boss — buff-on-PLAYER marks (only player carriers count; fire = boss). Each countdown runs from the
+// mark's WARN START (Rules.Mirror.Warns.cs MjMarkDur — duration relative to the buff create, so the row keeps the buff
+// as its identity), falling back to the buff create when no warn arrived:
+//   B2 Tank Buster   884800 (5 s buff) on 1 player; warn 884800 3 s → the hit lands at WARN START + 3.0 s (user, run 3:
+//                    the hit came while the old buff-end row still showed 2.0 s). Row, target "Tank Buster — YOU", any
+//                    OTHER player inside the target's circle → MOVE OUT, minimap red circle — all end at the hit.
+//   B4 Clone Strike  884841 (1 player, warn 884841 3 s) / 884804 (2 players — NO warn in any run: its clones 34002 spawn
+//                    with the buff, so the create is the only start) → row 3.0 s; on-me "Clone Strike — YOU" only; NO
+//                    warning for others (non-lethal thrust). Its ice tornado is B6 (.Mirror.Ice.cs).
+//   Blizzard Mark    884857 (20 s buff; warn 884857 6 s) on 2 players → row 6.0 s to the storm placement; on-me
+//                    "Blizzard Mark — YOU" / "Place it in front of a lit mirror"; minimap dashed purple storm preview
+//                    (r 4.2) + dashed hint to the nearest lit mirror (Minimap.Mirror.cs). Its predicted DROP (warn start +
+//                    MjBlizzardTornadoSec) is kept for Ice Tether: before it the tether aims at the marked players.
+//   Ice Spikes (.Mirror.Spikes.cs), Ice Tether (.Mirror.Tether.cs).
+// Rows that end before the buff simply expire there (Expiry.cs PruneExpired) and the minimap shapes follow the row
+// (drawn only while its countdown runs).
 internal sealed partial class MechanicCalloutTracker
 {
+    private long _mjBlizAnchor;                        // latest Blizzard Mark warn start (fallback buff create), 0 = none
+    private long MjBlizDrop => _mjBlizAnchor > 0 ? _mjBlizAnchor + (long)(MjBlizzardTornadoSec * 1000f) : 0;
+
     private void MirrorMarkRows(long now)
     {
         foreach (var b in _buffs)
@@ -23,53 +28,43 @@ internal sealed partial class MechanicCalloutTracker
             if (Ent(b.Target) is not { IsPlayer: true } t) continue;
             switch (b.BaseId)
             {
-                case MjSpreadBuff:
-                    AddTarget(Upsert(MjKeySpread, MjGroup, "Spread", 0, 130, b.Create, b.Dur > 0 ? b.Dur : (long)(MjSpreadSec * 1000f)), b.Target);
-                    if (McDiag.Logs) MjLogBuff("Spread", b);
-                    break;
                 case MjTankBuff:
                 {
-                    long dur = b.Dur > 0 ? b.Dur : (long)(MjTankSec * 1000f);
+                    long dur = MjMarkDur(b, MjWTank, MjTankSec, now, out long hit, out bool fw);
                     AddTarget(Upsert(MjKeyTank, MjGroup, "Tank Buster", 3, 131, b.Create, dur), b.Target);
-                    if (McDiag.Logs) MjLogBuff("Tank Buster", b);
+                    if (McDiag.Logs) MjLogMark("Tank Buster", b, hit, fw);
                     // Others inside the target's circle: MOVE OUT (the target itself gets the YOU card instead).
-                    if (MjLocalOk && t.HasPos && !MjIsLocal(b.Target)
+                    if (now < hit && MjLocalOk && t.HasPos && !MjIsLocal(b.Target)
                         && MjInCircle(_localPos.x, _localPos.z, t.Pos.x, t.Pos.z, MjTankR))
-                        MjOffer("Tank Buster", MjKeyTank, MjBuffTick(b, now) + dur, moveOut: true);
+                        MjOffer("Tank Buster", MjKeyTank, hit, moveOut: true);
                     break;
                 }
                 case MjCloneStrike1:
                 case MjCloneStrike2:
-                    AddTarget(Upsert(b.BaseId == MjCloneStrike1 ? MjKeyClone1 : MjKeyClone2, MjGroup, "Clone Strike", 6, 132,
-                                     b.Create, (long)(MjCloneStrikeSec * 1000f)), b.Target);
-                    if (McDiag.Logs) MjLogBuff("Clone Strike", b);
+                {
+                    bool one = b.BaseId == MjCloneStrike1;
+                    long dur = MjMarkDur(b, one ? MjWClone : 0, MjCloneStrikeSec, now, out long hit, out bool fw);
+                    AddTarget(Upsert(one ? MjKeyClone1 : MjKeyClone2, MjGroup, "Clone Strike", 6, 132, b.Create, dur), b.Target);
+                    if (McDiag.Logs) MjLogMark("Clone Strike", b, hit, fw);
                     break;
+                }
                 case MjBlizzardBuff:
-                    AddTarget(Upsert(MjKeyBlizzard, MjGroup, "Blizzard Mark", 9, 133, b.Create, (long)(MjBlizzardSec * 1000f)), b.Target);
-                    if (McDiag.Logs) MjLogBuff("Blizzard Mark", b);
+                {
+                    long dur = MjMarkDur(b, MjWBlizzard, MjBlizzardSec, now, out long hit, out bool fw);
+                    AddTarget(Upsert(MjKeyBlizzard, MjGroup, "Blizzard Mark", 9, 133, b.Create, dur), b.Target);
+                    long anchor = hit - (long)(MjBlizzardSec * 1000f);
+                    // Newest wave (both players share it); within a wave the earliest start wins (a warn found a scan
+                    // after the buff moves the anchor back to the real start).
+                    if (_mjBlizAnchor == 0 || anchor > _mjBlizAnchor + 5000
+                        || (anchor < _mjBlizAnchor && _mjBlizAnchor - anchor < 5000)) _mjBlizAnchor = anchor;
+                    if (McDiag.Logs) MjLogMark("Blizzard Mark", b, hit, fw);
                     break;
-                case MjTetherBuff:
-                    AddTarget(Upsert(MjKeyTether, MjGroup, "Ice Tether", 8, 134, b.Create, b.Dur), b.Target);
-                    if (McDiag.Logs) { MjLogBuff("Ice Tether", b); MjLogTether(b, TetherThroughStorm(b)); }
-                    break;
+                }
             }
         }
     }
 
-    // True when the clone→player tether segment passes through a live storm (tornado 3400005 / 3400008) circle; null when
-    // the clone or the player has no position (no line to judge).
-    private bool? TetherThroughStorm(in McBuff b)
-    {
-        if (Ent(b.Fire) is not { HasPos: true, MonsterId: MjTetherClone } c || Ent(b.Target) is not { HasPos: true } p) return null;
-        foreach (var e in _ents.Values)
-        {
-            if (!e.HasPos || (e.MonsterId != MjTornadoA && e.MonsterId != MjTornadoB)) continue;
-            if (MjSegHitsCircle(c.Pos.x, c.Pos.z, p.Pos.x, p.Pos.z, e.Pos.x, e.Pos.z, MjTornadoR)) return true;
-        }
-        return false;
-    }
-
     // Row still counting (the minimap draws a mark's shape only while its row's countdown runs — Blizzard / Clone Strike
-    // buffs outlive their rows).
+    // / Tank / spike buffs outlive their rows).
     private bool MjRowLive(string key) => _acc.TryGetValue(key, out _);
 }

@@ -49,6 +49,13 @@ internal static class McWarnPatch
     public static Action<int>? RecTip;                    // ShowTips configId
     private static bool _initLogged, _fallbackLogged;
 
+    // PRODUCTION sink — the ONE non-developer consumer (Mirror Judgment rules, MechanicCalloutTracker.Rules.Mirror.Warns.cs):
+    // (show id, host uuid) for the show ids in LiveShows, set only while the player is in a Mirror Judgment scene (the
+    // rules time every hit from the telegraph START — Mechanic-Callouts.md "Timing rules"). Filtered on the show id BEFORE
+    // the host read, so other telegraphs cost one HashSet lookup. Cold: once per telegraph, a few per second at most.
+    public static Action<long, long>? Live;
+    public static HashSet<long>? LiveShows;
+
     // Tracker-side readers (same entity/position/BaseId paths the tracker scans with): (uuid, entity or null) → text.
     public static Func<long, object?, string>? Describe;
 
@@ -116,13 +123,21 @@ internal static class McWarnPatch
     private static void PostfixInit(object __instance, object __0, long __1, int __2, long __3, object __4, object __5, object __6)
     {
         var rec = RecInit;
-        if (!Active && !SizeActive && rec == null) return;
+        var live = Live;
+        var shows = LiveShows;
+        bool wantLive = live != null && shows != null && shows.Contains(__1);
+        if (!Active && !SizeActive && rec == null && !wantLive) return;
         try
         {
             InitCalls++;
             if (Active && !_initLogged) { _initLogged = true; _log?.Invoke($"[MechWarn] first call (ZWarningEffectShowInfo.Init) at {Now()}"); }
             var host = Get(__instance, "Host", "ShowInfo.Host");
             long hostUuid = Long(Get(host, "Uuid", "ZEntity.Uuid"));
+            if (wantLive)
+            {
+                try { live!(__1, hostUuid); }
+                catch (Exception ex) { Fail("Live", ex.InnerException?.Message ?? ex.Message); }
+            }
             if (rec != null)
             {
                 try { rec(ReadRecord(__instance, hostUuid, __0, __1, __2, __3, __4, __5, __6)); }

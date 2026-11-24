@@ -6,8 +6,9 @@ namespace Stellar.RaidManager;
 // Mirror Judgment boss-room minimap (approved prototype, SPEC_mirror_judgment.md "Minimap"). The disc outline (r 21.4)
 // comes from MinimapArenas.Mirror; the WINDOW only renders while the local player is inside the arena gate
 // (MinimapArenaSpec.HideOutside — false → no view → the map window's ShouldRender hides it; layout editing still shows
-// the test view). Layer order (first = bottom): area dangers (star-track squares, ring / beam areas, circles, fire,
-// tornadoes, walls) → mirror slots + lit outlines + ring plan markers → per-player mark shapes and lines → dots.
+// the test view). Layer order (first = bottom): area dangers (star-track squares, ring / beam areas, big circles, fire,
+// Zero-Degree Burst donut, tornadoes, walls) → mirror slots + lit outlines + ring plan markers → per-player mark shapes and
+// lines → dots. Every shape lives exactly as long as its countdown (each fires from its warn start — Rules.Mirror.cs).
 // Colours follow the palette rule: shapes ON a player are yellow / red / purple / green-red tether (never blue / white);
 // mirrors are objects → blue allowed, lit = amber outline.
 // Polygons reuse pooled float[8] arrays (one per strip, recycled every build — the view is rebuilt wholesale and painted
@@ -30,10 +31,11 @@ internal sealed partial class MechanicCalloutTracker
 
         AddStarRegions();                         // B5 safe-zone squares (.Mirror.Star.cs)
         AddRingRegions(now);                      // Mirror Ring live danger annuli
-        AddBeamRegions(now);                      // Mirror Beam step-1 lines / step-2 strips
-        AddIceRegions(now);                       // tornadoes, walls, big circles, ground fire (.Mirror.Ice.cs)
+        AddBeamRegions(now);                      // Mirror Beam step-1 / step-2 strips (.Mirror.Beam.cs)
+        AddCircleRegions(now);                    // Big Circles, each until its own step fires (.Mirror.Circles.cs)
+        AddIceRegions(now);                       // tornadoes, walls, ground fire, Zero-Degree Burst (.Mirror.Ice.cs)
         AddMirrorSlots(now);                      // mirrors + lit outline + ring plan markers
-        AddMarkRegions();                         // Spread / Tank / Blizzard (+ hint) / Ice Tether
+        AddMarkRegions(now);                      // Ice Spikes / Tank / Blizzard (+ hint) / Ice Tether
 
         AddDots(e => InSpecArena(spec, e), e => e.MonsterId == 34000 ? 3 : -1);
         return true;
@@ -60,42 +62,9 @@ internal sealed partial class MechanicCalloutTracker
         long ms = (long)(MjRingSec * 1000f);
         foreach (var e in _ents.Values)
         {
-            if (e.MonsterId != MjRingDummy || !e.HasPos || now - MjSince(e) >= ms) continue;
+            if (e.MonsterId != MjRingDummy || !e.HasPos || now - MjRingStart(e) >= ms) continue;
             _map.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Ring, X = e.Pos.x, Z = e.Pos.z, RInner = MjRingInnerM,
                                                  ROuter = MjRingOuterM, ClipR = MjArenaR, Color = 3, Style = 4 });
-        }
-    }
-
-    private void AddBeamRegions(long now)
-    {
-        var cy = _beam;
-        if (cy != null && now < cy.Fire1)
-            foreach (var kv in cy.Target)
-            {
-                if (Ent(kv.Key) is not { HasPos: true } c) continue;
-                float dx, dz, len;
-                if (kv.Value != 0 && Ent(kv.Value) is { HasPos: true } t)
-                {
-                    dx = t.Pos.x - c.Pos.x; dz = t.Pos.z - c.Pos.z; len = MathF.Sqrt(dx * dx + dz * dz);
-                    if (len < 0.5f) continue;
-                    dx /= len; dz /= len;
-                }
-                else if (!float.IsNaN(c.Facing)) { (dx, dz) = MjDir(c.Facing); len = MjRepeatLenM; }   // no target yet: its aim
-                else continue;
-                _map.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Polygon,
-                                                     Points = MjStripPoly(c.Pos.x, c.Pos.z, dx, dz, len, MjBeamWidthM), Color = 3, Style = 3 });
-            }
-        if (_repeatT0 <= 0) return;
-        long repMs = (long)(MjRepeatSec * 1000f);
-        int done = 0;                                // one strip per mirror slot (3 dummies per lit mirror)
-        foreach (var e in _ents.Values)
-        {
-            if (e.MonsterId != MjRepeatDummy || !e.HasPos || now - MjSince(e) >= repMs) continue;
-            int s = MjSlotOf(e.Pos.x, e.Pos.z);
-            if (s >= 0) { if ((done & (1 << s)) != 0) continue; done |= 1 << s; }
-            if (!RepeatStrip(e.Pos.x, e.Pos.z, out float x0, out float z0, out float dx, out float dz)) continue;
-            _map.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Polygon,
-                                                 Points = MjStripPoly(x0, z0, dx, dz, MjRepeatLenM, MjRepeatWidthM), Color = 3, Style = 4 });
         }
     }
 
@@ -133,8 +102,9 @@ internal sealed partial class MechanicCalloutTracker
         return p;
     }
 
-    // Shapes on marked players — drawn only while each mark's row is counting.
-    private void AddMarkRegions()
+    // Shapes on marked players — drawn only while each mark's row is counting (Ice Tether: while its cycle runs — its
+    // row is pruned at 0 but the beam may fire a little later).
+    private void AddMarkRegions(long now)
     {
         foreach (var b in _buffs)
         {
@@ -142,14 +112,16 @@ internal sealed partial class MechanicCalloutTracker
             switch (b.BaseId)
             {
                 case MjSpreadBuff when MjRowLive(MjKeySpread):
-                    _map.Regions.Add(MinimapRegion.Disc(p.Pos.x, p.Pos.z, MjSpreadR, 0));
+                    _map.Regions.Add(MinimapRegion.Disc(p.Pos.x, p.Pos.z, MjSpikeR, 0));
                     break;
                 case MjTankBuff when MjRowLive(MjKeyTank):
                     _map.Regions.Add(MinimapRegion.Disc(p.Pos.x, p.Pos.z, MjTankR, 3));
                     break;
                 case MjBlizzardBuff when MjRowLive(MjKeyBlizzard):
                 {
-                    _map.Regions.Add(MinimapRegion.Disc(p.Pos.x, p.Pos.z, MjBlizzardStormR, 9));
+                    var storm = MinimapRegion.Disc(p.Pos.x, p.Pos.z, MjBlizzardStormR, 9);
+                    storm.Style = 5;                                         // dashed purple storm preview
+                    _map.Regions.Add(storm);
                     int s = NearestLitSlot(p.Pos.x, p.Pos.z);
                     if (s >= 0)
                     {
@@ -159,9 +131,9 @@ internal sealed partial class MechanicCalloutTracker
                     }
                     break;
                 }
-                case MjTetherBuff:
+                case MjTetherBuff when MjTetherRunning && MjTetherCurrent(b):
                 {
-                    var through = TetherThroughStorm(b);
+                    var through = TetherThroughStorm(b, now);
                     if (through == null || Ent(b.Fire) is not { } c) break;
                     _map.Regions.Add(MinimapRegion.Line(c.Pos.x, c.Pos.z, p.Pos.x, p.Pos.z, through.Value ? 1 : 3, 3f));
                     break;

@@ -153,6 +153,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
         StopRecording("dispose");
         StopSizeTick();                          // [MechSize] any-scene tick (SizeDiag.cs)
         McWarnPatch.Active = false;
+        McWarnPatch.Live = null; McWarnPatch.LiveShows = null;   // Mirror Judgment warn feed (Rules.Mirror.Warns.cs)
         McBuffEffectPatch.Active = false;
         McBuffEffectPatch.Clear();
         McDiag.Bind(null);
@@ -217,6 +218,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
                 _scene = null; SceneSupported = false; SceneLabel = "";
                 McBuffEffectPatch.Active = Recording;   // the recorder captures ids in any scene
                 McWarnPatch.Active = false;             // telegraph diag: raid only
+                MirrorWarnGate(null);                   // Mirror Judgment warn feed off (Rules.Mirror.Warns.cs)
                 ClearOutput();
                 return;                         // unsupported scene: no entity/buff work at all
             }
@@ -226,6 +228,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
             EnsureEffectPatch();
             McBuffEffectPatch.Active = true;    // record PlayEffect ids only while in a supported scene
             WarnDiagGate(def);                  // developer telegraph hook, raid only (WarnDiag.cs)
+            MirrorWarnGate(def);                // Mirror Judgment warn-start feed (Rules.Mirror.Warns.cs)
 
             bool full = (_tickCount++ & 1) == 0 || _ents.Count == 0;
             var m = McPerf.Begin();

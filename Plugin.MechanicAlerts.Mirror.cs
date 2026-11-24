@@ -6,7 +6,7 @@ namespace Stellar.RaidManager;
 //   • MOVE / MOVE OUT — polled from tracker state (MirrorMove*), same model as the Spin Fan card: slot after the spin
 //     card, above the on-me cards, clears by itself when the player leaves the danger or it fires. Caption = mechanic
 //     name (its row colour family: red), action = "MOVE" (rm.mech.alert.move) or "MOVE OUT" (rm.mech.alert.moveOut —
-//     someone else's Tank Buster circle / Mirror Beam line). Timer = the mechanic's live row (untimed for a tornado).
+//     someone else's Tank Buster circle / Mirror Beam strip). Timer = the mechanic's live row (untimed for a tornado).
 //     One chime per entry; a different mechanic or row builds a new card.
 //   • "<name> — YOU" cards for the marked player — the normal occurrence path (ShowOnMeAlert); only the TEXT is replaced
 //     (MirrorOnMeText): the large action line = "<name> — YOU" (rm.mech.fmt.nameYou), the small caption = the spec's
@@ -52,6 +52,9 @@ public sealed partial class Plugin
             case MechanicCalloutTracker.MjKeyBlizzard: detail = "rm.mech.mj.litMirror"; break;
             case MechanicCalloutTracker.MjKeyTether:   detail = "rm.mech.mj.aimStorm"; break;
             case MechanicCalloutTracker.MjKeySpread:
+                // The row label carries the step ("Ice Spikes · 1/2"); the headline is the plain name.
+                action = _loc.TFormat("rm.mech.fmt.nameYou", McText.T("Ice Spikes"));
+                return true;
             case MechanicCalloutTracker.MjKeyTank:
             case MechanicCalloutTracker.MjKeyClone1:
             case MechanicCalloutTracker.MjKeyClone2:   detail = null; break;

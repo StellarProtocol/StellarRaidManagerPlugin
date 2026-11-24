@@ -61,11 +61,12 @@ internal sealed partial class MechanicCalloutTracker
         McWarnPatch.Install(_warnHarmony ??= _services.Harmony.Create("mechwarn"), _services.Log.Info);
     }
 
-    /// <summary>Uninstalls the telegraph hook when neither a recording nor the Telegraph switch needs it (switch off,
-    /// Developer Mode off, recording stopped). Called by the plugin after any developer switch change.</summary>
+    /// <summary>Uninstalls the telegraph hook when neither a recording, the Telegraph switch nor the Mirror Judgment
+    /// warn feed (Rules.Mirror.Warns.cs — production, while in that dungeon) needs it. Called by the plugin after any
+    /// developer switch change, and by the Mirror feed when the player leaves the dungeon.</summary>
     public void ReleaseWarnPatchIfUnused()
     {
-        if (Recording || McDiag.Telegraph) return;
+        if (Recording || McDiag.Telegraph || McWarnPatch.Live != null) return;
         McWarnPatch.Active = false;
         McSizeProbe.Reset();
         if (McWarnPatch.Installed) McWarnPatch.Uninstall();
