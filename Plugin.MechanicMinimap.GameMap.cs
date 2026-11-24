@@ -9,8 +9,9 @@ namespace Stellar.RaidManager;
 // SHOW GAME MAP (mech_map_gamemap, default OFF): the game's radar floor-plan art under our arena drawing
 // (MechMapArtSource → painter static layer, MechanicMinimapPainter.GameMap.cs). Polled from the texture getter, so
 // only while the map is on screen, and only with a LIVE arena view (supported scene) — a test view never gets art.
-// Off ⇒ no radar access at all and the art buffer is freed. No diagnostics here (Experiment logs [MechMapBg]); only
-// unexpected failures Warn. The art is freed again once no live view has existed for ArtDropAfterMs (left the arena).
+// Off ⇒ no radar access at all and the art buffer is freed. [MechMapBg] calibration lines only with Developer Mode +
+// "Mechanic logs"; otherwise only unexpected failures Warn. The art is freed again once no live view has existed for
+// ArtDropAfterMs (left the arena).
 //
 // MAP BACKGROUND OPACITY (mech_map_bgopacity, 0–100 %, 5 % steps, default 68 % = today's fill): alpha of the
 // background fill AND the game-map art only (painter BgOpacity); grid / regions / dots keep theirs. Baked into the
@@ -30,7 +31,7 @@ public sealed partial class Plugin
         _mechMapGameMap = _cfg.Get<bool>("mech_map_gamemap", false);
         _mechMapBgOpacity = Math.Clamp(_cfg.Get<float>("mech_map_bgopacity", MechanicMinimapPainter.DefaultBgOpacity),
             MechMapBgOpacityMin, MechMapBgOpacityMax);
-        _mechMapArt = new MechMapArtSource(m => _services.Log.Warning(m), diag: null);
+        _mechMapArt = new MechMapArtSource(m => _services.Log.Warning(m), diag: McDiag.Info);
     }
 
     private void SetMechMapGameMap(bool v)

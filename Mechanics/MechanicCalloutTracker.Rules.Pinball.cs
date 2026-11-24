@@ -75,6 +75,9 @@ internal sealed partial class MechanicCalloutTracker
         if (_ballRoundLeadKey.Length > 0 && start <= _ballRoundStart + BallRoundJoinMs) return;   // same round
         _ballRoundStart = start;
         _ballRoundLeadKey = BallKey(uuid, start);
+        if (McDiag.Logs)
+            McDiag.Info($"[MechPinball] on-me alert round lead ball {uuid} " +
+                        $"bounce in {Math.Max(0, start + BallDurMs - Environment.TickCount64)}ms (6 s run)");
     }
 
     /// <summary>The ball row that carries this round's on-me alert (everyone is a potential ricochet target).</summary>

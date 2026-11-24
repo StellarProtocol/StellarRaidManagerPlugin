@@ -115,13 +115,14 @@ internal sealed partial class MechanicCalloutTracker
                 _ringLastPresent.Remove(u);
 
         bool preview = RingPreviewMode();
+        if (McDiag.Logs) LogRingMode();                                 // developer log (Rules.Ring.Diag.cs)
         if (_ringWaves.Count > 0)
         {
             long idle = now - _ringLastNewTick;
             bool reset = preview
                 ? now - _ringLastWaveTick > RingHoldMs || (_ringNew.Count > 0 && idle > RingGapMs)   // hold / new preview
                 : idle > RingGapMs || (!present && idle > RingDespawnGraceMs);                       // gap / despawn
-            if (reset) _ringWaves.Clear();
+            if (reset) { if (McDiag.Logs) LogRingReset(preview); _ringWaves.Clear(); }
         }
 
         foreach (var e in _ringNew) RingJoin(e, now, preview);
@@ -142,15 +143,19 @@ internal sealed partial class MechanicCalloutTracker
         long age = w == null ? long.MaxValue : now - w.StartTick;
         bool lateJoin = w != null && age > RingWaveWindowMs && age <= RingLateJoinMs && _ringNew.Count == 1
                         && w.Ids.Distinct().Count() == 1 && !w.Ids.Contains(e.MonsterId);
+        bool opened = false;
         if (w == null || (age > RingWaveWindowMs && !lateJoin))
         {
-            if (preview && _ringWaves.Count >= RingPreviewWaves) return;   // after a full preview (explode phase?)
+            if (preview && _ringWaves.Count >= RingPreviewWaves)       // after a full preview (explode phase?)
+            { if (McDiag.Logs) LogRingIgnored(e); return; }
             w = new RingWave { N = ++_ringWaveNo, StartTick = now };
             _ringWaves.Add(w);
             _ringLastWaveTick = now;
+            opened = true;
         }
         w.Ids.Add(e.MonsterId);
         w.Uuids.Add(e.Uuid);
+        if (McDiag.Logs) LogRingJoin(e, w, now, opened);
         if (w.Decided) { w.Decided = false; w.Safe = 0; }            // re-decide with the extra body
     }
 
@@ -161,6 +166,7 @@ internal sealed partial class MechanicCalloutTracker
         else if (ids.Count >= 3 || now - w.StartTick > RingWaveWindowMs) w.Safe = 0;  // all 3 / lone body → "?"
         else return;
         w.Decided = true;
+        if (McDiag.Logs) LogRingDecide(w, ids.Count);
     }
 
     // Purge (13023) = preview-then-explode; Clash (13021) / Brutal (13022) = each wave live. Scene id ↔ difficulty is
@@ -171,7 +177,8 @@ internal sealed partial class MechanicCalloutTracker
     // the current step's) + step numbers. A running Purge step survives a sequence reset (copied steps).
     private void AddRingBand()
     {
-        if ((_ringWaves.Count == 0 && _rpCur < 0) || !_ringCentreOk) return;   // no ring body near world (0,0) — centre unknown
+        if (_ringWaves.Count == 0 && _rpCur < 0) return;
+        if (!_ringCentreOk) { if (McDiag.Logs) LogRingCentre(); return; }   // no ring body near world (0,0) — centre unknown
         if (SceneId == 13023) { AddPurgeRingMap(); return; }        // Purge: current STEP's bands + highlight (RingPurge.cs)
         var w = _ringWaves[^1];
         // Latest wave's bodies present = live danger (Clash/Brutal) or the wave being previewed (unknown scene): shade

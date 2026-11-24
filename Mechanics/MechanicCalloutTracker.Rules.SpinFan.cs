@@ -84,7 +84,7 @@ internal sealed partial class MechanicCalloutTracker
         if (s == null) { LocalSpinDanger = false; return; }
         if (now - s.T0 >= SpinSafetyMs) { _spin = null; LocalSpinDanger = false; return; }
         // Row / shape / MOVE live from the wave start until the fire.
-        if (now >= s.FireTick || float.IsNaN(s.ShapeYaw)) { LocalSpinDanger = false; return; }
+        if (now >= s.FireTick || float.IsNaN(s.ShapeYaw)) { LocalSpinDanger = false; if (McDiag.Logs) LogSpin(now); return; }
 
         // Row: "Stops" until the stop (real, else fallback), then "Fire" (format keys, localized at display time).
         var a = Upsert(SpinFanKey, "Spin Fan", s.Dir > 0 ? "Clockwise" : "Counter-clockwise", MechanicCalloutData.BlueSlot,
@@ -93,6 +93,7 @@ internal sealed partial class MechanicCalloutTracker
         a.Phase1 = "rm.mech.fmt.spinStops"; a.Phase2 = "rm.mech.fmt.fire";
 
         LocalSpinDanger = LocalInSpinWedge(s);       // re-evaluated every scan
+        if (McDiag.Logs) LogSpin(now);               // developer [MechSpin] lines (Rules.Ring.Diag.cs)
     }
 
     // Scan hook (non-listed raid dummy, BaseId 1000): the centre stop dummy of the running wave.
@@ -108,6 +109,7 @@ internal sealed partial class MechanicCalloutTracker
         _spinStopSeen.Add(uuid);
         if (_spinStopSeen.Count > 64) _spinStopSeen.Clear();
         s.Stopped = true; s.StopTick = now; s.StopYaw = Norm180(yaw);
+        if (McDiag.Logs) LogSpinStop(uuid, yaw, now);
     }
 
     // Minimap (ring arena): the current shape's wedges as blue fill-only sectors (Sector Style 3).

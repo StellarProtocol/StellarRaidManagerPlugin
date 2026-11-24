@@ -67,7 +67,7 @@ internal sealed partial class MechanicCalloutTracker
     private void ResetDevScene()
     {
         _monsterCandidates.Clear(); _loggedIdTypes.Clear(); _loggedUnknown.Clear(); _loggedRaidRange.Clear();
-        _loggedCarrier.Clear(); CastsSeen = 0; MarkersFound = 0; ResetMapDiag();
+        _loggedCarrier.Clear(); CastsSeen = 0; MarkersFound = 0; ResetMapDiag(); ResetRingDiag();
         if (McDiag.Logs) McDiag.Info($"[MechCallout] scene {SceneId} (framework {FrameworkSceneId}) — per-scene diagnostics reset");
     }
 

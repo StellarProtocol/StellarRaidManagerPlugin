@@ -55,6 +55,8 @@ public sealed partial class Plugin
             UntimedUntil = testMs <= 0 && !o.Row.HasTimer ? Environment.TickCount64 + AlertUntimedMs : 0,
             Caption = _loc.TFormat("rm.mech.alert.onYou", head).ToUpperInvariant(), Action = action, Color = o.Color,
         };
+        if (McDiag.Logs && testMs <= 0)
+            McDiag.Info($"[MechAlert] on-me banner: group=\"{o.Group}\" label=\"{o.Label}\" text=\"{b.Caption} | {b.Action}\"");
         if (o.Row.IsPhased)
         {
             b.ActionP1 = action + " · " + MechPhaseWord(o.Row.Phase1);
@@ -157,6 +159,7 @@ public sealed partial class Plugin
                 Caption = McText.T(_mechTracker.LocalDangerName).ToUpperInvariant(), Action = _loc.T("rm.mech.alert.moveOff"),
                 Color = 3, DangerTile = true,
             };
+            if (McDiag.Logs) McDiag.Info($"[MechAlert] MOVE OFF banner: \"{_dangerBanner.Caption}\" | {cell}");
             long now = Environment.TickCount64;
             if (starting && _alertSound && now - _dangerSoundAt > 3000) { _dangerSoundAt = now; PlayAlertSound(); }
         }
