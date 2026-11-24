@@ -12,7 +12,8 @@ namespace Stellar.RaidManager;
 //           TUNING + TOOLS (Hit offsets → sub-window, Test map cycle, Death Recap on/off + Open last);
 //   right = LIVE READOUT (recessed key/value list, Plugin.MechanicDev.Readout.cs).
 // Every row ends in "?" (the shared help popover). Rows never appear/disappear, so the window keeps its height.
-// Label widths: the longest label in any locale ("Mga log ng telegraph + babala" fil ≈ 205 px bold-13) fits 210.
+// Label widths: the longest label in any locale ("Ukuran telegraf + peringatan" id ≈ 200 px bold-13) fits 210. The
+// widest row (Death Recap: label 210 + chip 64 + pill 124 + ? 24 + 4 gaps) = 446 of the 450 px column interior.
 public sealed partial class Plugin
 {
     private const float DevWidth   = 920f;
@@ -20,7 +21,7 @@ public sealed partial class Plugin
     private const float DevLeftW   = 470f;
     private const float DevRightW  = DevWidth - 24f - DevColGap - DevLeftW;   // 418
     private const float DevLabelW  = 210f;
-    private const float DevPillW   = 92f;    // Start / Stop / "Mark moment" label box ("Markahan ang sandali" fil ≈ 90)
+    private const float DevPillW   = 100f;   // Start / Stop / Mark / Open / Edit… / Open last label box ("Buka terakhir" id ≈ 95)
     private const float DevToolPillW = 196f; // "Edit…", test-map name, "Open last" label box
 
     private const string RecSection   = "rm.mech.dev.rec.title";
