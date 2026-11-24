@@ -281,7 +281,7 @@ internal sealed class MechMapArtSource : IDisposable
         string k = $"{sceneId}|{why}";
         if (_missingLogged == k) return;
         _missingLogged = k;
-        _diag($"[MechMapBg] no game map for scene {sceneId}: {why}{(Art != null ? " (keeping the loaded art)" : "")}");
+        _diag!($"[MechMapBg] no game map for scene {sceneId}: {why}{(Art != null ? " (keeping the loaded art)" : "")}");
     }
 
     private void LogLoad(Texture tex, RawImage? img, int layer, int sceneId)
