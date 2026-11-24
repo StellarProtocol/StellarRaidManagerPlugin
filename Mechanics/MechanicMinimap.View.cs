@@ -43,6 +43,7 @@ internal struct MinimapRegion
     public float StartDeg, EndDeg;     // Sector (world yaw degrees; point = (x + sin·r, z + cos·r))
     public float X2, Z2, WidthPx;      // Line end + stroke width in px (0 → 2)
     public float[]? Points;            // Polygon: world x,z pairs
+    public float ClipR;                // Ring Style 4: clip circle radius around the ARENA origin (world m)
     public int   Color;                // palette slot (MechanicCalloutData.SlotColor)
     public string? Label;              // digits + 'F' / '?' / '#' only (the painter's bitmap font), e.g. "2F"; Style 4 = press order "N"
     public int   Style;                // Rect: 0 = mechanic cell, 1 = cracked floor (hatched), 2 = destroyed floor (dark + X),
@@ -53,6 +54,13 @@ internal struct MinimapRegion
                                        // Ring:    3 = raid ring DANGER band (red fill + heavy edges), 1 = SAFE band (calm outline only)
                                        // Polygon: 3 = DANGER corridor (red fill 0.35, no outline; raid Golem Line)
                                        // Sector:  3 = DANGER ZONE wedge (fill 0.45 in the region colour, no outline; raid Spin Fan)
+                                       // Mirror Judgment additions (MechanicMinimapPainter.Mirror.cs):
+                                       // Sector:  4 = HATCHED danger disc (red fill + stripes + outline), 5 = DASHED outline
+                                       //          (tornado, region colour), 6 = OUTLINE-only ring (Mirror Ring plan marker)
+                                       // Rect:    5 = ice-wall BLOCK (slate), 6 = OUTLINE only in the region colour
+                                       // Polygon: 4 = HATCHED danger strip (red fill + stripes + outline), 5 = OUTLINE only
+                                       // Line:    1 = DASHED (hint line)
+                                       // Ring:    4 = DANGER annulus centred at X/Z (NOT the origin), hatched, clipped to ClipR
 
     public static MinimapRegion Ring(float rInner, float rOuter, int color) =>
         new() { Kind = MinimapRegionKind.Ring, RInner = rInner, ROuter = rOuter, Color = color };

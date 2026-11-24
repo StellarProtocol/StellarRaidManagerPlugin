@@ -151,6 +151,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         if (reg.Kind == MinimapRegionKind.Ring)
         {
             var (ox, oy) = L(0, 0);
+            if (reg.Style == 4) { DrawClippedAnnulus(reg); return; }   // Mirror Ring danger area (.Mirror.cs)
             float ri = reg.RInner * _scale, ro = reg.ROuter * _scale;
             if (reg.Style == 3)
             {
@@ -188,6 +189,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         }
         var (ax, ay) = P(reg.X - reg.HalfX, reg.Z - reg.HalfZ);
         var (bx, by) = P(reg.X + reg.HalfX, reg.Z + reg.HalfZ);
+        if (reg.Style >= 5) { DrawMirrorRect(reg.Style, ax, ay, bx, by, c); return; }   // wall block / outline (.Mirror.cs)
         if (reg.Style != 0) { DrawFloorCell(reg.Style, ax, ay, bx, by, reg.Label); return; }
         _r.FillRect(ax, ay, bx, by, c, 0.22f);
         _r.StrokeRect(MathF.Min(ax, bx), MathF.Min(ay, by), MathF.Max(ax, bx), MathF.Max(ay, by), K(1.5f), c, 0.9f);
@@ -320,6 +322,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     // Style 3 = DANGER ZONE wedge (raid Spin Fan, approved option B): fill only at 0.45 in the region colour, no outline.
     private void DrawSector(in MinimapRegion reg, ColorRgba c)
     {
+        if (reg.Style >= 4) { DrawMirrorDisc(reg, c); return; }   // hatched / dashed / outline discs (.Mirror.cs)
         int n = SectorPoly(reg.X, reg.Z, reg.ROuter, reg.StartDeg, reg.EndDeg);
         if (reg.Style == 3) _r.FillPolygon(_poly, n, c, 0.45f);
         else FillStroke(n, c, 0.24f, 0.92f);
@@ -358,6 +361,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         for (int i = 0; i < n; i++) (_poly[2 * i], _poly[2 * i + 1]) = P(pts[2 * i], pts[2 * i + 1]);
         // Style 3 = danger corridor (Golem Line, approved prototype B): translucent red fill only, like the danger tiles.
         if (reg.Style == 3) { _r.FillPolygon(_poly, n, MechanicCalloutData.SlotColor(3), 0.35f); return; }
+        if (reg.Style >= 4) { DrawMirrorPolygon(n, reg.Style, c); return; }   // hatched strip / outline (.Mirror.cs)
         FillStroke(n, c, 0.24f, 0.92f);
     }
 
@@ -372,6 +376,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     private void DrawLineRegion(in MinimapRegion reg, ColorRgba c)
     {
         var (sx, sy) = P(reg.X, reg.Z); var (ex, ey) = P(reg.X2, reg.Z2);
+        if (reg.Style == 1) { DrawDashedLine(sx, sy, ex, ey, K(reg.WidthPx > 0 ? reg.WidthPx : 2f), c); return; }
         _r.Line(sx, sy, ex, ey, K(reg.WidthPx > 0 ? reg.WidthPx : 2f), c, 0.5f);
     }
 
