@@ -30,6 +30,7 @@ public sealed partial class Plugin
     private const float MechChipLabelW = 230f;                               // ON/OFF sub-options (after the indent)
     private const float MechMainLabelW = MechChipLabelW + RowIndent + RowGap; // a section's main switch: 244, chips aligned
     private const float MechTestAlertW = 140f;   // "Subukan ang alerto" (fil) ≈136 px bold-13
+    private const float MechDevPillW   = 84f;    // "Developer" — "개발자" / "Pengembang" (id) ≈80 px bold-13
 
     private const string ListSection  = "rm.mech.list.title";
     private const string AlertSection = "rm.mech.alert.title";
@@ -49,6 +50,9 @@ public sealed partial class Plugin
             ToolHeader("callouts", () => _loc.T("rm.mech.title"), MechStatus, () => _mechWindow.SetVisible(false),
                 trailing: new RowElement(new HudElement[]
                 {
+                    // Developer Mode only: the amber Caution pill that opens the Mechanic Developer tool (Plugin.MechanicDev*.cs).
+                    new ConditionalElement(() => _devMode && _mechDevWindow != null,
+                        CautionButtonAt(() => _loc.T("rm.mech.dev.pill"), OpenMechDev, MechDevPillW)),
                     NeutralButton(() => _loc.T("rm.mech.alert.test"), TestOnMeAlert, MechTestAlertW),
                     // "Where do the overlays go?" — the HUD layout editor note (moved out of the status line).
                     HelpDot(MechTip("rm.mech.help.layoutTitle", "rm.mech.title", "rm.mech.help.layout")),

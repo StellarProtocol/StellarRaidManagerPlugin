@@ -39,6 +39,25 @@ internal sealed partial class MechanicCalloutTracker
         ? $"{_wideChecked} other entities, {_wideHits} mechanic-buff hits, {_wideMs:0.00} ms (every 1 s)"
         : "-";
 
+    // Raid floor grid (Floor.cs) — tiles seen + damaged cells.
+    public string FloorText
+    {
+        get
+        {
+            if (_scene?.Kind != SceneKind.Raid) return "-";
+            int tiles = 0, cr = 0, de = 0;
+            foreach (var c in _floor)
+            {
+                if (c.TileUuid != 0) tiles++;
+                if (c.State == FloorState.Cracked) cr++; else if (c.State == FloorState.Destroyed) de++;
+            }
+            return $"{tiles} tiles, {cr} cracked, {de} destroyed";
+        }
+    }
+
+    /// <summary>The supported scene being tracked (null outside one) — the developer Hit Offsets list.</summary>
+    internal SceneDef? CurrentScene => _scene;
+
     // ── Scan-side developer logs ────────────────────────────────────────────────────────────────────────────────
     private readonly HashSet<int> _loggedUnknown = new();
     private readonly HashSet<int> _loggedRaidRange = new();

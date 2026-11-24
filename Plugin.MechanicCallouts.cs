@@ -7,8 +7,8 @@ namespace Stellar.RaidManager;
 
 // ── Mechanic Callouts — orchestration + the "Mechanic Callouts" sub-menu ────────────────────────────────────────
 //
-// Ported from StellarExperimentPlugin (user-facing parts only; its diagnostics, recorder and voice callouts stay
-// there). In the supported dungeons/raids (Mechanics/MechanicCallouts.Data.cs) the tracker (Mechanics/
+// Ported from StellarExperimentPlugin; RaidManager is now the ONLY copy. Its diagnostics, Mechanic Recorder, hit-offset
+// tuning and Death Recap live behind the framework's Developer Mode (Plugin.MechanicDev*.cs); voice callouts were dropped. In the supported dungeons/raids (Mechanics/MechanicCallouts.Data.cs) the tracker (Mechanics/
 // MechanicCalloutTracker*.cs) reads who carries which mechanic debuff and feeds three HUD windows:
 //   • the callout LIST  `● <mechanic>  <countdown>  <you>, <others>`        — Plugin.MechanicCalloutsHud.cs
 //   • the MINIMAP (arena, regions, team/boss dots, party markers)           — Plugin.MechanicMinimap.cs
@@ -53,6 +53,7 @@ public sealed partial class Plugin
         if (_mechEnabled) RegisterMechCalloutHud();   // Plugin.MechanicCalloutsHud.cs; off ⇒ never registered
         InitMechanicMinimap();      // Plugin.MechanicMinimap.cs (own toggles + HUD window)
         InitMechanicAlerts();       // Plugin.MechanicAlerts.cs (on-me banner + chime)
+        InitMechanicDev();          // Plugin.MechanicDev.cs — Developer Mode tools (recorder, diagnostics, Death Recap)
 
         // Persisted-on ⇒ start the poll now (it self-gates to in-world + supported scene each tick).
         ApplyMechTrackerEnabled();
@@ -60,6 +61,7 @@ public sealed partial class Plugin
 
     private void DisposeMechanicCallouts()
     {
+        DisposeMechanicDev();
         DisposeMechanicAlerts();
         _mechHudRebuildTick?.Dispose(); _mechHudRebuildTick = null;
         _mechTracker?.Dispose();
@@ -74,7 +76,8 @@ public sealed partial class Plugin
     private void ApplyMechTrackerEnabled()
     {
         _mechTracker.MapEnabled = _mechMapEnabled;
-        _mechTracker.SetEnabled(_mechEnabled || _mechMapEnabled || _alertOn);
+        // + Death Recap (Developer Mode): its carrier attribution needs the scan (Plugin.DeathRecap.cs).
+        _mechTracker.SetEnabled(_mechEnabled || _mechMapEnabled || _alertOn || DeathRecapActive);
         SetMechMapTick(_mechMapEnabled);   // per-frame smooth-dot tick only while the map is on
     }
 

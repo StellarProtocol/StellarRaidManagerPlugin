@@ -221,7 +221,10 @@ internal sealed partial class MechanicCalloutTracker
     private static readonly float[] RingMiddleDeg = { 180f, 90f, 0f }, RingOuterDeg = { 150f, 270f, 30f };
     private const float RingInnerStepDz = 7.5f;
 
-    private void AddRingStepLabel(int step, int safe, int style)
+    private void AddRingStepLabel(int step, int safe, int style) => _map.Regions.Add(RingStepLabel(step, safe, style));
+
+    // Static so the developer test map (MechanicMinimap.TestViews.cs) draws the exact same labels.
+    internal static MinimapRegion RingStepLabel(int step, int safe, int style)
     {
         int k = Math.Clamp(step, 1, RingPreviewWaves);
         float x = 0f, z = (2 - k) * RingInnerStepDz;                   // Inner: left / centre / right row
@@ -234,7 +237,7 @@ internal sealed partial class MechanicCalloutTracker
         }
         var reg = MinimapRegion.Text(x, z, step.ToString());
         reg.Style = style;
-        _map.Regions.Add(reg);
+        return reg;
     }
 
     private void ResetRing()

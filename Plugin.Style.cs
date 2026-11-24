@@ -232,6 +232,15 @@ public sealed partial class Plugin
     private HudElement DangerButton(Func<string> label, Action onClick, float labelW = 0f)
         => PillButton(label, DangerFill, () => SolidLabel(DangerFill()), onClick, labelW);
 
+    // Caution (tinted amber, SDL §3): fill = theme Caution @22 % over the panel, bold label = Caution pushed to 4.5:1 on it
+    // (darkens on Light). Used for the Mechanic Callouts header's Developer Mode pill. Theme-live.
+    private HudElement CautionButtonAt(Func<string> label, Action<WindowRect> onClickRect, float labelW = 0f)
+    {
+        var lbl = new ContrastCache();
+        return PillButton(label, CautionFill, () => lbl.Get(Menu.Caution, CautionFill(), PillMinContrast), NoClick, labelW,
+            onClickRect: onClickRect);
+    }
+
     // A pill that fills a fixed-width cell (equal splits: Prev | Reset | Next, Delete | Cancel). The label box is the
     // cell minus the pill padding, so every pill in the row is exactly `cellW` wide whatever its label.
     private static HudElement FixedCell(float cellW, HudElement pill) => new CellElement(pill, Width: cellW);

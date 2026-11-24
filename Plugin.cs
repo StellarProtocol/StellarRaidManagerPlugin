@@ -164,6 +164,7 @@ public sealed partial class Plugin : IStellarPlugin
             _importWindow.SetVisible(false);
             _exportWindow.SetVisible(false);
             _mechWindow.SetVisible(false);
+            CloseDevWindowsOnLogout();   // Plugin.MechanicDev.cs
         }
         catch (Exception ex) { _services.Log.Warning($"[RaidManager] logout window close failed: {ex.Message}"); }
     }
