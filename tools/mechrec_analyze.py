@@ -15,6 +15,8 @@ Input: JSON Lines written by Raid Manager's Mechanic Recorder (Developer Mode; <
   warn {show, cat, host, hostBase, from, fromBase, tp:[[x,y,z],...], tid:[...], delay:[...], dur, clip?, shape?}
        ground-warning telegraph (ZWarningEffectShowInfo.Init); tp in the same world frame as pos; dur/clip seconds;
        shape = [WarningType, CircleRange, LineWidth, SectorRange, SectorNum]
+       optional (2026-11-24+): face, fixRot, tgtType, wcount (Share2), scale/offset [x,y,z] (ShowInfo scale_/offset_ =
+       real world size), pos [x,y,z] + yaw (caster pose at Init)
   warn_fb {host, hostBase, show, cat}   (NormalShowComp.warningEffect fallback, only while Init never fired)
   tip {id}   (CallLuaBridge.ShowTips configId = MessageTable id)
   ent_spawn kinds: player / monster / dummy / bullet (EEntityType 6/7; base = bullet id) / type<N>.
@@ -274,6 +276,29 @@ def median_or_dash(vals, fmt="{:.2f}"):
     return fmt.format(statistics.median(vals)) if vals else "-"
 
 
+def vec_xz(ws, key):
+    """Median x / z of an optional [x,y,z] field ('-' when no event carries it — older captures)."""
+    vs = [w[key] for w in ws if isinstance(w.get(key), list) and len(w[key]) >= 3]
+    if not vs:
+        return "-"
+    return f"{median_or_dash([v[0] for v in vs])} / {median_or_dash([v[2] for v in vs])}"
+
+
+def share_text(ws):
+    """Median Share2 circle/line/sector + most common secNum, then the most common face/fixRot/tgtType."""
+    sh = [w["shape"] for w in ws if isinstance(w.get("shape"), list) and len(w["shape"]) >= 5]
+    if not sh:
+        return "-"
+    num = Counter(s[4] for s in sh).most_common(1)[0][0]
+    txt = (f"{median_or_dash([s[1] for s in sh])}/{median_or_dash([s[2] for s in sh])}/"
+           f"{median_or_dash([s[3] for s in sh])}/{num}")
+    flags = [(w.get("face"), w.get("fixRot"), w.get("tgtType")) for w in ws if "tgtType" in w]
+    if flags:
+        f, r, t = Counter(flags).most_common(1)[0][0]
+        txt += f", {'-' if f is None else f}/{'-' if r is None else r}/{t}"
+    return txt
+
+
 def section_warns(cap, mons, out):
     out.append("## 6. Ground-warning telegraphs (warn) by showId\n")
     if not cap.warns:
@@ -284,8 +309,8 @@ def section_warns(cap, mons, out):
             by_show[w.get("show", 0)].append(w)
         if len(by_show) > 0.8 * len(cap.warns) and len(cap.warns) > 10:
             out.append("_Most showIds occur once — showId looks per-instance; see the (cat, caster) table below._\n")
-        out.append("| showId | n | first | last | caster base (from / host) | dur (median s) | clip (median s) | targets/telegraph (median, max) | shape type |")
-        out.append("|---|---|---|---|---|---|---|---|---|")
+        out.append("| showId | n | first | last | caster base (from / host) | dur (median s) | clip (median s) | targets/telegraph (median, max) | shape type | scale x/z (median) | offset x/z (median) | share (circle/line/sector/secNum, face/fixRot/tgtType) |")
+        out.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
         for show, ws in sorted(by_show.items(), key=lambda kv: (-len(kv[1]), kv[0])):
             casters = Counter(w.get("fromBase") or w.get("hostBase") or 0 for w in ws)
             ntgt = [max(len(w.get("tp", [])), len(w.get("tid", []))) for w in ws]
@@ -294,7 +319,8 @@ def section_warns(cap, mons, out):
             out.append(f"| {show} | {len(ws)} | {fmt_ms(ws[0]['t'])} | {fmt_ms(ws[-1]['t'])} | {cstr} | "
                        f"{median_or_dash([w.get('dur') for w in ws])} | {median_or_dash([w.get('clip') for w in ws])} | "
                        f"{statistics.median(ntgt)} ({max(ntgt)}) | "
-                       f"{', '.join(f'{s}×{n}' for s, n in shapes.most_common(2))} |")
+                       f"{', '.join(f'{s}×{n}' for s, n in shapes.most_common(2))} | "
+                       f"{vec_xz(ws, 'scale')} | {vec_xz(ws, 'offset')} | {share_text(ws)} |")
         out.append("")
         out.append("By (cat, caster base):\n")
         out.append("| cat | caster base | n | first | last | dur (median s) |")

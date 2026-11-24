@@ -151,6 +151,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
     {
         _tick?.Dispose(); _tick = null;
         StopRecording("dispose");
+        StopSizeTick();                          // [MechSize] any-scene tick (SizeDiag.cs)
         McWarnPatch.Active = false;
         McBuffEffectPatch.Active = false;
         McBuffEffectPatch.Clear();

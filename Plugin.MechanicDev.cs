@@ -112,7 +112,7 @@ public sealed partial class Plugin
         McPerf.Armed     = McDiag.Logs;                      // [MechPerf] window with the general logs
         _mechTracker.HitOverridesOn = _devMode;              // stored overrides apply only in Developer Mode
         _mechTracker.CarriersOn = DeathRecapActive;
-        _mechTracker.ReleaseWarnPatchIfUnused();             // switch off / mode off ⇒ telegraph hook uninstalled
+        _mechTracker.ApplyTelegraphDiag();                   // any-scene [MechSize] tick; switch/mode off ⇒ hook uninstalled
         ApplyDeathRecapActive();                             // Plugin.DeathRecap.cs: subscribe / unsubscribe + windows
         ApplyMechTrackerEnabled();                           // Death Recap needs the tracker scanning
     }

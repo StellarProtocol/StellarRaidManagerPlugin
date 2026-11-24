@@ -45,10 +45,11 @@ internal sealed partial class MechanicCalloutTracker
         EnsureWarnPatch();
         McWarnPatch.Active = true;
         McWarnPatch.Flush();
-        McSizeProbe.Tick();                      // [MechSize] follow-up reads (SizeDiag.cs)
+        // [MechSize] is NOT gated here — it runs in any scene on its own tick (SizeDiag.cs).
     }
 
-    // Lazy install — first raid poll with the switch on, or a Mechanic Recorder start in any scene (Recorder.Warn.cs).
+    // Lazy install — first raid poll / any-scene [MechSize] tick with the switch on (SizeDiag.cs), or a Mechanic
+    // Recorder start in any scene (Recorder.Warn.cs).
     // The Harmony instance is created once and reused across uninstall / re-install (it carries only these patches).
     private HarmonyLib.Harmony? _warnHarmony;
 

@@ -9,78 +9,97 @@ using UnityEngine;
 namespace Stellar.RaidManager;
 
 /// <summary>
-/// Raid telegraph SIZE measurement (Developer Mode only, LOG-ONLY — Rule 12: nothing here feeds the drawing; we bake values
-/// in after the user approves). Method = Boss-Telegraph-Geometry.md:
+/// Telegraph SIZE measurement (Developer Mode only, LOG-ONLY — Rule 12: nothing here feeds the drawing; we bake values
+/// in after the user approves). ANY scene, ANY show id (was raid-only with 4 hard-coded ids until 2026-11-24 — a Mirror
+/// Judgment run logged nothing). Method = Boss-Telegraph-Geometry.md:
 /// <list type="bullet">
-/// <item>At <c>ZWarningEffectShowInfo.Init</c> (McWarnPatch postfix) for the watched show ids: the pooled instance's
-/// <c>scale_</c> / <c>offset_</c> + Share2 shape fields are read NOW (the instance is reused after).</item>
+/// <item>At <c>ZWarningEffectShowInfo.Init</c> (McWarnPatch postfix): the pooled instance's <c>scale_</c> /
+/// <c>offset_</c> + Share2 shape fields + BaseShare duration are read NOW (the instance is reused after).</item>
 /// <item>A follow-up a little later (the decal loads async — <c>runtimeData_[0].EffectId</c> populates a frame late):
 /// the decal <c>ZEffect.GetGo().transform</c> lossyScale / rotation y (sector radius = lossyScale.x, wedge phase =
 /// rotation y vs the caster yaw).</item>
-/// <item>Boxes (golem carpet / cannon laser, WarningType 0) are invisible markers (lossyScale 0) → the VISIBLE beam is
+/// <item>Boxes (WarningType 0, e.g. golem carpet / cannon laser) are invisible markers (lossyScale 0) → the VISIBLE beam is
 /// another <c>p_fx_*</c> effect: <c>ZEffectManager.EffectDict</c> is snapshotted at Init and diffed at the follow-up;
 /// NEW effects near the caster (GO position ≤ <see cref="NearM"/>, or world bounds containing the caster) log their
 /// <c>Renderer.bounds</c> (union of child renderers), localScale and rotation, plus a corridor length × width solved
 /// from the axis-aligned bounds along the caster's facing.</item>
 /// </list>
-/// Every reflection read is try/catch'd; a failure logs once per field and never reaches the tracker. Raid only
-/// (McWarnPatch.Active), at most <see cref="MaxPerWindow"/> instances per show id per 10 s.
+/// Every reflection read is try/catch'd; a failure logs once per field and never reaches the tracker. Armed by
+/// McWarnPatch.SizeActive; at most <see cref="MaxPerWindow"/> instances per show id and <see cref="MaxTotalPerWindow"/>
+/// overall per 10 s (a busy fight can't spam the log or pay the box effect-dict snapshot more often than that).
 /// </summary>
 internal static class McSizeProbe
 {
+    // Raid ids that get the "ours{…}" constants comparison (SizeDiag.cs SizeOurs) and a (box)/(fan) tag. Any other id
+    // is measured too; it's a box when Share2.WarningType == 0.
     private static readonly HashSet<long> BoxShows = new() { 1033010601, 1032002901 };   // cannon laser, golem line
     private static readonly HashSet<long> FanShows = new() { 1031006701, 829133 };       // spin fan stop, spin warn
     private const float NearM = 8f;
-    private const int   MaxPerWindow = 6;
+    private const int   MaxPerWindow = 6, MaxTotalPerWindow = 40;
     private static readonly long[] FollowUpMs = { 400, 1500 };
 
     /// <summary>(uuid) → caster pose for the follow-up (tracker: scan snapshot or direct read).</summary>
     public static Func<long, (bool Ok, Vector3 Pos, float Yaw)>? Pose;
-    /// <summary>(showId) → "our constants" text for a side-by-side comparison.</summary>
+    /// <summary>(showId) → "our constants" text for a side-by-side comparison; "" = not one of ours (nothing printed).</summary>
     public static Func<long, string>? Ours;
+    /// <summary>(uuid) → monster BaseId (players / unknown → 0), same reader as the recorder's hostBase.</summary>
+    public static Func<long, int>? BaseOf;
     private static Action<string>? _log;
     public static void Bind(Action<string> log) => _log = log;
     /// <summary>Drops pending follow-ups (they hold pooled ShowInfo references) — the hook is being uninstalled.</summary>
-    public static void Reset() { _pending.Clear(); _rate.Clear(); }
+    public static void Reset() { _pending.Clear(); _rate.Clear(); _total = default; }
 
     private sealed class Pending
     {
         public object Info = null!;
         public long ShowId, Caster, InitTick;
         public int  N, Step;
+        public bool Box;
         public HashSet<IntPtr> Before = new();
     }
     private static readonly List<Pending> _pending = new();
     private static readonly Dictionary<long, (long Win, int N)> _rate = new();
+    private static (long Win, int N) _total;
     private static int _seq;
 
-    // ── Init (inside McWarnPatch.PostfixInit, raid only) ─────────────────────────────────────────────────────
-    public static void OnInit(object info, object data, long showId, long hostUuid, long fromUuid)
+    // ── Init (inside McWarnPatch.PostfixInit, any scene while SizeActive) ────────────────────────────────────
+    public static void OnInit(object info, object data, long showId, int cat, long hostUuid, long fromUuid)
     {
-        bool box = BoxShows.Contains(showId), fan = FanShows.Contains(showId);
-        if (!box && !fan) return;
         try
         {
             long now = Environment.TickCount64;
+            if (now - _total.Win >= 10_000) _total = (now, 0);
+            if (_total.N >= MaxTotalPerWindow) return;
+            if (_rate.Count > 256) _rate.Clear();              // long session over many scenes: keep the map bounded
             _rate.TryGetValue(showId, out var r);
             if (now - r.Win >= 10_000) r = (now, 0);
             if (r.N >= MaxPerWindow) { _rate[showId] = r; return; }
             _rate[showId] = (r.Win, r.N + 1);
+            _total.N++;
 
-            long caster = fromUuid != 0 ? fromUuid : hostUuid;
-            var p = new Pending { Info = info, ShowId = showId, Caster = caster, InitTick = now, N = ++_seq };
-            var sb = new StringBuilder(256);
-            sb.Append("[MechSize] #").Append(p.N).Append(" init show=").Append(showId).Append(box ? " (box)" : " (fan)")
-              .Append(" host=").Append(hostUuid).Append(" from=").Append(fromUuid)
-              .Append(" scale_=").Append(V(Get(info, "scale_"))).Append(" offset_=").Append(V(Get(info, "offset_")));
             var share = Get(data, "Share2");
+            object? wtype = share != null ? Get(share, "WarningType") : null;
+            bool fan = FanShows.Contains(showId);
+            bool box = BoxShows.Contains(showId) || (!fan && wtype is int wt && wt == 0);
+            long caster = fromUuid != 0 ? fromUuid : hostUuid;
+            var p = new Pending { Info = info, ShowId = showId, Caster = caster, InitTick = now, N = ++_seq, Box = box };
+            var bs = Get(data, "BaseShare");
+            var sb = new StringBuilder(320);
+            sb.Append("[MechSize] #").Append(p.N).Append(" init show=").Append(showId)
+              .Append(box ? " (box)" : fan ? " (fan)" : "").Append(" cat=").Append(cat)
+              .Append(" host=").Append(hostUuid).Append(" from=").Append(fromUuid)
+              .Append(" casterBase=").Append(SafeBase(caster))
+              .Append(" dur=").Append(F(bs != null ? Get(bs, "duration") : null))
+              .Append(" scale_=").Append(V(Get(info, "scale_"))).Append(" offset_=").Append(V(Get(info, "offset_")));
             if (share != null)
-                sb.Append(" share{type=").Append(Get(share, "WarningType")).Append(" sector=").Append(F(Get(share, "SectorRange")))
+                sb.Append(" share{type=").Append(wtype).Append(" sector=").Append(F(Get(share, "SectorRange")))
                   .Append(" secNum=").Append(Get(share, "SectorNum")).Append(" circle=").Append(F(Get(share, "CircleRange")))
                   .Append(" line=").Append(F(Get(share, "LineWidth"))).Append(" faceTgt=").Append(Get(share, "FaceToTarget"))
-                  .Append(" fixRot=").Append(Get(share, "FixRot")).Append('}');
+                  .Append(" fixRot=").Append(Get(share, "FixRot")).Append(" tgtType=").Append(Get(share, "warningTargetType"))
+                  .Append(" count=").Append(Get(share, "WarningCount")).Append('}');
+            else sb.Append(" share=null");
             AppendPose(sb, caster);
-            sb.Append(" ours{").Append(SafeOurs(showId)).Append('}');
+            AppendOurs(sb, showId);
             _log?.Invoke(sb.ToString());
             if (box) foreach (var e in Effects()) { var ptr = PtrOf(e.Ze); if (ptr != IntPtr.Zero) p.Before.Add(ptr); }
             _pending.Add(p);
@@ -89,7 +108,7 @@ internal static class McSizeProbe
         catch (Exception ex) { Fail("OnInit", ex.InnerException?.Message ?? ex.Message); }
     }
 
-    // ── Follow-ups (tracker tick, raid only) ─────────────────────────────────────────────────────────────────
+    // ── Follow-ups (SizeDiag.cs 10 Hz tick, any scene) ─────────────────────────────────────────────────
     public static void Tick()
     {
         if (_pending.Count == 0) return;
@@ -106,7 +125,7 @@ internal static class McSizeProbe
 
     private static void FollowUp(Pending p, long now)
     {
-        bool box = BoxShows.Contains(p.ShowId);
+        bool box = p.Box;
         var pose = SafePose(p.Caster);
         var sb = new StringBuilder(256);
         sb.Append("[MechSize] #").Append(p.N).Append(" +").Append(now - p.InitTick).Append("ms show=").Append(p.ShowId);
@@ -123,7 +142,7 @@ internal static class McSizeProbe
             sb.Append(" radius(lossy.x)=").Append(F(t.lossyScale.x)).Append('}');
         }
         else sb.Append(sid == p.ShowId ? " decal=none(eid 0 / not loaded)" : $" decal=recycled(showId now {sid})");
-        sb.Append(" ours{").Append(SafeOurs(p.ShowId)).Append('}');
+        AppendOurs(sb, p.ShowId);
         _log?.Invoke(sb.ToString());
         if (box && pose.Ok) LogNewEffects(p, pose.Pos, pose.Yaw, now);
     }
@@ -156,7 +175,7 @@ internal static class McSizeProbe
                          $"localScale={V(t.localScale)} lossyScale={V(t.lossyScale)} rotY={F(rotY)} rotY-casterYaw={F(Norm180(rotY - yaw))} " +
                          $"bounds.size={V(b.size)} bounds.center={V(b.center)} renderers={rc} " +
                          $"corridor@casterYaw L={F(len)} W={F(wid)}{(ok ? "" : " (≈45°: unreliable)")} " +
-                         $"corridor@fxRotY L={F(len2)} W={F(wid2)}{(ok2 ? "" : " (≈45°: unreliable)")} ours{{{SafeOurs(p.ShowId)}}}");
+                         $"corridor@fxRotY L={F(len2)} W={F(wid2)}{(ok2 ? "" : " (≈45°: unreliable)")}{OursText(p.ShowId)}");
         }
         if (logged == 0) _log?.Invoke($"[MechSize] #{p.N} +{now - p.InitTick}ms no new p_fx effect near the caster ({seen} new effects total)");
     }
@@ -297,9 +316,19 @@ internal static class McSizeProbe
         catch (Exception ex) { Fail("pose", ex.Message); return (false, default, float.NaN); }
     }
 
-    private static string SafeOurs(long showId)
+    // " ours{…}" for the raid ids the tracker has constants for; "" for every other show id.
+    private static string OursText(long showId)
     {
-        try { return Ours?.Invoke(showId) ?? "?"; } catch { return "?"; }
+        string s;
+        try { s = Ours?.Invoke(showId) ?? ""; } catch { s = "?"; }
+        return s.Length == 0 ? "" : " ours{" + s + "}";
+    }
+    private static void AppendOurs(StringBuilder sb, long showId) => sb.Append(OursText(showId));
+
+    private static int SafeBase(long uuid)
+    {
+        try { return uuid != 0 && BaseOf != null ? BaseOf(uuid) : 0; }
+        catch (Exception ex) { Fail("baseId", ex.Message); return 0; }
     }
 
     private static readonly Dictionary<(Type, string), PropertyInfo?> _props = new();

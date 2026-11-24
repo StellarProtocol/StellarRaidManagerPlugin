@@ -27,7 +27,9 @@ namespace Stellar.RaidManager;
 /// LOG output is gated by <see cref="Active"/> (tracker: raid scenes 13021-13023 only) and rate-limited. Independently,
 /// the Mechanic Recorder sets the <c>Rec*</c> sinks while recording (ANY scene, MechanicCalloutTracker.Recorder.Warn.cs):
 /// every call is handed over un-throttled — the sink only builds a line and enqueues it (writer thread does the IO).
-/// Installed on first need (raid poll with "Telegraph sizes + warnings" on, or a recording start) and UNINSTALLED again
+/// The [MechSize] probe (<see cref="SizeActive"/>, McSizeProbe) is a third, independent consumer: ANY scene, any show id,
+/// while Developer Mode + "Telegraph sizes + warnings" is on (MechanicCalloutTracker.SizeDiag.cs's own 10 Hz tick).
+/// Installed on first need (World tick with "Telegraph sizes + warnings" on, or a recording start) and UNINSTALLED again
 /// (<see cref="Uninstall"/>, user decision 2026-11-24) once neither needs it / Developer Mode turns off — so a normal
 /// player never carries these postfixes. The targets are cold (once per telegraph / tip, no <c>in</c> params), not the
 /// per-frame hot methods the "never unpatch at runtime" rule (Framework-Interop-Foundation.md §3) guards against.
@@ -36,6 +38,8 @@ namespace Stellar.RaidManager;
 internal static class McWarnPatch
 {
     public static bool Active;
+    /// <summary>[MechSize] probe armed (any scene, World + not loading, Developer Mode + Telegraph switch).</summary>
+    public static bool SizeActive;
     public static bool Installed { get; private set; }
     public static int  InitCalls, FallbackCalls, TipCalls;
 
@@ -71,7 +75,7 @@ internal static class McWarnPatch
     /// <summary>Removes the three postfixes (this Harmony instance carries nothing else) and drops every sink.</summary>
     public static void Uninstall()
     {
-        Active = false;
+        Active = false; SizeActive = false;
         RecInit = null; RecFallback = null; RecTip = null;
         if (!Installed) return;
         Installed = false;
@@ -107,11 +111,12 @@ internal static class McWarnPatch
     }
 
     // ── Hooks ────────────────────────────────────────────────────────────────────────────────────────────────
-    // Recorder first (un-throttled, any scene), then the raid-only rate-limited log line.
+    // Recorder first (un-throttled, any scene), then the [MechSize] probe (any scene, own rate limit), then the raid-only
+    // rate-limited [MechWarn] line.
     private static void PostfixInit(object __instance, object __0, long __1, int __2, long __3, object __4, object __5, object __6)
     {
         var rec = RecInit;
-        if (!Active && rec == null) return;
+        if (!Active && !SizeActive && rec == null) return;
         try
         {
             InitCalls++;
@@ -123,7 +128,7 @@ internal static class McWarnPatch
                 try { rec(ReadRecord(__instance, hostUuid, __0, __1, __2, __3, __4, __5, __6)); }
                 catch (Exception ex) { Fail("RecInit", ex.InnerException?.Message ?? ex.Message); }
             }
-            if (Active) McSizeProbe.OnInit(__instance, __0, __1, hostUuid, __3);   // [MechSize] (log-only, own try/catch)
+            if (SizeActive) McSizeProbe.OnInit(__instance, __0, __1, __2, hostUuid, __3);   // [MechSize] (log-only, own try/catch)
             if (!Active || Throttled(hostUuid)) return;
             _log?.Invoke(DescribeInit(__instance, host, hostUuid, __0, __1, __2, __3, __4, __5, __6));
         }
@@ -169,6 +174,9 @@ internal static class McWarnPatch
     {
         var w = new WarnRecord { ShowId = showId, Cat = cat, Host = hostUuid, From = fromUuid,
                                  Clip = Flt(Get(info, "ClipDurationTime", "ShowInfo.ClipDurationTime")) };
+        // Runtime instance size (Boss-Telegraph-Geometry.md: scale_ = the real world size, Share2 dims are shader params).
+        if (Get(info, "scale_", "ShowInfo.scale_") is Vector3 sc) w.Scale = sc;
+        if (Get(info, "offset_", "ShowInfo.offset_") is Vector3 of) w.Offset = of;
         var bs = Get(data, "BaseShare", "ShowDataBase.BaseShare");
         if (bs != null) w.Dur = Flt(Get(bs, "duration", "BaseShare.duration"));
         var share = Get(data, "Share2", "WarningEffectData.Share2");
@@ -179,6 +187,10 @@ internal static class McWarnPatch
             w.Line   = Flt(Get(share, "LineWidth", "Share2.LineWidth"));
             w.Sector = Flt(Get(share, "SectorRange", "Share2.SectorRange"));
             w.SecNum = (int)Long(Get(share, "SectorNum", "Share2.SectorNum"));
+            w.Face    = Bit(Get(share, "FaceToTarget", "Share2.FaceToTarget"));
+            w.FixRot  = Bit(Get(share, "FixRot", "Share2.FixRot"));
+            w.TgtType = (int)Long(Get(share, "warningTargetType", "Share2.warningTargetType"));
+            w.WCount  = (int)Long(Get(share, "WarningCount", "Share2.WarningCount"));
         }
         int nPos = Count(targetPos, "targetPos"), nId = Count(targetId, "targetId"), nDelay = Count(delayTime, "delayTime");
         w.Tp = new Vector3[nPos];
@@ -189,6 +201,8 @@ internal static class McWarnPatch
         for (int i = 0; i < nDelay; i++) w.Delay[i] = Flt(Item(delayTime!, i, "delayTime"));
         return w;
     }
+
+    private static int Bit(object? o) => o is bool b ? (b ? 1 : 0) : -1;   // -1 = unreadable
 
     private static float Flt(object? o)
     {
@@ -330,11 +344,11 @@ internal static class McWarnPatch
         catch (Exception ex) { Fail(field + ".Item", ex.InnerException?.Message ?? ex.Message); return null; }
     }
 
-    // Logged once per field, and only while Active (raid) — a recording elsewhere stays silent and the field is still
-    // reported the first time it fails in the raid.
+    // Logged once per field, and only while a developer log consumer is armed (raid [MechWarn] or [MechSize]) — a plain
+    // recording stays silent and the field is still reported the first time it fails with a log consumer on.
     private static void Fail(string field, string msg)
     {
-        if (Active && _failed.Add(field)) _log?.Invoke($"[MechWarn] read failed {field}: {msg}");
+        if ((Active || SizeActive) && _failed.Add(field)) _log?.Invoke($"[MechWarn] read failed {field}: {msg}");
     }
 
     private static long Long(object? o)
@@ -361,8 +375,9 @@ internal static class McWarnPatch
 internal sealed class WarnRecord
 {
     public long ShowId, Host, From;
-    public int Cat, Shape = -1, SecNum;
+    public int Cat, Shape = -1, SecNum, Face = -1, FixRot = -1, TgtType, WCount;
     public float Dur = float.NaN, Clip = float.NaN, Circle = float.NaN, Line = float.NaN, Sector = float.NaN;
+    public Vector3? Scale, Offset;   // ShowInfo.scale_ / offset_ (null = unreadable)
     public Vector3[] Tp = Array.Empty<Vector3>();
     public long[] Tid = Array.Empty<long>();
     public float[] Delay = Array.Empty<float>();

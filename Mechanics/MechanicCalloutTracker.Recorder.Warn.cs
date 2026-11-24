@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using UnityEngine;
 
 namespace Stellar.RaidManager;
@@ -12,6 +13,9 @@ namespace Stellar.RaidManager;
 //        ZWarningEffectShowInfo.Init. tp = raw target positions (Unity world space = the recorder's `pos` frame);
 //        dur = WarningEffectData.BaseShare.duration (s; ring bodies read 5.0), clip = ShowInfo.ClipDurationTime (s);
 //        shape = Share2 [WarningType, CircleRange, LineWidth, SectorRange, SectorNum]; *Base = BaseId (players/0 → 0).
+//        Size (added 2026-11-24, all optional — older captures lack them): face/fixRot = Share2 FaceToTarget/FixRot
+//        (0/1), tgtType = warningTargetType, wcount = WarningCount (with shape); scale/offset = ShowInfo scale_/offset_
+//        [x,y,z] (scale_ = the real world size, Boss-Telegraph-Geometry.md); pos [x,y,z] + yaw = caster pose at Init.
 //   warn_fb {host, show, cat}   — NormalShowComp.warningEffect fallback, only while Init has never fired (AOT-inline tell)
 //   tip {id}                    — CallLuaBridge.ShowTips configId (MessageTable; C#→Lua only, Lua-side banners missed)
 internal sealed partial class MechanicCalloutTracker
@@ -57,8 +61,22 @@ internal sealed partial class MechanicCalloutTracker
         {
             Key(sb, "shape"); sb.Append('[').Append(w.Shape).Append(','); Num(sb, w.Circle); sb.Append(',');
             Num(sb, w.Line); sb.Append(','); Num(sb, w.Sector); sb.Append(',').Append(w.SecNum).Append(']');
+            if (w.Face >= 0) Kv(sb, "face", w.Face);
+            if (w.FixRot >= 0) Kv(sb, "fixRot", w.FixRot);
+            Kv(sb, "tgtType", w.TgtType); Kv(sb, "wcount", w.WCount);
         }
+        if (w.Scale is { } sc) Vec(sb, "scale", sc);
+        if (w.Offset is { } of) Vec(sb, "offset", of);
+        // Caster pose at Init (from, else host) — the anchor scale_/offset_ apply to. One live read at most, only
+        // while recording.
+        var pose = SizePose(w.From != 0 ? w.From : w.Host);
+        if (pose.Ok) { Vec(sb, "pos", pose.Pos); if (!float.IsNaN(pose.Yaw)) Kv(sb, "yaw", pose.Yaw); }
         Emit(sb);
+    }
+
+    private static void Vec(StringBuilder sb, string k, Vector3 v)
+    {
+        Key(sb, k); sb.Append('['); Num(sb, v.x); sb.Append(','); Num(sb, v.y); sb.Append(','); Num(sb, v.z); sb.Append(']');
     }
 
     private void RecWarnFallback(long host, long showId, int cat)
