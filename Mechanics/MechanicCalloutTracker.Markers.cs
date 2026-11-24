@@ -33,6 +33,7 @@ internal sealed partial class MechanicCalloutTracker
         _map.Markers.Clear();
         if (!ShowMarkers) return;
         WalkMarkers(_markerScratch);
+        MarkersFound = _markerScratch.Count;    // developer readout (Readout.cs)
         foreach (var m in _markerScratch) _map.Markers.Add((m.Slot, m.Pos.x, m.Pos.z));
     }
 
@@ -49,6 +50,7 @@ internal sealed partial class MechanicCalloutTracker
                 _mkResolved = true;
                 _mkEffMgrType = StellarInterop.FindType("Panda.ZEffect.ZEffectManager");   // Panda.ZEffect, not ZGame
                 if (_mkEffMgrType != null) _mkEffectDict = StellarInterop.FindPropertyUp(_mkEffMgrType, "EffectDict");
+                if (McDiag.Logs) McDiag.Info($"[MechMinimap] markers: effMgr={_mkEffMgrType != null} effectDict={_mkEffectDict != null}");
             }
             if (_mkEffMgrType == null || _mkEffectDict == null) return;
             var mgr = StellarInterop.GetSingleton(_mkEffMgrType);

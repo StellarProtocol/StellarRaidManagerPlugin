@@ -23,7 +23,8 @@ namespace Stellar.RaidManager;
 /// <c>BuffEventCustomize</c> (1002) event replaces them with its customize values; <c>BuffEventRemove</c> drops them.
 /// Keyed by (host entId = uuid >> 16, BuffUuid). Recording is gated by <see cref="Active"/> (supported scene only).
 /// Patched once on first need; the framework's IHarmonyHost unpatches on plugin dispose (never at runtime). Only a
-/// patch-target / patch-failure warning is logged (the Experiment build keeps the per-capture diagnostics).
+/// patch-target / patch-failure warning is logged, plus — Developer Mode + "Mechanic logs" only — the per-capture
+/// diagnostics of McBuffEffectPatch.Diag.cs. Recording also runs outside supported scenes while the Mechanic Recorder records.
 /// </summary>
 internal static partial class McBuffEffectPatch
 {
@@ -40,7 +41,7 @@ internal static partial class McBuffEffectPatch
     // Keyed by entId (uuid >> 16), not the full uuid: the local player's entity uuid carries the isClient bit
     // (Threat-Aggro-Tracking.md) which a wire HostUuid may not — the entId part is the stable identity.
     public static bool TryGet(long host, int buffUuid, out int[] ids) => _ids.TryGetValue((host >> 16, buffUuid), out ids!);
-    public static void Clear() => _ids.Clear();
+    public static void Clear() { _ids.Clear(); ClearDiag(); }
 
     public static void Install(Harmony harmony, Action<string> log)
     {
@@ -74,7 +75,11 @@ internal static partial class McBuffEffectPatch
     private static void Patch(Harmony h, MethodInfo? target, string prefix)
     {
         if (target == null) { _log?.Invoke($"[MechCallout] {prefix}: target not found"); return; }
-        try { h.Patch(target, prefix: new HarmonyMethod(typeof(McBuffEffectPatch), prefix)); }
+        try
+        {
+            h.Patch(target, prefix: new HarmonyMethod(typeof(McBuffEffectPatch), prefix));
+            if (McDiag.Logs) McDiag.Info($"[MechCallout] patched {target.DeclaringType?.Name}.{target.Name} (prefix)");
+        }
         catch (Exception ex) { _log?.Invoke($"[MechCallout] patch {target.Name} failed: {ex.Message}"); return; }
         foreach (var p in target.GetParameters()) Warm(p.ParameterType);   // bind the getters now, not mid-fight
     }
@@ -83,12 +88,13 @@ internal static partial class McBuffEffectPatch
     private static void PrefixOnAddBuff(object __instance, object __0)
     {
         if (!Active || __0 == null) return;
+        HitsAddBuff++;
         var pm = McPerf.Begin();
         try
         {
             long host = PLong(__0, "HostUuid");
             if (host == 0) host = HostUuid(__instance);
-            ProcessBuffInfo(host, __0);
+            ProcessBuffInfo("OnAddBuff", host, __0);
         }
         catch (Exception ex) { LogOnce("OnAddBuff", ex); }
         finally { McPerf.EndHook(pm); }
@@ -97,6 +103,7 @@ internal static partial class McBuffEffectPatch
     private static void PrefixOnBuffEffectSync(object __instance, object __0)
     {
         if (!Active || __0 == null) return;
+        HitsEffectSync++;
         var pm = McPerf.Begin();
         try
         {
@@ -107,7 +114,7 @@ internal static partial class McBuffEffectPatch
                 if (eff == null) continue;
                 long host = PLong(eff, "HostUuid");
                 if (host == 0) host = compHost != 0 ? compHost : (compHost = HostUuid(__instance));
-                ProcessEffect(host, eff);
+                ProcessEffect("OnBuffEffectSync", host, eff);
             }
         }
         catch (Exception ex) { LogOnce("OnBuffEffectSync", ex); }
@@ -118,19 +125,20 @@ internal static partial class McBuffEffectPatch
     private static void PrefixParseBuff(object __0, object __1, object __2)
     {
         if (!Active) return;
+        HitsParseBuff++;
         var pm = McPerf.Begin();
         try
         {
             long entHost = __0 != null ? PLong(__0, "Uuid") : 0;
             if (__1 != null && Prop(__1, "BuffInfos") is { } infos)
                 for (int i = 0, n = Count(infos); i < n; i++)
-                    if (At(infos, i) is { } bi) ProcessBuffInfo(HostOr(PLong(bi, "HostUuid"), entHost), bi);
+                    if (At(infos, i) is { } bi) ProcessBuffInfo("parseBuff/BuffInfoSync", HostOr(PLong(bi, "HostUuid"), entHost), bi);
             if (__2 != null)
             {
                 long syncHost = HostOr(PLong(__2, "Uuid"), entHost);
                 if (Prop(__2, "BuffEffects") is { } effs)
                     for (int i = 0, n = Count(effs); i < n; i++)
-                        if (At(effs, i) is { } eff) ProcessEffect(HostOr(PLong(eff, "HostUuid"), syncHost), eff);
+                        if (At(effs, i) is { } eff) ProcessEffect("parseBuff/BuffEffectSync", HostOr(PLong(eff, "HostUuid"), syncHost), eff);
             }
         }
         catch (Exception ex) { LogOnce("parseBuff", ex); }
@@ -140,16 +148,18 @@ internal static partial class McBuffEffectPatch
     private static long HostOr(long a, long b) => a != 0 ? a : b;
 
     // A BuffInfo (add / snapshot): its own LogicEffect PlayEffect ids (upstream observed_buff).
-    private static void ProcessBuffInfo(long host, object info)
+    private static void ProcessBuffInfo(string via, long host, object info)
     {
         int buff = PInt(info, "BuffUuid");
         if (buff == 0 || host == 0) return;
-        var ids = PlayEffectIds(Prop(info, "LogicEffect"), out _);
+        var logic = Prop(info, "LogicEffect");
+        var ids = PlayEffectIds(logic, out _);
         if (ids.Count > 0) Store(host, buff, ids);
+        if (McDiag.Logs) Observe(via, host, buff, PInt(info, "BaseId"), -1, logic, ids);   // .Diag.cs
     }
 
     // A BuffEffect (sync): outer PlayEffect ids override on AddBuff/BuffChange; Customize replaces; Remove drops.
-    private static void ProcessEffect(long host, object eff)
+    private static void ProcessEffect(string via, long host, object eff)
     {
         int buff = PInt(eff, "BuffUuid");
         if (buff == 0 || host == 0) return;
@@ -160,8 +170,9 @@ internal static partial class McBuffEffectPatch
         else
         {
             if (addOrChange && ids.Count > 0) Store(host, buff, ids);
-            if (type == EventCustomize) { var custom = CustomizeValues(logic); if (custom.Count > 0) Store(host, buff, custom); }
+            if (type == EventCustomize) { var custom = CustomizeValues(logic); if (custom.Count > 0) { Store(host, buff, custom); ids = custom; } }
         }
+        if (McDiag.Logs) Observe(via, host, buff, 0, type, logic, ids);   // .Diag.cs
     }
 
     private static void Store(long host, int buff, List<int> ids)

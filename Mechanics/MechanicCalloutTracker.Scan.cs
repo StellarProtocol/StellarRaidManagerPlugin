@@ -18,6 +18,7 @@ internal sealed partial class MechanicCalloutTracker
         _buffs.Clear();
         long localUuid = _services.CombatSnapshot.LocalEntityId.Value;
         long now = Environment.TickCount64;
+        int players = 0, monsters = 0;                 // developer readout (Readout.cs)
         // Positions: the minimap (any scene), reef wave safe-zones, and the raid (arena gate, Preset Return cell).
         bool needPos = MapEnabled || def.Kind == SceneKind.SeaReef || def.Kind == SceneKind.Raid;
 
@@ -56,6 +57,7 @@ internal sealed partial class MechanicCalloutTracker
                     if (probe) ProbeEntity(uuid, obj);
                     if (floor && mid != 0) FloorDummy(uuid, mid, obj);
                     if (def.Kind == SceneKind.Raid && mid == SpinStopDummyId) SpinStopCandidate(uuid, obj, now);   // Rules.SpinFan.cs
+                    if (McDiag.Telegraph && def.Kind == SceneKind.Raid && mid != 0) WarnDummyScan(uuid, type, mid, obj, now);   // WarnDiag.cs
                     if (wide) WideCheck(uuid, obj);
                     continue;
                 }
@@ -75,13 +77,18 @@ internal sealed partial class MechanicCalloutTracker
             }
             if (isPlayer) e.IsDead = ReadDead(obj);
             _ents[uuid] = e;
-            ScanEntityBuffs(uuid, obj, def);
+            if (isPlayer) players++; else monsters++;
+            ScanEntityBuffs(uuid, obj, def, isPlayer);
         }
         if (wide) EndWide();
         if (def.Kind == SceneKind.Raid) RingAddOthers(now);
+        if (McDiag.Telegraph && def.Kind == SceneKind.Raid) WarnDummyEndPass(now);   // WarnDiag.cs
         if (floor && wide) FloorEndPass();
         if (crystals && walk) CrystalEndPass(now);
         _buffs.AddRange(_wideBuffs);                     // last wide pass's hits (≤ 1 s old) join the snapshot (all scenes)
+        if (McDiag.Logs) LogGridCarriers();              // developer: first sighting per (buff, carrier kind) (Readout.cs)
+        if (CarriersOn) UpdateCarrierMemory(now);       // Death Recap carrier attribution (Carriers.cs; dev + Death Recap only)
+        EntitiesScanned = players; MonstersScanned = monsters; MatchedBuffs = _buffs.Count;
         // After the wide merge: 829314's carrier is a scene object (type 3) only the wide scan sees.
         if (def.Kind == SceneKind.Raid) PinballProbeArm(now);   // 829314 seen → keep probing 8 s after
         if (floor) FloorUpdate();                      // tile buffs / reset signals → cell states
@@ -89,7 +96,7 @@ internal sealed partial class MechanicCalloutTracker
     }
 
     // Reads ONE entity's full server buff list into _buffs (scene mechanic ids only).
-    private void ScanEntityBuffs(long uuid, object ent, SceneDef def)
+    private void ScanEntityBuffs(long uuid, object ent, SceneDef def, bool isPlayer)
     {
         var comp = Ref(_piBuffComp, ent);
         if (comp == null) return;
@@ -106,7 +113,9 @@ internal sealed partial class MechanicCalloutTracker
             if (_piItemBaseId == null) return;
 
             int baseId = ReadInt(_piItemBaseId, item);
-            if (baseId != 0 && def.MechanicBuffs.Contains(baseId)) _buffs.Add(ReadBuff(uuid, baseId, item));
+            if (baseId == 0) continue;
+            if (def.MechanicBuffs.Contains(baseId)) _buffs.Add(ReadBuff(uuid, baseId, item));
+            else if (McDiag.Logs || McDiag.Unknown) DevUnlistedBuff(uuid, baseId, item, comp, isPlayer);   // Readout.cs
         }
     }
 
@@ -129,7 +138,12 @@ internal sealed partial class MechanicCalloutTracker
             var slot = AttrSlotFor(box);
             return slot.Fn != null ? slot.Fn(ent) : Convert.ToInt64(_miGetAttrLong.Invoke(ent, new object[] { box, true }) ?? 0L);
         }
-        catch { _attrLongFailed = true; return 0; }   // attr reads are 0 from now on
+        catch
+        {
+            _attrLongFailed = true;                          // attr reads are 0 from now on
+            if (McDiag.Logs) McDiag.Info("[MechCallout] GetAttr<long> threw — attr reads now 0");
+            return 0;
+        }
     }
 
     // AttrDir is yaw in centidegrees (upstream: `value / 100`). 0 is taken at face value (a wave facing exactly 0° is

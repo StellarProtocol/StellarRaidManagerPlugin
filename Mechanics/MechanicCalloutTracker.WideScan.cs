@@ -32,6 +32,8 @@ internal sealed partial class MechanicCalloutTracker
         if (now - _wideAt < WideIntervalMs) return false;
         _wideAt = now;
         _wideNext.Clear();
+        _wideChecked = 0;
+        _wideTicks0 = System.Diagnostics.Stopwatch.GetTimestamp();
         return true;
     }
 
@@ -39,11 +41,14 @@ internal sealed partial class MechanicCalloutTracker
     {
         _wideBuffs.Clear();
         _wideBuffs.AddRange(_wideNext);
+        _wideHits = _wideBuffs.Count;
+        _wideMs = (System.Diagnostics.Stopwatch.GetTimestamp() - _wideTicks0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
     }
 
     // One non-scanned entity: scene mechanic-id buffs → _wideNext.
     private void WideCheck(long uuid, object? obj)
     {
+        _wideChecked++;
         try
         {
             if (!_wideComp.TryGetValue(uuid, out var comp))
@@ -65,6 +70,7 @@ internal sealed partial class MechanicCalloutTracker
                 if (_piItemBaseId == null) return;
                 int baseId = ReadInt(_piItemBaseId, item);
                 if (_scene != null && _scene.MechanicBuffs.Contains(baseId)) _wideNext.Add(ReadBuff(uuid, baseId, item));
+                else if (McDiag.Logs) LogRaidRange(uuid, baseId, item, "type=" + ((uuid >> 6) & 31));   // Readout.cs
             }
         }
         catch { _wideComp[uuid] = null; }
@@ -73,5 +79,6 @@ internal sealed partial class MechanicCalloutTracker
     private void ResetWide()
     {
         _wideAt = 0; _wideBuffs.Clear(); _wideNext.Clear(); _wideComp.Clear();
+        _wideChecked = 0; _wideHits = 0; _wideMs = 0;
     }
 }

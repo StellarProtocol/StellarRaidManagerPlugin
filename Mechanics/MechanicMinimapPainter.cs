@@ -455,4 +455,15 @@ internal readonly struct MinimapProjector
         return (x + Ox, z + Oz);
     }
 
+    // A rect region's projected pixel box + where it sits relative to the canvas: 0 = fully inside, 1 = partly
+    // clipped, 2 = entirely off-canvas (it rasterises to nothing) — the developer "Regions" readout (Minimap.Diag.cs).
+    public (float X, float Y, float W, float H, int Clip) RectPx(in MinimapRegion r)
+    {
+        var (ax, ay) = Project(r.X - r.HalfX, r.Z - r.HalfZ);
+        var (bx, by) = Project(r.X + r.HalfX, r.Z + r.HalfZ);
+        float x0 = MathF.Min(ax, bx), y0 = MathF.Min(ay, by), x1 = MathF.Max(ax, bx), y1 = MathF.Max(ay, by);
+        int clip = x1 <= 0 || y1 <= 0 || x0 >= Size || y0 >= Size ? 2
+                 : x0 < 0 || y0 < 0 || x1 > Size || y1 > Size ? 1 : 0;
+        return (x0, y0, x1 - x0, y1 - y0, clip);
+    }
 }

@@ -60,6 +60,7 @@ internal sealed partial class MechanicCalloutTracker
                 if (TryGoYaw(e.GoComp, out float yaw)) { facing = yaw; src = "rot"; }
             }
             _casts.Add(new McCast(e.Uuid, id, now, hasPos, x, z, facing, uuid, src));
+            CastsSeen++;                                  // developer readout (Readout.cs)
             if (_casts.Count > MaxCastLog) _casts.RemoveAt(0);
         }
     }
@@ -97,12 +98,17 @@ internal sealed partial class MechanicCalloutTracker
                         _piCurSkillId   = comp.GetType().GetProperty("curSkillId_", any);
                         _piCurSkillUuid = comp.GetType().GetProperty("curSkillUuid_", any);
                         if (_piCurSkillId == null) _skillCompFailed = true;
+                        if (McDiag.Logs) McDiag.Info($"[MechCallout] skill comp: id={_piCurSkillId != null} uuid={_piCurSkillUuid != null}");
                     }
                     if (_piCurSkillId != null)
                         return (ReadInt(_piCurSkillId, comp), _piCurSkillUuid != null ? ReadInt(_piCurSkillUuid, comp) : 0);
                 }
             }
-            catch { _skillCompFailed = true; }   // → AttrSkillId fallback from now on
+            catch (Exception ex)
+            {
+                _skillCompFailed = true;           // → AttrSkillId fallback from now on
+                if (McDiag.Logs) McDiag.Info($"[MechCallout] GetComponent<ZStateSkillComp> failed ({ex.InnerException?.Message ?? ex.Message}) — AttrSkillId fallback");
+            }
         }
         return ((int)ReadAttrLong(ent, _boxAttrSkillId), 0);
     }
@@ -122,6 +128,7 @@ internal sealed partial class MechanicCalloutTracker
                     { gen = mi; break; }
             if (skComp != null && gen != null) _miGetSkillComp = gen.MakeGenericMethod(skComp);
             _getSkillCompFn = Bind0<object?>(_miGetSkillComp);   // typed call, no Invoke (FastReflection.cs)
+            if (McDiag.Logs) McDiag.Info($"[MechCallout] GetComponent<ZStateSkillComp> resolved={_miGetSkillComp != null}");
         }
         catch { }
     }

@@ -42,6 +42,10 @@ internal sealed partial class MechanicCalloutTracker
                 if (best == null || raw < bestRaw) { best = r; bestRaw = raw; }
             }
             if (best != null) best.HitNowUntil = Environment.TickCount64 + HitNowMs;
+            if (!McDiag.Timer) continue;                     // developer [MechTimer] release line (log only — Rule 12)
+            if (best == null) McDiag.Info($"[MechTimer] release {b.BaseId} at remainRaw=n/a for mech=none (no active row)");
+            else McDiag.Info($"[MechTimer] release {b.BaseId} at remainRaw={(long)(bestRaw * 1000f)} for mech={MechKey(best)} " +
+                             $"(offset in use {(long)(RowHitOffset(best) * 1000f)} ms)");
         }
     }
 

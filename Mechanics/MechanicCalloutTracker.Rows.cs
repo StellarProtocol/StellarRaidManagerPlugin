@@ -117,23 +117,27 @@ internal sealed partial class MechanicCalloutTracker
         PruneExpired();                         // expired countdowns never reach a row (Expiry.cs)
         _stale.Clear();
         foreach (var k in _rows.Keys) if (!_acc.ContainsKey(k)) _stale.Add(k);
-        foreach (var k in _stale) _rows.Remove(k);
+        foreach (var k in _stale) { if (McDiag.Timer) TimerEnded(_rows[k]); _rows.Remove(k); }   // TimerDiag.cs
 
         long localUuid = _services.CombatSnapshot.LocalEntityId.Value;
         foreach (var kv in _acc)
         {
             var a = kv.Value;
             if (!_rows.TryGetValue(kv.Key, out var row))
-                _rows[kv.Key] = row = new McRow { Key = kv.Key, CreateMs = -1, DurationMs = -1, Arrival = NextArrival() };
+                _rows[kv.Key] = row = new McRow { Key = kv.Key, CreateMs = -1, DurationMs = -1, Arrival = NextArrival(),
+                                                   SeenTick = Environment.TickCount64 };
             row.Group = a.Group; row.Label = a.Label; row.Color = a.Color; row.Order = a.Order;
             row.PhaseSplitSec = a.PhaseSplitSec; row.Phase1 = a.Phase1; row.Phase2 = a.Phase2; row.Ring = a.Ring;
             if (row.CreateMs != a.CreateMs || row.StartTick != a.StartTick || row.DurationMs != a.DurMs)
             {
+                long oldCreate = row.CreateMs, oldDur = row.DurationMs;
                 row.CreateMs = a.CreateMs; row.StartTick = a.StartTick; row.DurationMs = a.DurMs;
                 if (a.StartTick > 0) { row.SnapTick = a.StartTick; row.SnapRemain = a.DurMs > 0 ? a.DurMs / 1000f : -1f; }
                 else { row.SnapTick = Environment.TickCount64; row.SnapRemain = ComputeSnapRemain(a.DurMs, a.CreateMs); }
+                if (McDiag.Timer && (oldCreate != -1 || oldDur != -1)) TimerResnap(row, oldCreate, oldDur);   // TimerDiag.cs
             }
             row.OffsetSec = row.HasTimer ? RowHitOffset(row) : 0f;   // per-mechanic; shown countdown = remain − offset
+            if (!row.HasTimer) NoteUntimedRow(row);                    // developer Hit Offsets list only (HitOffset.Dev.cs)
             FinishTargets(row, a, localUuid);
         }
     }

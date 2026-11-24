@@ -60,6 +60,7 @@ internal sealed partial class MechanicCalloutTracker
             bool fresh = Remember(inst);
             // Clock bias (HitOffset.cs): first sight of a NEW server-timed buff row samples (create − serverNow).
             if (fresh && row.StartTick <= 0) SampleClockBias(row.CreateMs);
+            if (fresh && McDiag.Timer) TimerNew(def, row);   // developer countdown diagnostics (TimerDiag.cs)
 
             // Local-target instance: rows MERGE every target of a wave, so when a teammate got the debuff a moment
             // earlier the local player joins an EXISTING row and the row-level occurrence above never sees it
@@ -70,7 +71,11 @@ internal sealed partial class MechanicCalloutTracker
             {
                 string localInst = $"{row.Key}|local|{LocalBuffIdentity(row, local)}|{epoch}";
                 bool newLocal = Remember(localInst);
-                if (newLocal && !fresh) localJoin = true;
+                if (newLocal && !fresh)
+                {
+                    localJoin = true;
+                    if (McDiag.Logs) McDiag.Info($"[MechAlert] local joined existing row {row.Key} ({row.Group} / {row.Label})");
+                }
             }
             if ((!fresh && !localJoin) || Occurrence == null) continue;
             var o = new McOccurrence

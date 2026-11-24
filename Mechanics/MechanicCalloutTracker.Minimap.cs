@@ -63,6 +63,7 @@ internal sealed partial class MechanicCalloutTracker
             default: return;                     // no minimap for this scene yet
         }
         if (MapEnabled) ReadMarkers();         // party markers (Markers.cs) — only while the map is on
+        if (McDiag.Readout) DescribeMap();        // developer readout + change-gated log line (Minimap.Diag.cs)
         _mapValid = true;
         MapVersion++;
     }

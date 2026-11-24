@@ -19,7 +19,7 @@ internal sealed partial class MechanicCalloutTracker
     private PropertyInfo? _piSceneId;
     private FieldInfo?    _fiSceneId;   // static on a plain (non-IL2CPP-object) class may surface as a field
 
-    private int FrameworkSceneId
+    public int FrameworkSceneId
     {
         get { try { return int.TryParse(_services.ClientState.CurrentSceneName, out int v) ? v : 0; } catch { return 0; } }
     }
@@ -110,6 +110,10 @@ internal sealed partial class MechanicCalloutTracker
             }
 
             _apiOk = _piEntMgrInstance != null && _piEntityDict != null && _miGetEntity != null && _piBuffComp != null;
+            if (McDiag.Logs)
+                McDiag.Info($"[MechCallout] api ok={_apiOk} dict={_piEntityDict != null} getEnt={_miGetEntity != null} " +
+                            $"buffComp={_piBuffComp != null} getAttrLong={_miGetAttrLong != null} pos={_piPosition != null} " +
+                            $"fastPos={_getGoPos != null} fastRot={_getGoRot != null}");
             if (!_apiOk)
                 _services.Log.Warning($"[MechCallout] entity api incomplete (dict={_piEntityDict != null} getEnt={_miGetEntity != null} " +
                                       $"buffComp={_piBuffComp != null}) — mechanic callouts off");
@@ -225,17 +229,20 @@ internal sealed partial class MechanicCalloutTracker
     // ── Buff lists ───────────────────────────────────────────────────────────────────────────────────────────
     private bool          _listsResolved;
     private PropertyInfo? _piFullList;     // pBuffList_ / buffList_ — unfiltered (mechanic debuffs live here)
+    private PropertyInfo? _piShowedList;   // pShowedBuffList_ / showedBuffList_ — only for the developer "unknown buff" log
 
     // Priority pick by name over GetProperties() (order is non-deterministic; GetProperty(name, flags) misses IL2CPP
     // privates) — Buff-Tracking.md §2, same as TargetBuffTracker.ResolveShowedList.
     private void ResolveLists(object comp)
     {
         _listsResolved = true;
-        int fullPrio = 99;
+        int fullPrio = 99, showedPrio = 99;
         foreach (var p in comp.GetType().GetProperties(BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance))
         {
             int fp = p.Name switch { "pBuffList_" => 0, "buffList_" => 1, _ => 99 };
             if (fp < fullPrio) { _piFullList = p; fullPrio = fp; }
+            int sp = p.Name switch { "pShowedBuffList_" => 0, "showedBuffList_" => 1, _ => 99 };
+            if (sp < showedPrio) { _piShowedList = p; showedPrio = sp; }
         }
         if (_piFullList == null) _services.Log.Warning("[MechCallout] BuffComp full buff list not found");
     }
