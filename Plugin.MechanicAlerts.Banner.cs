@@ -47,17 +47,21 @@ public sealed partial class Plugin
     {
         var (head, detail) = BannerText(o.Group ?? "", o.Label ?? "", o.Key ?? "");
         string action = detail.Length > 0 ? detail : head;
+        string caption = _loc.TFormat("rm.mech.alert.onYou", head).ToUpperInvariant();
+        // Mirror Judgment target rows: "<name> — YOU" + the spec's detail line (Plugin.MechanicAlerts.Mirror.cs).
+        bool mj = MirrorOnMeText(o, out var mjCaption, out var mjAction);
+        if (mj) { caption = mjCaption; action = mjAction; }
         var b = new Banner
         {
             Occ = o, TestUntil = testMs > 0 ? Environment.TickCount64 + testMs : 0,
             // Untimed mechanic (no duration — e.g. Reef Duet colour): banner for AlertUntimedMs only, else it would
             // stay as long as the row (forever). A fresh occurrence (new instance) shows again.
             UntimedUntil = testMs <= 0 && !o.Row.HasTimer ? Environment.TickCount64 + AlertUntimedMs : 0,
-            Caption = _loc.TFormat("rm.mech.alert.onYou", head).ToUpperInvariant(), Action = action, Color = o.Color,
+            Caption = caption, Action = action, Color = o.Color,
         };
         if (McDiag.Logs && testMs <= 0)
             McDiag.Info($"[MechAlert] on-me banner: group=\"{o.Group}\" label=\"{o.Label}\" text=\"{b.Caption} | {b.Action}\"");
-        if (o.Row.IsPhased)
+        if (o.Row.IsPhased && !mj)
         {
             b.ActionP1 = action + " · " + MechPhaseWord(o.Row.Phase1);
             b.ActionP2 = action + " · " + MechPhaseWord(o.Row.Phase2);
@@ -115,7 +119,7 @@ public sealed partial class Plugin
 
     private bool AnyBanner()
     {
-        if (DangerBanner() != null || RingBanner() != null || SpinBanner() != null) return true;
+        if (DangerBanner() != null || RingBanner() != null || SpinBanner() != null || MirrorBanner() != null) return true;
         foreach (var b in _banners) if (BannerLive(b)) return true;
         return false;
     }
@@ -129,6 +133,8 @@ public sealed partial class Plugin
         if (r != null) { if (i == 0) return r; i--; }
         var sp = SpinBanner();                                  // Spin Fan MOVE banner next (Plugin.MechanicAlerts.Spin.cs)
         if (sp != null) { if (i == 0) return sp; i--; }
+        var mj = MirrorBanner();                                // Mirror Judgment MOVE / MOVE OUT next (Plugin.MechanicAlerts.Mirror.cs)
+        if (mj != null) { if (i == 0) return mj; i--; }
         int k = 0;
         foreach (var b in _banners)
             if (BannerLive(b) && k++ == i) return b;

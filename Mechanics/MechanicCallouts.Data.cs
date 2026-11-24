@@ -181,7 +181,13 @@ internal static class MechanicCalloutData
         (884616, new("Wheels", "Despair Wheel",       2) { Key = KeyMode.PerTarget }),
     };
 
-    internal enum SceneKind { CursedTomb, SeaReef, Raid, GiantTower, Tina, WastelandCourt }
+    // ── S4 Mirror Judgment (6591-6594) — spec _scratch/s4dungeons/SPEC_mirror_judgment.md ────────────────────
+    // EVERY row is a rule (MechanicCalloutTracker.Rules.Mirror*.cs): the countdowns run to the drop/warn, not to the
+    // buff end (Blame 3 s of a 5 s buff, Clone Strike 3 s of 10 s, Blizzard 6 s of 20 s), most mechanics are dummies /
+    // casts / monster buffs, and the on-me text is custom. So no table rows here.
+    private static readonly (int Id, CalloutDef Def)[] MirrorJudgment = { };
+
+    internal enum SceneKind { CursedTomb, SeaReef, Raid, GiantTower, Tina, WastelandCourt, MirrorJudgment }
 
     // A supported scene: its table rows plus the upstream backend filters (src-tauri .../minimap/scenes/*.rs):
     // `MechanicBuffs` = every buff id worth reading (table ids ∪ upstream mechanic_buff_ids — rules need e.g. the
@@ -256,6 +262,19 @@ internal static class MechanicCalloutData
         Add("Wasteland Court", SceneKind.WastelandCourt, new[] { 6615 }, WastelandCourt,
             new[] { 884609, 884610, 884614, 884615, 884616, 884641, 884659, 884660, 884661, 884664 },
             new[] { 4701, 4711, 4702, 470131, 884606, 884607, 884640, 884642, 884668, 884669, 884670, 884671 }, new[] { 4701, 4711 });
+        // Mirror Judgment: 6591 normal, 6592 Unstable, 6593 Hard, 6594 Master/Chaotic (one SceneKind). Buffs ride players
+        // (marks), monsters (mirror lit 884827, circle / fire casters) and dummies → wide scan as everywhere.
+        Add("Mirror Judgment", SceneKind.MirrorJudgment, new[] { 6591, 6592, 6593, 6594 }, MirrorJudgment,
+            new[] { 884852,                                   // mobbing: Blame Mark (player, fire = Blame 34018)
+                    884807, 884800, 884841, 884804, 884857, 884840,   // Spread / Tank Buster / Clone Strike ×2 / Blizzard / Ice Tether
+                    884827,                                   // mirror LIT (on 34007 / 34008 / 34030)
+                    884831, 884843,                           // big floor circle casters 34005 / ground fire casters 34014
+                    884810, 884809,                           // tornado mark / ice-wall mark (dummies)
+                    884801, 884803, 884805, 884828 },         // clone marks (star-track / beam+strike / strike tether / tether clone)
+            new[] { 34000, 34001, 34002, 34013, 34003, 34031, 34007, 34008, 34030, 34005, 34014, 34006, 34036, 34035,
+                    34016, 34017, 34018, 34019,                // mobbing: story Boyce + Reminiscence Guilt / Blame / Worthiness
+                    3400001, 3400002, 3400005, 3400007, 3400008, 3400009, 3400011, 3400012, 3400013, 3400014, 3400019 },
+            new[] { 34000 });                                 // Anti-Imagine Boyce (MonsterType 2)
         return map;
     }
 }

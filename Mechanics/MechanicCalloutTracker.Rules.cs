@@ -25,6 +25,7 @@ internal sealed partial class MechanicCalloutTracker
                 break;
             case SceneKind.SeaReef:        ReefMatrixCalloutRows(); ReefWaveRows(); ReefPizzaRows(); break;
             case SceneKind.WastelandCourt: WastelandBuffRows(); break;
+            case SceneKind.MirrorJudgment: MirrorJudgmentRows(); break;   // Rules.Mirror*.cs
         }
     }
 

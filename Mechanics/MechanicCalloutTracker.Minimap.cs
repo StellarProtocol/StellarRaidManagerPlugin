@@ -60,6 +60,8 @@ internal sealed partial class MechanicCalloutTracker
             case SceneKind.CursedTomb: BuildTombMap(); break;
             case SceneKind.WastelandCourt: BuildWastelandMap(); break;
             case SceneKind.GiantTower: BuildGiantMap(); break;
+            // Boss-room-only map: no view (window hidden) while the local player is outside the arena (HideOutside).
+            case SceneKind.MirrorJudgment: if (!BuildMirrorMap()) return; break;
             default: return;                     // no minimap for this scene yet
         }
         if (MapEnabled) ReadMarkers();         // party markers (Markers.cs) — only while the map is on

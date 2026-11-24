@@ -119,5 +119,20 @@ internal static partial class McText
         ["Near/Far Chain"] = "rm.mech.n.nearFarChain",
         ["Near"] = "rm.mech.n.near",
         ["Far"] = "rm.mech.n.far",
+        // Mirror Judgment (Rules.Mirror*.cs; "Spread" above is shared)
+        ["Mirror Judgment"] = "rm.mech.n.mirrorJudgment",
+        ["Blame Mark"] = "rm.mech.n.blameMark",
+        ["Guilt Line"] = "rm.mech.n.guiltLine",
+        ["Worthiness Donut"] = "rm.mech.n.worthDonut",
+        ["Tank Buster"] = "rm.mech.n.tankBuster",
+        ["Clone Strike"] = "rm.mech.n.cloneStrike",
+        ["Star-Track Clones"] = "rm.mech.n.starTrack",
+        ["Ice Tornado"] = "rm.mech.n.iceTornado",
+        ["Big Circles"] = "rm.mech.n.bigCircles",
+        ["Blizzard Mark"] = "rm.mech.n.blizzardMark",
+        ["Ice Tether"] = "rm.mech.n.iceTether",
+        ["Mirror Ring"] = "rm.mech.n.mirrorRing",
+        ["Mirror Beam"] = "rm.mech.n.mirrorBeam",
+        ["Ground Fire"] = "rm.mech.n.groundFire",
     };
 }

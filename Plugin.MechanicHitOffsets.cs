@@ -36,6 +36,7 @@ public sealed partial class Plugin
         [SceneKind.Tina]           = new[] { "Tina · Mechanic", "Pizza Danger Zone" },
         [SceneKind.SeaReef]        = new[] { "Nabo Matrix Callout", "Ice/Sea Wave Safe Zone", "Pizza Danger Zone" },
         [SceneKind.WastelandCourt] = new[] { "Void-Mark Swap", "Swap Orbs", "Shadow of Heluga", "Near/Far Chain" },
+        [SceneKind.MirrorJudgment] = new[] { MechanicCalloutTracker.MjGroup },   // every row shares the scene group (Rules.Mirror.cs)
     };
 
     private sealed class HitMech
