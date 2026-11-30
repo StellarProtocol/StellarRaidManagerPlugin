@@ -4,25 +4,26 @@ using Stellar.Abstractions.Domain;
 namespace Stellar.RaidManager;
 
 // Painter additions for Illusory Moonveil Wilds (approved prototype raidmanager-moonveil-hideseek.html §3):
-//   • Room-square CLAMP (spec "anything outside clamps to the edge"; whole room since 2026-11-30): with
-//     MinimapView.ClampHalfX/Z > 0, a dot or prop icon outside that square around the arena origin is drawn on its
-//     edge (each axis clamped). Regions are not clamped (their geometry is real).
+//   • Wall-circle CLAMP (spec "anything outside clamps to the edge"; the measured round boss-room wall): with
+//     MinimapView.ClampR > 0, a dot or prop icon farther than ClampR from the arena origin is drawn on that circle,
+//     in its true direction. Regions are not clamped (their geometry is real).
 //   • Prop ICONS (MinimapRegionKind.Icon): the pre-drawn pictogram sprite (MinimapPropIcons — rasterised from the
 //     approved SVG at this exact size, never scaled), centred on the prop; a teammate's prop gets the prototype's
 //     sky-blue ring (r 11.5, 2.4 px) and the slightly smaller icon (r 9 vs a decoy's r 10). Base px × _k like
 //     everything else in the painter.
 internal sealed partial class MechanicMinimapPainter
 {
-    private float _clampX, _clampZ;
+    private float _clampR;
     private const float PropIconR = 10f, MatePropIconR = 9f, MatePropRingR = 11.5f, MatePropRingW = 2.4f;
 
-    // World point → pixels, pulled onto the clamp square's edge when it lies outside (else exactly P()).
+    // World point → pixels, pulled onto the ClampR circle when it lies outside (else exactly P()).
     private (float X, float Y) PDot(float x, float z)
     {
-        if (_clampX <= 0f || _clampZ <= 0f) return P(x, z);
-        float lx = x - _p.Ox, lz = z - _p.Oz;
-        if (MathF.Abs(lx) <= _clampX && MathF.Abs(lz) <= _clampZ) return P(x, z);
-        return _p.ProjectLocal(Math.Clamp(lx, -_clampX, _clampX), Math.Clamp(lz, -_clampZ, _clampZ));
+        if (_clampR <= 0f) return P(x, z);
+        float lx = x - _p.Ox, lz = z - _p.Oz, d2 = lx * lx + lz * lz;
+        if (d2 <= _clampR * _clampR) return P(x, z);
+        float f = _clampR / MathF.Sqrt(d2);
+        return _p.ProjectLocal(lx * f, lz * f);
     }
 
     // Minor enemy (MinimapDot.Small — Moonveil Illusion Clones at the start of their arrow lines): the boss's upward

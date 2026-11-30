@@ -3,11 +3,11 @@ using System;
 namespace Stellar.RaidManager;
 
 // Illusory Moonveil Wilds boss-room minimap (spec SPEC_moonveil.md "Minimap" + the approved Hide and Seek prototype §3).
-// View = the WHOLE boss room square (MinimapArenas.Moonveil; user 2026-11-30 — replaced the 22 m fight circle); dots
-// and prop icons outside the square are drawn ON its edge (MinimapView.ClampHalfX/Z → painter). Icons keep their pixel
+// View = the measured circular boss-room wall (MinimapArenas.Moonveil; edge walk 2026-11-30, test 2); dots and prop
+// icons outside it are drawn ON the wall (MinimapView.ClampR → painter). Icons keep their pixel
 // size (pre-drawn at that exact size); world-sized circles simply draw smaller. The WINDOW only renders while the local
 // player is inside the boss ROOM
-// (HideOutside gate = the room square — the same per-arena opt-in as Mirror Judgment). Mobbing rooms: no map.
+// (HideOutside gate = the wall + 4 m — the same per-arena opt-in as Mirror Judgment). Mobbing rooms: no map.
 // Layer order (first = bottom): Valor Cyclone "stand here" circle → Hide and Seek need / avoid circles → Iaido strips →
 // Guitar Rings → bomb circles + Big Circle → gift markers → Illusion Clone lines → prop icons (decoys, then teammates')
 // → the local player's dashed verdict ring → dots (boss red, party sky-blue, you = white arrow). Each shape lives exactly
@@ -21,7 +21,7 @@ internal sealed partial class MechanicCalloutTracker
         var spec = MinimapArenas.Moonveil;
         if (spec.HideOutside && !(_hasLocalPos && spec.InGate(_localPos.x, _localPos.y, _localPos.z))) return false;
         spec.Apply(_map);
-        _map.ClampHalfX = MvRoomHalfX; _map.ClampHalfZ = MvRoomHalfZ;   // dots / icons outside the room → on its edge
+        _map.ClampR = MvRoomR;                             // dots / icons beyond the wall → on it
         _mjPolyUsed = 0;                                   // pooled strip polygons (Minimap.Mirror.cs MjPoly)
         long now = Environment.TickCount64;
 
@@ -97,7 +97,7 @@ internal sealed partial class MechanicCalloutTracker
     }
 
     // Guitar Rings: the live ring(s) hatched — inner disc as a hatched disc, middle / outer as hatched annuli (no clip —
-    // the room view holds the outer r 20).
+    // the outer r 20 lies inside the r 27.5 wall).
     private void AddRingRegionsMv(long now)
     {
         long ms = (long)(MvRingSec * 1000f);
