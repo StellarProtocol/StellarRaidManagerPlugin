@@ -404,6 +404,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
                 _r.StrokeCircle(x, y, br, K(1.5f), Rgba(15, 15, 20, 1f), 0.95f);   // dark rim — reads on any tile
                 return;
             }
+            if (d.Small) { DrawSmallEnemy(x, y, r * 0.6f, c); return; }   // minor enemy marker (.Moonveil.cs)
             if (mech) _r.FillCircle(x, y, r + K(3f), c, 0.3f);
             _r.FillTriangle(x, y - r, x + r * 0.866f, y + r * 0.5f, x - r * 0.866f, y + r * 0.5f, c, 1f);
             return;

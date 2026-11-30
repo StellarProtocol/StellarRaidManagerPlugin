@@ -47,7 +47,9 @@ internal sealed partial class MechanicCalloutTracker
         AddCloneLines(now);
         if (hide) AddPropIcons();
 
-        AddDots(e => InSpecArena(spec, e), e => e.MonsterId == MvBoss ? 3 : -1);
+        // Boss = red; an Illusion Clone = a small red enemy marker, only while its arrow line is drawn (_mvLineClones).
+        AddDots(e => InSpecArena(spec, e), e => e.MonsterId == MvBoss || _mvLineClones.Contains(e.Uuid) ? 3 : -1,
+                smallMonster: e => e.MonsterId == MvClone);
         return true;
     }
 
@@ -134,14 +136,19 @@ internal sealed partial class MechanicCalloutTracker
     }
 
     // Illusion Clones: clone → target line, green when a teammate stands on it (arrow intercepted), red when not.
+    // Clones whose line is drawn this build (their markers go on top as dots). Reused set — no per-scan allocation.
+    private readonly System.Collections.Generic.HashSet<long> _mvLineClones = new();
+
     private void AddCloneLines(long now)
     {
+        _mvLineClones.Clear();
         foreach (var b in _buffs)
         {
             if (!MvCloneLive(b, now) || Ent(b.Target) is not { IsPlayer: true }) continue;
             var blocked = CloneLineBlocked(b, out float cx, out float cz, out float tx, out float tz);
             if (blocked == null) continue;
             _map.Regions.Add(MinimapRegion.Line(cx, cz, tx, tz, blocked.Value ? 1 : 3, 3f));
+            _mvLineClones.Add(b.Fire);
         }
     }
 }

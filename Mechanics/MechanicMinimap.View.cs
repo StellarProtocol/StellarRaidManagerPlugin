@@ -110,6 +110,7 @@ internal struct MinimapDot
     public bool  HasCamYaw;
     public bool  Dead;                 // team member dead → dimmed × (overrides mechanic colour)
     public bool  Ball;                 // raid pinball ball (Monster kind) → drawn as a large circle, not a triangle
+    public bool  Small;                // minor enemy (Monster kind, e.g. Moonveil clones): 0.6× the boss triangle, dark outline, no halo
 }
 
 // ── S3 raid "Forgotten Dreamwild" arena (port of scenes/s3-raid/arena.ts) ────────────────────────────────────

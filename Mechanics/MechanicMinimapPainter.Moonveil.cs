@@ -25,6 +25,21 @@ internal sealed partial class MechanicMinimapPainter
         return _p.ProjectLocal(Math.Clamp(lx, -_clampX, _clampX), Math.Clamp(lz, -_clampZ, _clampZ));
     }
 
+    // Minor enemy (MinimapDot.Small — Moonveil Illusion Clones at the start of their arrow lines): the boss's upward
+    // triangle at the caller's reduced size (0.6×), same red, with a dark outline and no halo, so it reads as "an enemy,
+    // not the boss". Drawn with the dots, i.e. above every region (the clone lines).
+    private static readonly ColorRgba EnemyEdge = Rgba(15, 15, 20, 1f);
+
+    private void DrawSmallEnemy(float x, float y, float r, ColorRgba c)
+    {
+        float ax = x, ay = y - r, bx = x + r * 0.866f, by = y + r * 0.5f, cx = x - r * 0.866f, cy = y + r * 0.5f;
+        _r.FillTriangle(ax, ay, bx, by, cx, cy, c, 1f);
+        float w = K(1.25f);
+        _r.Line(ax, ay, bx, by, w, EnemyEdge, 0.95f);
+        _r.Line(bx, by, cx, cy, w, EnemyEdge, 0.95f);
+        _r.Line(cx, cy, ax, ay, w, EnemyEdge, 0.95f);
+    }
+
     private void DrawPropIcon(in MinimapRegion reg)
     {
         if ((uint)reg.Style >= MinimapPropIcons.Count) return;
