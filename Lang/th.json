@@ -226,6 +226,7 @@
   "rm.mech.fmt.golemDash": "พุ่ง {0}s",
   "rm.mech.fmt.spinStops": "หยุด {0}s",
   "rm.mech.fmt.fire": "ยิง {0}s",
+  "rm.mech.fmt.fired": "ยิงแล้ว {0}s",
   "rm.mech.fmt.pairTarget": "{0} → เป้าหมาย {1}",
   "rm.mech.fmt.wudiSlash": "เครื่องหมายฟันไร้เทียมทาน · ฟันที่ {0}",
   "rm.mech.fmt.mirrorRepeat": "กระจกยิงซ้ำใน {0}s",

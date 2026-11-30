@@ -226,6 +226,7 @@
   "rm.mech.fmt.golemDash": "突進 {0}s",
   "rm.mech.fmt.spinStops": "停止 {0}s",
   "rm.mech.fmt.fire": "発射 {0}s",
+  "rm.mech.fmt.fired": "発射済み {0}s",
   "rm.mech.fmt.pairTarget": "{0} → 目標{1}",
   "rm.mech.fmt.wudiSlash": "無敵斬マーク · {0}斬目",
   "rm.mech.fmt.mirrorRepeat": "鏡の反射まで {0}s",

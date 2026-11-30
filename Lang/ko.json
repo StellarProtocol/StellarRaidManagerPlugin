@@ -226,6 +226,7 @@
   "rm.mech.fmt.golemDash": "돌진 {0}s",
   "rm.mech.fmt.spinStops": "정지 {0}s",
   "rm.mech.fmt.fire": "발동 {0}s",
+  "rm.mech.fmt.fired": "발사됨 {0}s",
   "rm.mech.fmt.pairTarget": "{0} → 대상 {1}",
   "rm.mech.fmt.wudiSlash": "무적참 표식 · {0}번째 베기",
   "rm.mech.fmt.mirrorRepeat": "거울 반사까지 {0}s",

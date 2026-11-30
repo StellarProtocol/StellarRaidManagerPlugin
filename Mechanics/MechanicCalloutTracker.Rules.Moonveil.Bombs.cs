@@ -100,6 +100,10 @@ internal sealed partial class MechanicCalloutTracker
             if (c > 1) twice = true;
         }
         if (a != null && twice) a.Counts = _mvCloneCounts;   // "Name ×2" (one player locked by two clones)
+        if (a == null) return;
+        // Two phases (user, test 2): "Fire" to the arrow firing (create + 3.0 s), then a short "Fired" to the hit (+4.0 s).
+        a.PhaseSplitSec = MvCloneSec - MvCloneFireSec;
+        a.Phase1 = "rm.mech.fmt.fire"; a.Phase2 = "rm.mech.fmt.fired";
     }
 
     // Clone → target segment blocked by another living party member within MvCloneLineM of it (strictly between the

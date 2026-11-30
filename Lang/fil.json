@@ -226,6 +226,7 @@
   "rm.mech.fmt.golemDash": "Sugod {0}s",
   "rm.mech.fmt.spinStops": "Hinto {0}s",
   "rm.mech.fmt.fire": "Tira {0}s",
+  "rm.mech.fmt.fired": "Naitira na {0}s",
   "rm.mech.fmt.pairTarget": "{0} → layunin {1}",
   "rm.mech.fmt.wudiSlash": "Marka ng Wudi-Slash · Hiwa {0}",
   "rm.mech.fmt.mirrorRepeat": "Ulit ng Salamin sa {0}s",

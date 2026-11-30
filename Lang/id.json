@@ -226,6 +226,7 @@
   "rm.mech.fmt.golemDash": "Serbu {0}s",
   "rm.mech.fmt.spinStops": "Berhenti {0}s",
   "rm.mech.fmt.fire": "Tembak {0}s",
+  "rm.mech.fmt.fired": "Ditembakkan {0}s",
   "rm.mech.fmt.pairTarget": "{0} → sasaran {1}",
   "rm.mech.fmt.wudiSlash": "Tanda Tebasan Wudi · Tebasan {0}",
   "rm.mech.fmt.mirrorRepeat": "Pantulan Cermin dalam {0}s",

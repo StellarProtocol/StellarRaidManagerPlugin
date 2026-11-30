@@ -226,6 +226,7 @@
   "rm.mech.fmt.golemDash": "Dash {0}s",
   "rm.mech.fmt.spinStops": "Stops {0}s",
   "rm.mech.fmt.fire": "Fire {0}s",
+  "rm.mech.fmt.fired": "Fired {0}s",
   "rm.mech.fmt.pairTarget": "{0} → target {1}",
   "rm.mech.fmt.wudiSlash": "Wudi-Slash Mark · Slash {0}",
   "rm.mech.fmt.mirrorRepeat": "Mirror Repeat in {0}s",

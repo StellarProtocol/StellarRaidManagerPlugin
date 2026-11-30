@@ -139,16 +139,33 @@ internal sealed partial class MechanicCalloutTracker
     // Clones whose line is drawn this build (their markers go on top as dots). Reused set — no per-scan allocation.
     private readonly System.Collections.Generic.HashSet<long> _mvLineClones = new();
 
+    // Until the arrow FIRES (create + 3.0 s) each line follows live; from then on it is drawn FROZEN at its last live pose
+    // and green / red state (the arrow is already flying — user, test 2). Keyed per lock buff (target, buff uuid);
+    // entries are dropped once no lock is live (reused dictionary, cleared — no per-scan allocation).
+    private readonly System.Collections.Generic.Dictionary<(long, int), (float Cx, float Cz, float Tx, float Tz, bool Blocked)> _mvCloneFrozen = new();
+
     private void AddCloneLines(long now)
     {
         _mvLineClones.Clear();
+        bool any = false;
         foreach (var b in _buffs)
         {
             if (!MvCloneLive(b, now) || Ent(b.Target) is not { IsPlayer: true }) continue;
-            var blocked = CloneLineBlocked(b, out float cx, out float cz, out float tx, out float tz);
-            if (blocked == null) continue;
-            _map.Regions.Add(MinimapRegion.Line(cx, cz, tx, tz, blocked.Value ? 1 : 3, 3f));
+            any = true;
+            var key = (b.Target, b.BuffUuid);
+            bool fired = now >= MjBuffTick(b, now) + (long)(MvCloneFireSec * 1000f);
+            float cx, cz, tx, tz; bool blk;
+            if (fired && _mvCloneFrozen.TryGetValue(key, out var fz)) { cx = fz.Cx; cz = fz.Cz; tx = fz.Tx; tz = fz.Tz; blk = fz.Blocked; }
+            else
+            {
+                var blocked = CloneLineBlocked(b, out cx, out cz, out tx, out tz);
+                if (blocked == null) continue;
+                blk = blocked.Value;
+                if (!fired) _mvCloneFrozen[key] = (cx, cz, tx, tz, blk);
+            }
+            _map.Regions.Add(MinimapRegion.Line(cx, cz, tx, tz, blk ? 1 : 3, 3f));
             _mvLineClones.Add(b.Fire);
         }
+        if (!any) _mvCloneFrozen.Clear();
     }
 }

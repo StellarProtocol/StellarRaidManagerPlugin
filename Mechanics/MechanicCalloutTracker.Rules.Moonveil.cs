@@ -53,7 +53,9 @@ internal sealed partial class MechanicCalloutTracker
     private const float MvBigCircleSec = 2.07f;            // warn 334011001 dur 2.07 s
     private const float MvBigCircleR = 9.8f;               // warn Ø 19.6 on the boss
     private const float MvArrowSec = 2.0f;                 // mark 881919 dur 2.0 s (no warn)
-    private const float MvCloneSec = 4.0f;                 // lock 881951 dur 4.0 s
+    private const float MvCloneSec = 4.0f;                 // lock 881951 dur 4.0 s → the arrow reaches its target
+    private const float MvCloneFireSec = 3.0f;             // user-measured (test-2 video): the arrow FIRES at create + 3.0 s;
+                                                           //   the line can be lined up only until then, then it is locked
     private const float MvCloneLineM = 1.5f;               // EST a teammate within this of the clone→target segment blocks it
     private const float MvRingSec = 1.0f;                  // Guitar Rings warns 1.0 s each
     private const float MvRingGapSec = 1.5f;               // EST warn-to-warn (≈1.5 s) — only to bridge the gap

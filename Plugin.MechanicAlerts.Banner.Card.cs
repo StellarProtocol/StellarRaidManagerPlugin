@@ -119,7 +119,7 @@ public sealed partial class Plugin
 
         var lines = new System.Collections.Generic.List<HudElement>
         {
-            new TextElement(() => { AlertFrame(); return _alertShown[i]?.Caption ?? ""; }, Color: () => { AlertFrame(); return _alertCapCol[i]; },
+            new TextElement(() => { AlertFrame(); return _alertShown[i]?.CaptionNow ?? ""; }, Color: () => { AlertFrame(); return _alertCapCol[i]; },
                 Width: textW, NoWrap: true, FontSize: capFont) { Bold = true, Ellipsize = true, Height = MathF.Round(capFont * 1.35f) },
             new TextElement(() => { AlertFrame(); return _alertShown[i]?.ActionNow ?? ""; }, Color: () => Hud.HudText,
                 Width: textW, NoWrap: true, FontSize: actFont) { Bold = true, Ellipsize = true, Height = MathF.Round(actFont * 1.2f) },

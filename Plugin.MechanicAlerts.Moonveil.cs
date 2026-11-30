@@ -136,4 +136,10 @@ public sealed partial class Plugin
         caption = detail != null ? _loc.T(detail).ToUpperInvariant() : "";
         return true;
     }
+
+    // Clone Arrow card, phase 2 (user, test 2): once the arrow has FIRED (create + 3.0 s) the line is locked, so the
+    // "Line it up behind the tank" detail is replaced by the "Fired" phase word (rm.mech.fmt.fired minus its "{0}s").
+    // Same banner object → no new chime. "" for every other row.
+    private string MoonveilCaptionP2(McOccurrence o) =>
+        o.Key == MechanicCalloutTracker.MvKeyClones ? MechPhaseWord("rm.mech.fmt.fired").ToUpperInvariant() : "";
 }

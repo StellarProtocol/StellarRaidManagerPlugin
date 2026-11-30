@@ -44,6 +44,9 @@ public sealed partial class Plugin
         public int  RingMode;
         public string Rule = "";
         public string ActionNow => ActionP1.Length > 0 && Occ.Row.IsPhased ? (Occ.Row.InFirstPhase ? ActionP1 : ActionP2) : Action;
+        // Phase-2 caption (Moonveil Clone Arrow: "FIRED" once the arrow has fired); "" = the caption never changes.
+        public string CaptionP2 = "";
+        public string CaptionNow => CaptionP2.Length > 0 && Occ.Row.IsPhased && !Occ.Row.InFirstPhase ? CaptionP2 : Caption;
     }
     private readonly List<Banner> _banners = new();
 
@@ -69,6 +72,7 @@ public sealed partial class Plugin
         };
         if (McDiag.Logs && testMs <= 0)
             McDiag.Info($"[MechAlert] on-me banner: group=\"{o.Group}\" label=\"{o.Label}\" text=\"{b.Caption} | {b.Action}\"");
+        b.CaptionP2 = MoonveilCaptionP2(o);                     // Clone Arrow "FIRED" phase (Plugin.MechanicAlerts.Moonveil.cs)
         if (o.Row.IsPhased && !mj)
         {
             b.ActionP1 = action + " · " + MechPhaseWord(o.Row.Phase1);
