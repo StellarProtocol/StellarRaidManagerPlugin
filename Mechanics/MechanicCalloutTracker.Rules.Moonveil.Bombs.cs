@@ -121,6 +121,21 @@ internal sealed partial class MechanicCalloutTracker
         return false;
     }
 
+    // The local player carries a live danger mark → its "— YOU" card is up (a live bomb on them, Piercing Arrow,
+    // Clone Arrow lock): the Cyclone GET IN reminder must not show next to it (Rules.Moonveil.cs MvEndMove).
+    private bool MvLocalMarked()
+    {
+        long now = Environment.TickCount64, ms = MvBombMs;
+        foreach (var s in _mvBombs) if (s.T0 + ms > now && MjIsLocal(s.Host)) return true;
+        foreach (var b in _buffs)
+        {
+            if (!MjIsLocal(b.Target)) continue;
+            if (b.BaseId == MvArrowBuff && now < MjBuffTick(b, now) + (long)(MvArrowSec * 1000f)) return true;
+            if (MvCloneLive(b, now)) return true;
+        }
+        return false;
+    }
+
     // ── B4 / B9 ──────────────────────────────────────────────────────────────────────────────────────────────
     private void MoonveilGiftRows()
     {

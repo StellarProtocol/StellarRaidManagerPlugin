@@ -125,12 +125,17 @@ internal sealed partial class MechanicCalloutTracker
     private void MvOffer(string nameEn, string rowKey, long fireTick, int act = MvActMove, string detailKey = "", int color = 3)
     {
         long f = fireTick > 0 ? fireTick : long.MaxValue - 1;
+        // A reminder (GET IN) never beats a danger, whatever the fire times (user, in-game test 1: Iaido during Cyclone).
+        if (_mvOfferName.Length > 0 && act == MvActGetIn && _mvOfferAct != MvActGetIn) return;
+        if (_mvOfferName.Length > 0 && _mvOfferAct == MvActGetIn && act != MvActGetIn) _mvOfferName = "";
         if (_mvOfferName.Length > 0 && f >= _mvOfferFire) return;
         _mvOfferName = nameEn; _mvOfferKey = rowKey; _mvOfferFire = f; _mvOfferAct = act; _mvOfferDetail = detailKey; _mvOfferColor = color;
     }
 
     private void MvEndMove()
     {
+        // ...nor shows next to a danger "— YOU" card (Bomb / Piercing Arrow / Clone Arrow on the local player).
+        if (_mvOfferAct == MvActGetIn && MvLocalMarked()) { _mvOfferName = ""; _mvOfferKey = ""; }
         if (McDiag.Logs && _mvOfferName != MoonveilMoveName)
             McDiag.Info($"[MechMoonveil] {MjClock()} on-me {(_mvOfferName.Length == 0 ? "clear" : $"act={_mvOfferAct} {_mvOfferName}")}" +
                         (_hasLocalPos ? $" local=({MjF1(_localPos.x)},{MjF1(_localPos.z)})" : ""));
