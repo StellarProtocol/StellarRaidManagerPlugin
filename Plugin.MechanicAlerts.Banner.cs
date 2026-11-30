@@ -36,6 +36,13 @@ public sealed partial class Plugin
         public int  Color;                 // MechanicCalloutData slot of the caption + ring
         public bool DangerTile;            // MOVE OFF: Danger caption + ring, never a timer
         public bool Sample;                // layout-edit sample: fixed "8.0s"
+        // Moonveil Hide and Seek card (Plugin.MechanicAlerts.Moonveil.cs): caption colour override (the prop colour), ring
+        // mode (0 = mechanic colour as usual, 1 = theme Danger, 2 = theme Success — the game's verdict, theme-live) and the
+        // optional THIRD line (rich text, "" = none → the normal two-line card).
+        public bool HasCapColor;
+        public ColorRgba CapColor;
+        public int  RingMode;
+        public string Rule = "";
         public string ActionNow => ActionP1.Length > 0 && Occ.Row.IsPhased ? (Occ.Row.InFirstPhase ? ActionP1 : ActionP2) : Action;
     }
     private readonly List<Banner> _banners = new();
@@ -49,7 +56,8 @@ public sealed partial class Plugin
         string action = detail.Length > 0 ? detail : head;
         string caption = _loc.TFormat("rm.mech.alert.onYou", head).ToUpperInvariant();
         // Mirror Judgment target rows: "<name> — YOU" + the spec's detail line (Plugin.MechanicAlerts.Mirror.cs).
-        bool mj = MirrorOnMeText(o, out var mjCaption, out var mjAction);
+        // Moonveil target rows: the same "<name> — YOU" treatment (Plugin.MechanicAlerts.Moonveil.cs).
+        bool mj = MirrorOnMeText(o, out var mjCaption, out var mjAction) || MoonveilOnMeText(o, out mjCaption, out mjAction);
         if (mj) { caption = mjCaption; action = mjAction; }
         var b = new Banner
         {
@@ -119,8 +127,9 @@ public sealed partial class Plugin
 
     private bool AnyBanner()
     {
-        if (DangerBanner() != null || RingBanner() != null || SpinBanner() != null || MirrorBanner() != null) return true;
-        foreach (var b in _banners) if (BannerLive(b)) return true;
+        if (DangerBanner() != null || RingBanner() != null || SpinBanner() != null || MirrorBanner() != null
+            || MoonveilBanner() != null || HideSeekBanner() != null) return true;
+        foreach (var b in _banners) if (BannerLive(b) && !MvHideOnMe(b)) return true;
         return false;
     }
 
@@ -135,9 +144,13 @@ public sealed partial class Plugin
         if (sp != null) { if (i == 0) return sp; i--; }
         var mj = MirrorBanner();                                // Mirror Judgment MOVE / MOVE OUT next (Plugin.MechanicAlerts.Mirror.cs)
         if (mj != null) { if (i == 0) return mj; i--; }
+        var mv = MoonveilBanner();                              // Moonveil MOVE / GET IN / JUMP next (Plugin.MechanicAlerts.Moonveil.cs)
+        if (mv != null) { if (i == 0) return mv; i--; }
+        var hs = HideSeekBanner();                              // Moonveil Hide and Seek phase card next
+        if (hs != null) { if (i == 0) return hs; i--; }
         int k = 0;
         foreach (var b in _banners)
-            if (BannerLive(b) && k++ == i) return b;
+            if (BannerLive(b) && !MvHideOnMe(b) && k++ == i) return b;
         return null;
     }
 

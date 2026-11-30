@@ -62,6 +62,7 @@ internal sealed partial class MechanicCalloutTracker
             case SceneKind.GiantTower: BuildGiantMap(); break;
             // Boss-room-only map: no view (window hidden) while the local player is outside the arena (HideOutside).
             case SceneKind.MirrorJudgment: if (!BuildMirrorMap()) return; break;
+            case SceneKind.Moonveil:       if (!BuildMoonveilMap()) return; break;   // Minimap.Moonveil.cs
             default: return;                     // no minimap for this scene yet
         }
         if (MapEnabled) ReadMarkers();         // party markers (Markers.cs) — only while the map is on

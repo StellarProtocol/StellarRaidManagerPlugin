@@ -1,0 +1,142 @@
+using System;
+
+namespace Stellar.RaidManager;
+
+// Illusory Moonveil Wilds boss-room minimap (spec SPEC_moonveil.md "Minimap" + the approved Hide and Seek prototype §3).
+// View = the 22 m fight circle around Nappo's spawn (MinimapArenas.Moonveil); dots and prop icons outside it are drawn
+// ON its edge (MinimapView.ClampR → painter). The WINDOW only renders while the local player is inside the boss ROOM
+// (HideOutside gate = the room square — the same per-arena opt-in as Mirror Judgment). Mobbing rooms: no map.
+// Layer order (first = bottom): Valor Cyclone "stand here" circle → Hide and Seek need / avoid circles → Iaido strips →
+// Guitar Rings → bomb circles + Big Circle → gift markers → Illusion Clone lines → prop icons (decoys, then teammates')
+// → the local player's dashed verdict ring → dots (boss red, party sky-blue, you = white arrow). Each shape lives exactly
+// as long as its countdown (fired from its warn start — Rules.Moonveil*.cs). Colours follow the palette rule: shapes on
+// a player are red / yellow / green-red lines (never blue / white); the Silver Gift is an object → white allowed.
+internal sealed partial class MechanicCalloutTracker
+{
+    private bool BuildMoonveilMap()
+    {
+        ClearMap();
+        var spec = MinimapArenas.Moonveil;
+        if (spec.HideOutside && !(_hasLocalPos && spec.InGate(_localPos.x, _localPos.y, _localPos.z))) return false;
+        spec.Apply(_map);
+        _map.ClampR = MvFightR;
+        _mjPolyUsed = 0;                                   // pooled strip polygons (Minimap.Mirror.cs MjPoly)
+        long now = Environment.TickCount64;
+
+        if (_mvCyclone)
+        {
+            // NON-danger "stand here": mechanic-colour outline + light fill (the default disc style), never hatched.
+            _map.Regions.Add(MinimapRegion.Disc(_mvCycloneX, _mvCycloneZ, MvCycloneR, 1));
+        }
+        bool hide = MvHideLive(now);
+        if (hide) { CollectProps(); AddPropCircles(); }
+        AddIaidoRegions(now);
+        AddRingRegionsMv(now);
+        AddBombRegions(now);
+        foreach (var g in _mvGifts)
+        {
+            var m = MinimapRegion.Disc(g.X, g.Z, MvGiftMarkR, g.Silver ? MechanicCalloutData.IceSlot : 11);
+            m.Style = 6;                                   // outline marker (Mirror Judgment plan-marker style)
+            _map.Regions.Add(m);
+        }
+        AddCloneLines(now);
+        if (hide) AddPropIcons();
+
+        AddDots(e => InSpecArena(spec, e), e => e.MonsterId == MvBoss ? 3 : -1);
+        return true;
+    }
+
+    // Need = green circle (default disc), avoid = hatched red (Style 4), both r 5 around each matching prop.
+    private void AddPropCircles()
+    {
+        int prop = HideSeekProp;
+        if (prop < 0) return;
+        int need = MvNeed(prop), avoid = MvAvoid(prop);
+        foreach (var p in _mvProps)
+        {
+            int bit = 1 << p.Prop;
+            if ((avoid & bit) != 0)
+            {
+                var d = MinimapRegion.Disc(p.X, p.Z, MvPropR, 3);
+                d.Style = 4;
+                _map.Regions.Add(d);
+            }
+            if ((need & bit) != 0) _map.Regions.Add(MinimapRegion.Disc(p.X, p.Z, MvPropR, 1));
+        }
+    }
+
+    // Decoys first, teammates' props on top (with their sky-blue ring), then the local player's dashed 5 m ring in the
+    // game's verdict colour (green / red; amber while there is no verdict).
+    private void AddPropIcons()
+    {
+        foreach (var p in _mvProps) if (!p.Mate) _map.Regions.Add(MinimapRegion.Icon(p.X, p.Z, p.Prop, false));
+        foreach (var p in _mvProps) if (p.Mate) _map.Regions.Add(MinimapRegion.Icon(p.X, p.Z, p.Prop, true));
+        if (!HideSeekActive || !_hasLocalPos) return;
+        var ring = MinimapRegion.Disc(_localPos.x, _localPos.z, MvPropR, HideSeekVerdict == 1 ? 1 : HideSeekVerdict == 0 ? 3 : 11);
+        ring.Style = 5;
+        _map.Regions.Add(ring);
+    }
+
+    private void AddIaidoRegions(long now)
+    {
+        long ms = (long)(MvIaidoSec * 1000f);
+        foreach (var s in _mvIaido)
+        {
+            if (s.T0 + ms <= now || !s.HasPos || float.IsNaN(s.Yaw)) continue;
+            var (dx, dz) = MjDir(s.Yaw);
+            _map.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Polygon, Style = 4, Color = 3,
+                                                 Points = MjStripPoly(s.X, s.Z, dx, dz, MvIaidoLenM, MvIaidoWidthM) });
+        }
+    }
+
+    // Guitar Rings: the live ring(s) hatched — inner disc as a hatched disc, middle / outer as hatched annuli clipped to
+    // the fight circle.
+    private void AddRingRegionsMv(long now)
+    {
+        long ms = (long)(MvRingSec * 1000f);
+        foreach (var s in _mvRings)
+        {
+            if (s.T0 + ms <= now || !s.HasPos) continue;
+            int band = RingBand(s.Show);
+            if (MvRingIn[band] < 0f)
+            {
+                var d = MinimapRegion.Disc(s.X, s.Z, MvRingOut[band], 3);
+                d.Style = 4;
+                _map.Regions.Add(d);
+                continue;
+            }
+            _map.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Ring, X = s.X, Z = s.Z, RInner = MvRingIn[band],
+                                                 ROuter = MvRingOut[band], ClipR = MvFightR, Color = 3, Style = 4 });
+        }
+    }
+
+    private void AddBombRegions(long now)
+    {
+        long ms = MvBombMs;
+        foreach (var s in _mvBombs)
+        {
+            if (s.T0 + ms <= now || !MvPos(s.Host, out float x, out float z)) continue;   // follows the target live
+            var d = MinimapRegion.Disc(x, z, MvBombR, 3);
+            d.Style = 4;
+            _map.Regions.Add(d);
+        }
+        if (MvBigLive(now) && _mvBigPos)
+        {
+            var d = MinimapRegion.Disc(_mvBigX, _mvBigZ, MvBigCircleR, 3);
+            d.Style = 4;
+            _map.Regions.Add(d);
+        }
+    }
+
+    // Illusion Clones: clone → target line, green when a teammate stands on it (arrow intercepted), red when not.
+    private void AddCloneLines(long now)
+    {
+        foreach (var b in _buffs)
+        {
+            if (!MvCloneLive(b, now) || Ent(b.Target) is not { IsPlayer: true }) continue;
+            var blocked = CloneLineBlocked(b, out float cx, out float cz, out float tx, out float tz);
+            if (blocked == null) continue;
+            _map.Regions.Add(MinimapRegion.Line(cx, cz, tx, tz, blocked.Value ? 1 : 3, 3f));
+        }
+    }
+}

@@ -153,7 +153,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
         StopRecording("dispose");
         StopSizeTick();                          // [MechSize] any-scene tick (SizeDiag.cs)
         McWarnPatch.Active = false;
-        McWarnPatch.Live = null; McWarnPatch.LiveShows = null;   // Mirror Judgment warn feed (Rules.Mirror.Warns.cs)
+        McWarnPatch.Live = null; McWarnPatch.LiveShows = null;   // Mirror Judgment / Moonveil warn feed (Rules.Mirror.Warns.cs)
         McBuffEffectPatch.Active = false;
         McBuffEffectPatch.Clear();
         McDiag.Bind(null);
@@ -167,13 +167,14 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
         ClearLocalDanger();                  // left the raid / loading: no stale MOVE OFF banner
         ClearRingDanger();                   // … nor a stale ring MOVE banner
         ClearMirrorMove();                   // … nor a stale Mirror Judgment MOVE card (Rules.Mirror.cs)
+        ClearMoonveilOutput();               // … nor a stale Moonveil MOVE / GET IN / JUMP / Hide and Seek card (Rules.Moonveil.cs)
     }
 
     private void ResetScene()
     {
         _names.Clear(); _rows.Clear(); _ents.Clear(); _buffs.Clear(); _firstSeen.Clear(); _keyCache.Clear();
         ResetMonsterIds(); _mkSlotByKey.Clear(); _casts.Clear(); _castState.Clear(); _entColor.Clear(); _mapValid = false;
-        ResetWide(); ResetOccurrences(); ResetPinballProbe(); ResetPinballBalls(); ResetExpiry(); ResetRing(); ResetFloor(); ResetCrystals(); ResetAimLines(); ResetSpinFan(); ResetMirror();
+        ResetWide(); ResetOccurrences(); ResetPinballProbe(); ResetPinballBalls(); ResetExpiry(); ResetRing(); ResetFloor(); ResetCrystals(); ResetAimLines(); ResetSpinFan(); ResetMirror(); ResetMoonveil();
         ResetWarnDiag(); ResetCarrierMemory(); ResetDevScene();   // developer diagnostics (WarnDiag / Carriers / Readout)
         _raidArena = RaidArena.Kind.Unknown; ClearLocalDanger();
         McBuffEffectPatch.Clear();          // buff uuids are recycled across scenes (Buff-Tracking.md §8)
@@ -218,7 +219,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
                 _scene = null; SceneSupported = false; SceneLabel = "";
                 McBuffEffectPatch.Active = Recording;   // the recorder captures ids in any scene
                 McWarnPatch.Active = false;             // telegraph diag: raid only
-                MirrorWarnGate(null);                   // Mirror Judgment warn feed off (Rules.Mirror.Warns.cs)
+                MirrorWarnGate(null);                   // Mirror Judgment / Moonveil warn feed off (Rules.Mirror.Warns.cs)
                 ClearOutput();
                 return;                         // unsupported scene: no entity/buff work at all
             }
@@ -228,7 +229,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
             EnsureEffectPatch();
             McBuffEffectPatch.Active = true;    // record PlayEffect ids only while in a supported scene
             WarnDiagGate(def);                  // developer telegraph hook, raid only (WarnDiag.cs)
-            MirrorWarnGate(def);                // Mirror Judgment warn-start feed (Rules.Mirror.Warns.cs)
+            MirrorWarnGate(def);                // Mirror Judgment / Moonveil warn-start feed (Rules.Mirror.Warns.cs)
 
             bool full = (_tickCount++ & 1) == 0 || _ents.Count == 0;
             var m = McPerf.Begin();

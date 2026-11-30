@@ -19,9 +19,10 @@ internal sealed partial class MechanicCalloutTracker
         long localUuid = _services.CombatSnapshot.LocalEntityId.Value;
         long now = Environment.TickCount64;
         int players = 0, monsters = 0;                 // developer readout (Readout.cs)
-        // Positions: the minimap (any scene), reef wave safe-zones, the raid (arena gate, Preset Return cell), Mirror Judgment.
+        // Positions: the minimap (any scene), reef wave safe-zones, the raid (arena gate, Preset Return cell), Mirror
+        // Judgment and Moonveil (their on-me MOVE / GET IN / Hide and Seek geometry runs without the map too).
         bool needPos = MapEnabled || def.Kind == SceneKind.SeaReef || def.Kind == SceneKind.Raid
-                       || def.Kind == SceneKind.MirrorJudgment;   // on-me MOVE geometry runs without the map too
+                       || def.Kind == SceneKind.MirrorJudgment || def.Kind == SceneKind.Moonveil;
 
         // Once a second also check every OTHER entity (any type) for the scene's mechanic buff ids (WideScan.cs).
         bool wide = BeginWide(now);

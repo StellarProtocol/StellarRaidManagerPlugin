@@ -112,9 +112,20 @@ internal static class MinimapArenas
     { Key = "mirror", Cx = 190.3f, Cy = 93.0f, Cz = -0.1f, HalfX = 28f, HalfZ = 28f, Rot = 0, YRange = 8f, Margin = 0f,
       HideOutside = true, GateHalf = MechanicCalloutTracker.MjArenaR + 4f };
 
+    // ── S4 Illusory Moonveil Wilds boss room (spec SPEC_moonveil.md "Minimap", user choice B): the view is the 22 m
+    // FIGHT CIRCLE around Nappo's spawn (−54.1, 86.0, −578.4), not the ≈73×72 m square room (x −90…−17, z −617…−545);
+    // half-extent 24 (circle + 2 m, as the prototype) and the painter clamps every dot / prop icon onto the r 22 edge
+    // (MinimapView.ClampR). The window shows only while the local player is in the ROOM (HideOutside, square gate
+    // GateHalf around the spawn — covers the whole square); Margin 16 keeps entities anywhere in the room drawn
+    // (clamped) instead of dropped. Y band ±8, rotation 0.
+    public static readonly MinimapArenaSpec Moonveil = new MinimapArenaSpec
+    { Key = "moonveil", Cx = MechanicCalloutTracker.MvCx, Cy = 86.0f, Cz = MechanicCalloutTracker.MvCz, HalfX = 24f, HalfZ = 24f,
+      Rot = 0, YRange = 8f, Margin = 16f, HideOutside = true, GateHalf = MechanicCalloutTracker.MvRoomGateHalf };
+
     static MinimapArenas()
     {
         ReefMatrix.Circles.Add(16f); Tina.Circles.Add(16f); Giant.Circles.Add(20f);
         Mirror.Circles.Add(MechanicCalloutTracker.MjArenaR);
+        Moonveil.Circles.Add(MechanicCalloutTracker.MvFightR);
     }
 }

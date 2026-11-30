@@ -24,16 +24,21 @@ internal sealed class MinimapView
     public readonly List<MinimapDot>    Dots = new();
     // Placed party markers 1..6 (punctuate field marks), world x/z; not spatially filtered (upstream drawMarkers).
     public readonly List<(int Slot, float X, float Z)> Markers = new();
+    // > 0: dots and Icon regions farther than this (world m) from the origin are drawn ON this circle instead (Moonveil
+    // fight circle — "anything outside clamps to the edge"); 0 = no clamp (every other arena).
+    public float ClampR;
 
     public void Clear()
     {
         Lines.Clear(); Circles.Clear(); Squares.Clear(); Regions.Clear(); Dots.Clear(); Markers.Clear();
-        RotationQuarters = 0; LayoutKey = ""; OriginX = OriginZ = 0f;
+        RotationQuarters = 0; LayoutKey = ""; OriginX = OriginZ = 0f; ClampR = 0f;
     }
 }
 
 // Upstream MechanicRegion kinds: rect / ring / sector / polygon / line.
-internal enum MinimapRegionKind { Rect, Ring, Sector, Polygon, Line, Crystal, Text }   // Crystal = raid Preset Return crystal glyph (point); Text = label at an ARENA-LOCAL point
+// Icon = a pre-drawn pictogram sprite at a WORLD point (Moonveil Hide and Seek props, MechanicMinimapPainter.Moonveil.cs):
+// Style = prop index 0..5 (MinimapPropIcons order), HalfX > 0 = a teammate's prop (sky-blue ring + slightly smaller icon).
+internal enum MinimapRegionKind { Rect, Ring, Sector, Polygon, Line, Crystal, Text, Icon }   // Crystal = raid Preset Return crystal glyph (point); Text = label at an ARENA-LOCAL point
 
 internal struct MinimapRegion
 {
@@ -83,6 +88,10 @@ internal struct MinimapRegion
 
     // A painter-font label (digits / 'F' / '?') at an ARENA-LOCAL x/z (around the origin, like Ring) — e.g. the raid
     // ring step numbers drawn inside each preview wave's safe band.
+    // Moonveil Hide and Seek prop pictogram at world x/z (see MinimapRegionKind.Icon).
+    public static MinimapRegion Icon(float x, float z, int prop, bool teammate) =>
+        new() { Kind = MinimapRegionKind.Icon, X = x, Z = z, Style = prop, HalfX = teammate ? 1f : 0f };
+
     public static MinimapRegion Text(float localX, float localZ, string label) =>
         new() { Kind = MinimapRegionKind.Text, X = localX, Z = localZ, Label = label };
 }

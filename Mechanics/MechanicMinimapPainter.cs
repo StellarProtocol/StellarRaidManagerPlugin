@@ -90,6 +90,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     public void Paint(MinimapView v)
     {
         SetProjector(v);
+        _clampR = v.ClampR;                       // Moonveil fight-circle clamp for dots / icons (.Moonveil.cs)
         // The game-map layer is world-anchored (origin) and changes with the art load; the background opacity is baked
         // into the same layer → all three are in the key.
         string key = $"{v.LayoutKey}|{v.RotationQuarters + UserQuarters}|{v.HalfX}|{v.HalfZ}|{v.OriginX}|{v.OriginZ}|art{Art?.Version ?? 0}|bg{BgOpacity}";
@@ -177,6 +178,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         if (reg.Kind == MinimapRegionKind.Polygon) { DrawPolygon(reg, c); return; }
         if (reg.Kind == MinimapRegionKind.Line)    { DrawLineRegion(reg, c); return; }
         if (reg.Kind == MinimapRegionKind.Crystal) { DrawCrystal(reg); return; }
+        if (reg.Kind == MinimapRegionKind.Icon)    { DrawPropIcon(reg); return; }   // Moonveil prop pictogram (.Moonveil.cs)
         if (reg.Kind == MinimapRegionKind.Text)
         {
             // Arena-local label (raid ring step numbers): white, dark-outlined, same size as the tile labels. Purge step
@@ -386,7 +388,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     private void DrawDot(in MinimapDot d)
     {
         if (d.Hidden) return;
-        var (x, y) = P(d.X, d.Z);
+        var (x, y) = PDot(d.X, d.Z);             // = P() unless the view clamps (Moonveil, .Moonveil.cs)
         if (d.Dead && d.Kind != MinimapDotKind.Monster) { DrawDead(x, y, d); return; }
         bool mech = d.Slot >= 0;
         var c = mech ? MechanicCalloutData.SlotColor(d.Slot)

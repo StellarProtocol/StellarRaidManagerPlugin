@@ -48,7 +48,9 @@ public sealed partial class Plugin
             var b = _alertShown[i] = ShownAt(i);
             if (b == null) continue;
             var mc = b.DangerTile ? c.Danger : MechanicCalloutData.SlotColor(b.Color);
-            _alertCapCol[i] = mc;
+            _alertCapCol[i] = b.HasCapColor ? b.CapColor : mc;
+            // Ring override (Moonveil Hide and Seek: the game's verdict) — also wins over the ≤ 3 s Danger ring below.
+            if (b.RingMode == 1) mc = c.Danger; else if (b.RingMode == 2) mc = c.Success;
             if (b.Sample) { _alertTimer[i] = MechTenths[80]; _alertTimerCol[i] = c.HudText; _alertRing[i] = mc; continue; }
             var row = b.Occ.Row;
             if (b.DangerTile || !MechRowTime(row, out float shown, out _))
@@ -59,7 +61,7 @@ public sealed partial class Plugin
             int step = row.IsHitNow ? 2 : MechStep(shown);
             _alertTimer[i] = row.IsHitNow ? AlertNowText() : MechSecText(shown);
             _alertTimerCol[i] = MechStepColor(step, c.HudText);
-            _alertRing[i] = step == 2 ? c.Danger : mc;
+            _alertRing[i] = step == 2 && b.RingMode == 0 ? c.Danger : mc;
         }
     }
 
@@ -82,10 +84,13 @@ public sealed partial class Plugin
     }
 
     private bool AlertSlotShown(int i) { AlertFrame(); return _alertShown[i] != null; }
+    private bool AlertSlotRule(int i) { AlertFrame(); return _alertShown[i] is { Rule.Length: > 0 }; }
 
     private HudElement BuildAlertHudRoot()
     {
-        var items = new HudElement[AlertSlots * AlertSizes.Length];
+        // Two variants per slot and size: the normal two-line card, and the three-line one (a banner with a Rule line —
+        // Moonveil Hide and Seek). Both whole-card Conditionals (never one inside the bubble), lazily built.
+        var items = new HudElement[AlertSlots * AlertSizes.Length * 2];
         int n = 0;
         for (int s = 0; s < AlertSlots; s++)
         {
@@ -93,28 +98,37 @@ public sealed partial class Plugin
             foreach (float step in AlertSizes)
             {
                 float st = step;   // compared with == on purpose: the setting only ever stores these exact values
-                items[n++] = new ConditionalElement(() => AlertSlotShown(i) && _alertScale == st, AlertCard(i, st * AlertCardScale));
+                items[n++] = new ConditionalElement(() => AlertSlotShown(i) && _alertScale == st && !AlertSlotRule(i),
+                                                    AlertCard(i, st * AlertCardScale, rule: false));
+                items[n++] = new ConditionalElement(() => AlertSlotShown(i) && _alertScale == st && AlertSlotRule(i),
+                                                    AlertCard(i, st * AlertCardScale, rule: true));
             }
         }
         // Hidden no-else Conditionals leave the layout entirely, so the gap only sits between cards actually on screen.
         return new ColumnElement(items, Gap: 12f) { Padding = 10 };
     }
 
-    private HudElement AlertCard(int i, float f)
+    private HudElement AlertCard(int i, float f, bool rule)
     {
         // Timer column 74 (mockup) holds "8.8s" / "88s" / "NOW" at 28 px (a longer localized NOW → AlertNowText).
         float w = MathF.Round(340f * f), padX = MathF.Round(14f * f), padY = MathF.Round(7f * f);
         float gap = MathF.Round(14f * f), tw = MathF.Round(74f * f);
         float textW = w - 2f * padX - gap - tw;
         int capFont = (int)MathF.Round(10f * f), actFont = (int)MathF.Round(21f * f), numFont = (int)MathF.Round(28f * f);
+        int ruleFont = (int)MathF.Round(12f * f);            // prototype third line: 12 px, semi-bold, white + coloured names
 
-        var text = new ColumnElement(new HudElement[]
+        var lines = new System.Collections.Generic.List<HudElement>
         {
             new TextElement(() => { AlertFrame(); return _alertShown[i]?.Caption ?? ""; }, Color: () => { AlertFrame(); return _alertCapCol[i]; },
                 Width: textW, NoWrap: true, FontSize: capFont) { Bold = true, Ellipsize = true, Height = MathF.Round(capFont * 1.35f) },
             new TextElement(() => { AlertFrame(); return _alertShown[i]?.ActionNow ?? ""; }, Color: () => Hud.HudText,
                 Width: textW, NoWrap: true, FontSize: actFont) { Bold = true, Ellipsize = true, Height = MathF.Round(actFont * 1.2f) },
-        }, Gap: 0.01f);
+        };
+        if (rule)
+            lines.Add(new TextElement(() => { AlertFrame(); return _alertShown[i]?.Rule ?? ""; }, Color: () => Hud.HudText,
+                Width: textW, NoWrap: true, FontSize: ruleFont)
+                { Bold = true, Ellipsize = true, RichEmoji = true, Height = MathF.Round(ruleFont * 1.35f) });
+        var text = new ColumnElement(lines.ToArray(), Gap: 0.01f);
         var timer = new BubbleElement(new TextElement(() => { AlertFrame(); return _alertTimer[i] ?? ""; },
             Color: () => { AlertFrame(); return _alertTimerCol[i]; }, Width: tw, Align: TextAlign.Right, NoWrap: true,
             FontSize: numFont) { Bold = true, Ellipsize = true, Height = MathF.Round(numFont * 1.15f) })

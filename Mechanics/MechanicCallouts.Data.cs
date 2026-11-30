@@ -187,7 +187,11 @@ internal static class MechanicCalloutData
     // casts / monster buffs, and the on-me text is custom. So no table rows here.
     private static readonly (int Id, CalloutDef Def)[] MirrorJudgment = { };
 
-    internal enum SceneKind { CursedTomb, SeaReef, Raid, GiantTower, Tina, WastelandCourt, MirrorJudgment }
+    // ── S4 Illusory Moonveil Wilds (boss Nappo) — spec _scratch/s4dungeons/moonveil/SPEC_moonveil.md ───────────
+    // Same as Mirror Judgment: every row is a rule (MechanicCalloutTracker.Rules.Moonveil*.cs) timed from warn starts.
+    private static readonly (int Id, CalloutDef Def)[] Moonveil = { };
+
+    internal enum SceneKind { CursedTomb, SeaReef, Raid, GiantTower, Tina, WastelandCourt, MirrorJudgment, Moonveil }
 
     // A supported scene: its table rows plus the upstream backend filters (src-tauri .../minimap/scenes/*.rs):
     // `MechanicBuffs` = every buff id worth reading (table ids ∪ upstream mechanic_buff_ids — rules need e.g. the
@@ -275,6 +279,21 @@ internal static class MechanicCalloutData
                     34016, 34017, 34018, 34019,                // mobbing: story Boyce + Reminiscence Guilt / Blame / Worthiness
                     3400001, 3400002, 3400005, 3400007, 3400008, 3400009, 3400011, 3400012, 3400013, 3400014, 3400019 },
             new[] { 34000 });                                 // Anti-Imagine Boyce (MonsterType 2)
+        // Illusory Moonveil Wilds: every difficulty shares map dng_main_1401_ponponcrystal (recorded on Chaotic 1722
+        // only — the others may lack some mechanics; everything is id-triggered, so that is harmless). Buffs ride
+        // players (marks, props), the boss (Valor Cyclone), decoy props (prop buffs) and the gift pickups (type-3
+        // objects, found by the wide scan) → wide scan as everywhere.
+        Add("Illusory Moonveil Wilds", SceneKind.Moonveil,
+            new[] { 1401, 1402, 1403, 1411, 1412, 1421, 1422, 1423, 1711, 1712, 1722, 1723 }, Moonveil,
+            new[] { 833048, 833036,                           // mobbing: Moonblade Drop mark / Sonic Wave spread mark
+                    881950, 881919, 881951,                   // Valor Cyclone (boss) / Piercing Arrow / Illusion Clone lock
+                    881910, 881900, 881901, 881902, 881903, 881904, 881905,   // Hide and Seek phase + the 6 prop buffs
+                    881961, 881962 },                         // Silver / Guardian Gift pickup (on the type-3 pickup itself)
+            new[] { 33420, 33421, 33422, 33424, 33425, 33412,   // Nappo, helpers, arrow clones
+                    33406, 33407, 33408, 33409, 33410, 33411,   // Hide and Seek decoy props
+                    1955, 1956, 1957,                           // mobbing Katana / Archer / Guitar Soul
+                    190502, 190506, 3340180, 3340181, 3340182 },// dummies: Moonblade drop, Sonic spread, Guitar Rings
+            new[] { 33420 });                                 // Plague Nappo
         return map;
     }
 }

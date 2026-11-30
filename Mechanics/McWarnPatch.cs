@@ -49,11 +49,12 @@ internal static class McWarnPatch
     public static Action<int>? RecTip;                    // ShowTips configId
     private static bool _initLogged, _fallbackLogged;
 
-    // PRODUCTION sink — the ONE non-developer consumer (Mirror Judgment rules, MechanicCalloutTracker.Rules.Mirror.Warns.cs):
-    // (show id, host uuid) for the show ids in LiveShows, set only while the player is in a Mirror Judgment scene (the
+    // PRODUCTION sink — the non-developer consumer (Mirror Judgment / Moonveil rules, MechanicCalloutTracker.Rules.Mirror.Warns.cs):
+    // (show id, host uuid, category id) for the show ids in LiveShows, set only while the player is in one of those scenes (the
     // rules time every hit from the telegraph START — Mechanic-Callouts.md "Timing rules"). Filtered on the show id BEFORE
     // the host read, so other telegraphs cost one HashSet lookup. Cold: once per telegraph, a few per second at most.
-    public static Action<long, long>? Live;
+    // The category id carries the Moonveil Hide and Seek verdict (warn 881909: 0 = red / rule not met, 1 = green).
+    public static Action<long, long, int>? Live;
     public static HashSet<long>? LiveShows;
 
     // Tracker-side readers (same entity/position/BaseId paths the tracker scans with): (uuid, entity or null) → text.
@@ -135,7 +136,7 @@ internal static class McWarnPatch
             long hostUuid = Long(Get(host, "Uuid", "ZEntity.Uuid"));
             if (wantLive)
             {
-                try { live!(__1, hostUuid); }
+                try { live!(__1, hostUuid, __2); }
                 catch (Exception ex) { Fail("Live", ex.InnerException?.Message ?? ex.Message); }
             }
             if (rec != null)

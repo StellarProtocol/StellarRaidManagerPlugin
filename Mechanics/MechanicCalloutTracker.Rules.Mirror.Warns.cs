@@ -43,16 +43,22 @@ internal sealed partial class MechanicCalloutTracker
 
     private void ResetMirrorWarns() { _mjWarns.Clear(); _mjWarnSeq = 0; }
 
-    // Poll: inside a Mirror Judgment scene → hook installed (lazy, once) + sink bound; anywhere else → sink unbound and
-    // the hook released unless the recorder / Telegraph diag still uses it.
+    // Poll: inside a Mirror Judgment or Illusory Moonveil Wilds scene → hook installed (lazy, once) + that scene's sink
+    // bound (Moonveil: Rules.Moonveil.Warns.cs); anywhere else → sink unbound and the hook released unless the recorder /
+    // Telegraph diag still uses it. The two sinks are cached delegates (bound once — no per-poll allocation).
+    private Action<long, long, int>? _mjSink, _mvSink;
+
     private void MirrorWarnGate(SceneDef? def)
     {
-        if (def != null && def.Kind == SceneKind.MirrorJudgment)
+        var kind = def?.Kind;
+        if (kind == SceneKind.MirrorJudgment || kind == SceneKind.Moonveil)
         {
-            if (McWarnPatch.Live != null && McWarnPatch.Installed) return;
+            bool mv = kind == SceneKind.Moonveil;
+            var sink = mv ? (_mvSink ??= OnMoonveilWarn) : (_mjSink ??= OnMirrorWarn);
+            if (ReferenceEquals(McWarnPatch.Live, sink) && McWarnPatch.Installed) return;
             EnsureWarnPatch();
-            McWarnPatch.LiveShows = MjWarnShows;
-            McWarnPatch.Live = OnMirrorWarn;
+            McWarnPatch.LiveShows = mv ? MvWarnShows : MjWarnShows;
+            McWarnPatch.Live = sink;
             return;
         }
         if (McWarnPatch.Live == null) return;
@@ -60,8 +66,8 @@ internal sealed partial class MechanicCalloutTracker
         ReleaseWarnPatchIfUnused();
     }
 
-    // Game thread, inside the Init postfix (the tracker poll runs on the same thread — no locking).
-    private void OnMirrorWarn(long show, long host)
+    // Game thread, inside the Init postfix (the tracker poll runs on the same thread — no locking). `cat` unused here.
+    private void OnMirrorWarn(long show, long host, int cat)
     {
         long now = Environment.TickCount64;
         while (_mjWarns.Count > 0 && (_mjWarns.Count >= MjWarnCap || now - _mjWarns[0].Tick > MjWarnKeepMs)) _mjWarns.RemoveAt(0);
