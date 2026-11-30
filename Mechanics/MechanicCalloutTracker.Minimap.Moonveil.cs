@@ -27,8 +27,11 @@ internal sealed partial class MechanicCalloutTracker
 
         if (_mvCyclone)
         {
-            // NON-danger "stand here": mechanic-colour outline + light fill (the default disc style), never hatched.
-            _map.Regions.Add(MinimapRegion.Disc(_mvCycloneX, _mvCycloneZ, MvCycloneR, 1));
+            // NON-danger "stand here": mechanic-colour outline + light fill, never hatched. Style 6 = full-circle outline;
+            // the default sector style outlines the apex too, which drew a centre→edge radius line (test 1).
+            var cyc = MinimapRegion.Disc(_mvCycloneX, _mvCycloneZ, MvCycloneR, 1);
+            cyc.Style = 6;
+            _map.Regions.Add(cyc);
         }
         bool hide = MvHideLive(now);
         if (hide) { CollectProps(); AddPropCircles(); }
