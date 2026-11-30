@@ -68,7 +68,12 @@ internal sealed partial class MechanicCalloutTracker
                 d.Style = 4;
                 _map.Regions.Add(d);
             }
-            if ((need & bit) != 0) _map.Regions.Add(MinimapRegion.Disc(p.X, p.Z, MvPropR, 1));
+            if ((need & bit) != 0)
+            {
+                var n = MinimapRegion.Disc(p.X, p.Z, MvPropR, 1);
+                n.Style = 6;   // full-circle outline; the default sector style drew a centre→edge line (test 3)
+                _map.Regions.Add(n);
+            }
         }
     }
 
