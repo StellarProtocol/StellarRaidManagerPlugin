@@ -17,7 +17,9 @@ namespace Stellar.RaidManager;
 //      9–20 (…201), ≈1.5 s apart, ORDER RANDOM → each warn handled as it arrives. Row "Guitar Rings · n/4" to the next
 //      ring; minimap the ring(s) about to hit hatched; MOVE inside one (no detail).
 // Iaido / Rings steps arrive one warn at a time: in the short gap between one step's hit and the next warn the row
-// counts to the next PREDICTED warn (+ gap EST) so it does not blink; the real warn re-snaps it.
+// counts to the next PREDICTED warn (+ gap EST) so it does not blink; the real warn re-snaps it. Each step (and the gap)
+// is its OWN countdown (start = that step's warn start / the previous hit): the HUD drain = remain / the row's duration,
+// so a series-long duration left the bar part-empty at "3/5" (in-game test 1).
 internal sealed partial class MechanicCalloutTracker
 {
     private struct MvStep { public long T0, Host, Show; public bool HasPos; public float X, Z, Yaw; }
@@ -71,7 +73,7 @@ internal sealed partial class MechanicCalloutTracker
             if (w.Seq <= seq || (w.Show != s1 && w.Show != s2 && w.Show != s3)) continue;
             if (steps.Count > 0 && w.Tick - steps[^1].T0 > MvWaveGapMs) steps.Clear();        // a new wave
             steps.Add(new MvStep { T0 = w.Tick, Host = w.Host, Show = w.Show, HasPos = w.HasPos, X = w.X, Z = w.Z, Yaw = w.Yaw });
-            if (McDiag.Logs) MvLog($"step {steps.Count} warn {w.Show} → hit in {MjF1(w.Show == MvWIaido ? MvIaidoSec : MvRingSec)}s");
+            if (McDiag.Logs) MvLog($"step {steps.Count} warn {w.Show} → hit in {MjF1(StepHitSec(w.Show))}s");
         }
         seq = _mvWarnSeq;
         // A step whose host was not scanned at its warn: take the host's (boss: the boss's) position as soon as known.
@@ -84,6 +86,10 @@ internal sealed partial class MechanicCalloutTracker
             steps[i] = s;
         }
     }
+
+    // Warn start → hit of a step show id (developer log): Iaido 2.0 s, bombs 2.0 s, Guitar Rings 1.0 s.
+    private static float StepHitSec(long show) =>
+        show == MvWIaido ? MvIaidoSec : show == MvWBomb ? MvBombSec : MvRingSec;
 
     private McEnt? FindBoss()
     {
@@ -104,8 +110,10 @@ internal sealed partial class MechanicCalloutTracker
     private void IaidoRow(long now)
     {
         if (_mvIaido.Count == 0) return;
-        long ms = (long)(MvIaidoSec * 1000f), t0 = _mvIaido[0].T0;
+        long ms = (long)(MvIaidoSec * 1000f);
         int next = NextStep(_mvIaido, ms, now, out long hit), n = next + 1;
+        // The drain restarts FULL every step: start = this step's warn start (gap: the previous hit).
+        long t0 = next >= 0 ? _mvIaido[next].T0 : _mvIaido[^1].T0 + ms;
         if (next < 0)
         {
             // Between a hit and the next warn: count to the predicted next slash.
@@ -132,8 +140,9 @@ internal sealed partial class MechanicCalloutTracker
     private void RingsRow(long now)
     {
         if (_mvRings.Count == 0) return;
-        long ms = (long)(MvRingSec * 1000f), t0 = _mvRings[0].T0;
+        long ms = (long)(MvRingSec * 1000f);
         int next = NextStep(_mvRings, ms, now, out long hit), n = next + 1;
+        long t0 = next >= 0 ? _mvRings[next].T0 : _mvRings[^1].T0 + ms;   // per-step drain (see IaidoRow)
         if (next < 0)
         {
             if (_mvRings.Count >= MvRingSteps) return;
