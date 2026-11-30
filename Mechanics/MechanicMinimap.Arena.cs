@@ -112,20 +112,21 @@ internal static class MinimapArenas
     { Key = "mirror", Cx = 190.3f, Cy = 93.0f, Cz = -0.1f, HalfX = 28f, HalfZ = 28f, Rot = 0, YRange = 8f, Margin = 0f,
       HideOutside = true, GateHalf = MechanicCalloutTracker.MjArenaR + 4f };
 
-    // ── S4 Illusory Moonveil Wilds boss room (spec SPEC_moonveil.md "Minimap", user choice B): the view is the 22 m
-    // FIGHT CIRCLE around Nappo's spawn (−54.1, 86.0, −578.4), not the ≈73×72 m square room (x −90…−17, z −617…−545);
-    // half-extent 24 (circle + 2 m, as the prototype) and the painter clamps every dot / prop icon onto the r 22 edge
-    // (MinimapView.ClampR). The window shows only while the local player is in the ROOM (HideOutside, square gate
-    // GateHalf around the spawn — covers the whole square); Margin 16 keeps entities anywhere in the room drawn
-    // (clamped) instead of dropped. Y band ±8, rotation 0.
+    // ── S4 Illusory Moonveil Wilds boss room (spec SPEC_moonveil.md "Minimap"). User 2026-11-30 after in-game test 1:
+    // the WHOLE ROOM (replaces choice B, the 22 m fight circle around Nappo's spawn). Flat square ≈ x −90…−17,
+    // z −617…−545, y ≈ 86 (NavmeshBake render geometry/nappo_bossroom.png; entrance gap at z ≈ −545, x ≈ −55): centre
+    // (−53.5, −581), outline = the square (Rect, like the other square arenas), view half-extent 39 (square + ≈2.5 m);
+    // dots / prop icons beyond the square are drawn ON its edge (MinimapView.ClampHalfX/Z). The window shows only while
+    // the local player is in the room (HideOutside, square gate GateHalf = square + margin). Y band ±8, rotation 0.
     public static readonly MinimapArenaSpec Moonveil = new MinimapArenaSpec
-    { Key = "moonveil", Cx = MechanicCalloutTracker.MvCx, Cy = 86.0f, Cz = MechanicCalloutTracker.MvCz, HalfX = 24f, HalfZ = 24f,
-      Rot = 0, YRange = 8f, Margin = 16f, HideOutside = true, GateHalf = MechanicCalloutTracker.MvRoomGateHalf };
+    { Key = "moonveil", Cx = MechanicCalloutTracker.MvRoomCx, Cy = 86.0f, Cz = MechanicCalloutTracker.MvRoomCz,
+      HalfX = MechanicCalloutTracker.MvViewHalf, HalfZ = MechanicCalloutTracker.MvViewHalf, Rot = 0, YRange = 8f, Margin = 2f,
+      HideOutside = true, GateHalf = MechanicCalloutTracker.MvRoomGateHalf }
+        .Rect(MechanicCalloutTracker.MvRoomHalfX, MechanicCalloutTracker.MvRoomHalfZ);
 
     static MinimapArenas()
     {
         ReefMatrix.Circles.Add(16f); Tina.Circles.Add(16f); Giant.Circles.Add(20f);
         Mirror.Circles.Add(MechanicCalloutTracker.MjArenaR);
-        Moonveil.Circles.Add(MechanicCalloutTracker.MvFightR);
     }
 }

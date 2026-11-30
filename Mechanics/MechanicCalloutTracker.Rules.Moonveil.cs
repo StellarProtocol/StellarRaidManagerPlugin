@@ -23,9 +23,12 @@ internal sealed partial class MechanicCalloutTracker
     internal const string MvGroup = "Nappo", MvMobGroup = "Illusory Moonveil Wilds";
 
     // ── Arena (boss room; NavmeshBake geometry + recordings) ─────────────────────────────────────────────────
-    internal const float MvCx = -54.1f, MvCz = -578.4f;   // Nappo's spawn = fight-circle centre
-    internal const float MvFightR = 22f;                   // fight circle the minimap shows (party p99 21.6 m)
-    internal const float MvRoomGateHalf = 39f;             // room square x −90…−17, z −617…−545 around the spawn (+≈1 m)
+    // User 2026-11-30 (after in-game test 1): the minimap shows the WHOLE ROOM — replaces the 22 m fight circle around
+    // Nappo's spawn (−54.1, −578.4). Room square measured from the NavmeshBake geometry (x −90…−17, z −617…−545).
+    internal const float MvRoomCx = -53.5f, MvRoomCz = -581f;      // room centre
+    internal const float MvRoomHalfX = 36.5f, MvRoomHalfZ = 36f;   // room half-size (outline + dot / icon clamp)
+    internal const float MvViewHalf = 39f;                         // view half-extent: square + ≈2.5 m margin
+    internal const float MvRoomGateHalf = 39f;             // "in the boss room" gate around the centre: square + ≈2.5 m
 
     // ── Mobbing ──────────────────────────────────────────────────────────────────────────────────────────────
     private const float MvDropSec = 2.5f;                  // warn 19050201 dur 2.5 s (dummy 190502 at the marked player)

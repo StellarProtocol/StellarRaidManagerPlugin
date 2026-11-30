@@ -90,7 +90,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     public void Paint(MinimapView v)
     {
         SetProjector(v);
-        _clampR = v.ClampR;                       // Moonveil fight-circle clamp for dots / icons (.Moonveil.cs)
+        _clampX = v.ClampHalfX; _clampZ = v.ClampHalfZ;   // Moonveil room-square clamp for dots / icons (.Moonveil.cs)
         // The game-map layer is world-anchored (origin) and changes with the art load; the background opacity is baked
         // into the same layer → all three are in the key.
         string key = $"{v.LayoutKey}|{v.RotationQuarters + UserQuarters}|{v.HalfX}|{v.HalfZ}|{v.OriginX}|{v.OriginZ}|art{Art?.Version ?? 0}|bg{BgOpacity}";
