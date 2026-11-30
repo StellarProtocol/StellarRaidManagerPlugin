@@ -42,6 +42,7 @@ internal sealed partial class MechanicCalloutTracker
 
     // ── Boss ─────────────────────────────────────────────────────────────────────────────────────────────────
     private const float MvCycloneR = 8.5f;                 // EST Valor Cyclone radius (max hit distance seen 8.3 m)
+    private const float MvCycloneLateSec = 3.0f;           // user-reviewed 2026-11-30: too late to matter — no GET IN in its last 3 s
     private const float MvIaidoSec = 2.0f;                 // warn 334012001 dur 2.0 s → each slash
     private const float MvIaidoWidthM = 7f;                // box 7 × 42 m from the boss (recorder 1×6 × the ×7 parent —
     private const float MvIaidoLenM = 42f;                 //   the visible decal, as for the Mirror Judgment boxes)
@@ -136,7 +137,8 @@ internal sealed partial class MechanicCalloutTracker
     private void MvEndMove()
     {
         // ...nor shows next to a danger "— YOU" card (Bomb / Piercing Arrow / Clone Arrow on the local player).
-        if (_mvOfferAct == MvActGetIn && MvLocalMarked()) { _mvOfferName = ""; _mvOfferKey = ""; }
+        // GET IN is also hidden while ANY Moonveil danger mechanic is live (user, test 2: GET IN next to an Iaido series).
+        if (_mvOfferAct == MvActGetIn && (MvLocalMarked() || MvAnyDangerLive())) { _mvOfferName = ""; _mvOfferKey = ""; }
         if (McDiag.Logs && _mvOfferName != MoonveilMoveName)
             McDiag.Info($"[MechMoonveil] {MjClock()} on-me {(_mvOfferName.Length == 0 ? "clear" : $"act={_mvOfferAct} {_mvOfferName}")}" +
                         (_hasLocalPos ? $" local=({MjF1(_localPos.x)},{MjF1(_localPos.z)})" : ""));

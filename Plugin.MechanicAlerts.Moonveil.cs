@@ -41,7 +41,7 @@ public sealed partial class Plugin
                 Caption = (detail.Length > 0 ? _loc.T(detail) : McText.T(name)).ToUpperInvariant(),
                 Action = _loc.T(act == MechanicCalloutTracker.MvActGetIn ? "rm.mech.mv.getIn"
                               : act == MechanicCalloutTracker.MvActJump ? "rm.mech.mv.jump" : "rm.mech.alert.move"),
-                Color = color,
+                Color = color, Reminder = act == MechanicCalloutTracker.MvActGetIn,   // GET IN: Cyclone purple at every time
             };
             if (McDiag.Logs) McDiag.Info($"[MechAlert] moonveil {_mvBanner.Action} banner: \"{_mvBanner.Caption}\"");
             if (entering && _alertSound && act != MechanicCalloutTracker.MvActGetIn) PlayAlertSound();

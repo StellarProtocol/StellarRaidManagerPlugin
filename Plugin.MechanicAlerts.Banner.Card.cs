@@ -60,8 +60,8 @@ public sealed partial class Plugin
             }
             int step = row.IsHitNow ? 2 : MechStep(shown);
             _alertTimer[i] = row.IsHitNow ? AlertNowText() : MechSecText(shown);
-            _alertTimerCol[i] = MechStepColor(step, c.HudText);
-            _alertRing[i] = step == 2 && b.RingMode == 0 ? c.Danger : mc;
+            _alertTimerCol[i] = b.Reminder ? c.HudText : MechStepColor(step, c.HudText);
+            _alertRing[i] = step == 2 && b.RingMode == 0 && !b.Reminder ? c.Danger : mc;
         }
     }
 

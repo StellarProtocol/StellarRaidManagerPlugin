@@ -140,6 +140,19 @@ internal sealed partial class MechanicCalloutTracker
         return false;
     }
 
+    // Any Moonveil danger mechanic produced a live row this scan (first warn / mark → last hit): an Iaido series incl.
+    // its predicted gap steps, a bomb step / Big Circle, a Guitar Rings series, Illusion Clones, Piercing Arrow, Archer
+    // Line, Sonic Wave. Rows are upserted only while their countdown runs, so the accumulator IS the "live" set (runs
+    // after every rule, before Reconcile — MvEndMove). GET IN never shows next to any of them (user, test 2).
+    private bool MvAnyDangerLive()
+    {
+        if (_acc.ContainsKey(MvKeyIaido) || _acc.ContainsKey(MvKeyRings) || _acc.ContainsKey(MvKeyBig)
+            || _acc.ContainsKey(MvKeyClones) || _acc.ContainsKey(MvKeyArrow) || _acc.ContainsKey(MvKeyArcher)
+            || _acc.ContainsKey(MvKeySonic)) return true;
+        foreach (var k in MvKeyBombs) if (_acc.ContainsKey(k)) return true;
+        return false;
+    }
+
     // ── B4 / B9 ──────────────────────────────────────────────────────────────────────────────────────────────
     private void MoonveilGiftRows()
     {

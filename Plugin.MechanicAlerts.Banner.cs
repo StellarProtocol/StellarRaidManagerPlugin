@@ -46,6 +46,7 @@ public sealed partial class Plugin
         public string ActionNow => ActionP1.Length > 0 && Occ.Row.IsPhased ? (Occ.Row.InFirstPhase ? ActionP1 : ActionP2) : Action;
         // Phase-2 caption (Moonveil Clone Arrow: "FIRED" once the arrow has fired); "" = the caption never changes.
         public string CaptionP2 = "";
+        public bool Reminder;              // a reminder (Moonveil GET IN): ring / timer never take the caution / danger steps
         public string CaptionNow => CaptionP2.Length > 0 && Occ.Row.IsPhased && !Occ.Row.InFirstPhase ? CaptionP2 : Caption;
     }
     private readonly List<Banner> _banners = new();

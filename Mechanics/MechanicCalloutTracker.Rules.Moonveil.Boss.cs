@@ -59,6 +59,7 @@ internal sealed partial class MechanicCalloutTracker
             if (MjLocalOk && !MjInCircle(_localPos.x, _localPos.z, boss.Pos.x, boss.Pos.z, MvCycloneR))
             {
                 long end = MjBuffTick(b, now) + b.Dur;
+                if (end - now <= (long)(MvCycloneLateSec * 1000f)) return;   // too late to matter (user)
                 MvOffer("Valor Cyclone · heal check", MvKeyCyclone, end, MvActGetIn, "rm.mech.mv.dmgOutside", 9);
             }
             return;
