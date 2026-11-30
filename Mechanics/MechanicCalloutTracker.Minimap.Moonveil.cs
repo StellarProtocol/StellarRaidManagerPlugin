@@ -29,7 +29,7 @@ internal sealed partial class MechanicCalloutTracker
         {
             // NON-danger "stand here": mechanic-colour outline + light fill, never hatched. Style 6 = full-circle outline;
             // the default sector style outlines the apex too, which drew a centre→edge radius line (test 1).
-            var cyc = MinimapRegion.Disc(_mvCycloneX, _mvCycloneZ, MvCycloneR, 1);
+            var cyc = MinimapRegion.Disc(_mvCycloneX, _mvCycloneZ, MvCycloneR, 9);   // purple (user)
             cyc.Style = 6;
             _map.Regions.Add(cyc);
         }

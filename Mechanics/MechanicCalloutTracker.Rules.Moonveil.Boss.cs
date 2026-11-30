@@ -53,13 +53,13 @@ internal sealed partial class MechanicCalloutTracker
         foreach (var b in _buffs)
         {
             if (b.BaseId != MvCycloneBuff || Ent(b.Target) is not { MonsterId: MvBoss } boss) continue;
-            Upsert(MvKeyCyclone, MvGroup, "Valor Cyclone · heal check", 1, 210, b.Create, b.Dur);
+            Upsert(MvKeyCyclone, MvGroup, "Valor Cyclone · heal check", 9, 210, b.Create, b.Dur);
             if (!boss.HasPos) return;
             _mvCyclone = true; _mvCycloneX = boss.Pos.x; _mvCycloneZ = boss.Pos.z;
             if (MjLocalOk && !MjInCircle(_localPos.x, _localPos.z, boss.Pos.x, boss.Pos.z, MvCycloneR))
             {
                 long end = MjBuffTick(b, now) + b.Dur;
-                MvOffer("Valor Cyclone · heal check", MvKeyCyclone, end, MvActGetIn, "rm.mech.mv.dmgOutside", 1);
+                MvOffer("Valor Cyclone · heal check", MvKeyCyclone, end, MvActGetIn, "rm.mech.mv.dmgOutside", 9);
             }
             return;
         }
