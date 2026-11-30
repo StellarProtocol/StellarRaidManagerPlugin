@@ -111,6 +111,7 @@ internal sealed partial class MechanicCalloutTracker
     {
         if (_mvIaido.Count == 0) return;
         long ms = (long)(MvIaidoSec * 1000f);
+        FollowIaido(now, ms);
         int next = NextStep(_mvIaido, ms, now, out long hit), n = next + 1;
         // The drain restarts FULL every step: start = this step's warn start (gap: the previous hit).
         long t0 = next >= 0 ? _mvIaido[next].T0 : _mvIaido[^1].T0 + ms;
@@ -131,6 +132,24 @@ internal sealed partial class MechanicCalloutTracker
             var (dx, dz) = MjDir(s.Yaw);
             if (MjInStrip(_localPos.x, _localPos.z, s.X, s.Z, dx, dz, MvIaidoLenM, MvIaidoWidthM / 2f))
             { MvOffer("Iaido Slash", MvKeyIaido, f, MvActMove, "rm.mech.mv.assistGauge"); break; }
+        }
+    }
+
+    // In-game test 1: the game's Iaido box keeps TURNING during its 2 s warning to track its target (the furthest
+    // player), so a pose frozen at the warn start was wrong. While a step is live (warn start → hit) its pose follows
+    // the boss (= the warn host) every scan: live rendered position + model yaw (McEnt.Pos / Facing, the same reads
+    // the scan already makes — no extra reflection). The step's stored pose is overwritten, so at the hit it simply
+    // stays frozen at the last followed pose; boss not resolvable this scan → the previous (captured) pose is kept.
+    // The minimap strip and the on-me MOVE test both read this one pose, so the card matches what is drawn.
+    private void FollowIaido(long now, long ms)
+    {
+        for (int i = 0; i < _mvIaido.Count; i++)
+        {
+            var s = _mvIaido[i];
+            if (s.T0 + ms <= now || Ent(s.Host) is not { HasPos: true } boss) continue;
+            s.X = boss.Pos.x; s.Z = boss.Pos.z; s.HasPos = true;
+            if (!float.IsNaN(boss.Facing)) s.Yaw = boss.Facing;
+            _mvIaido[i] = s;
         }
     }
 
