@@ -47,6 +47,10 @@ public sealed partial class Plugin
         // Phase-2 caption (Moonveil Clone Arrow: "FIRED" once the arrow has fired); "" = the caption never changes.
         public string CaptionP2 = "";
         public bool Reminder;              // a reminder (Moonveil GET IN): ring / timer never take the caution / danger steps
+        // Shrink-to-fit cache for the big action line (Banner.Card.cs AlertFitStep): text + Banner size it was chosen for.
+        public string? FitText;
+        public float FitScale;
+        public int  FitStep;
         public string CaptionNow => CaptionP2.Length > 0 && Occ.Row.IsPhased && !Occ.Row.InFirstPhase ? CaptionP2 : Caption;
     }
     private readonly List<Banner> _banners = new();

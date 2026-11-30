@@ -36,6 +36,28 @@ public sealed partial class Plugin
     private readonly ColorRgba[] _alertTimerCol = new ColorRgba[AlertSlots];
     private readonly ColorRgba[] _alertRing     = new ColorRgba[AlertSlots];
     private readonly ColorRgba[] _alertCapCol   = new ColorRgba[AlertSlots];
+    private readonly int[]       _alertFit      = new int[AlertSlots];   // action-line shrink step per slot (AlertActFit)
+
+    // Shrink-to-fit for the big action line (user 2026-11-30: "Moonblade Drop — YOU" was cut with "…"): the line
+    // drops to 85 % / 70 % of its font before it may ellipsize. Styled font sizes are fixed at BUILD on the Menu
+    // surface, so each step is its own whole-card variant (like Banner size); the step is chosen per banner text
+    // with the shared width estimate (+5 % for bold, as AlertNowText), cached on the banner (re-estimated only when its text
+    // or the Banner size changes). The line keeps its full-size height, so the card never changes height.
+    private static readonly float[] AlertActFit = { 1f, 0.85f, 0.7f };
+
+    private static float AlertTextW(float f) =>
+        MathF.Round(340f * f) - 2f * MathF.Round(14f * f) - MathF.Round(14f * f) - MathF.Round(74f * f);
+
+    private int AlertFitStep(Banner b)
+    {
+        string t = b.ActionNow;
+        if (ReferenceEquals(t, b.FitText) && b.FitScale == _alertScale) return b.FitStep;
+        float f = _alertScale * AlertCardScale, textW = AlertTextW(f);
+        int k = 0;
+        while (k < AlertActFit.Length - 1 && EstWidth(t, MathF.Round(21f * f * AlertActFit[k])) * 1.05f > textW) k++;
+        b.FitText = t; b.FitScale = _alertScale; b.FitStep = k;
+        return k;
+    }
 
     private void AlertFrame()
     {
@@ -47,6 +69,7 @@ public sealed partial class Plugin
         {
             var b = _alertShown[i] = ShownAt(i);
             if (b == null) continue;
+            _alertFit[i] = AlertFitStep(b);
             var mc = b.DangerTile ? c.Danger : MechanicCalloutData.SlotColor(b.Color);
             _alertCapCol[i] = b.HasCapColor ? b.CapColor : mc;
             // Ring override (Moonveil Hide and Seek: the game's verdict) — also wins over the ≤ 3 s Danger ring below.
@@ -85,12 +108,14 @@ public sealed partial class Plugin
 
     private bool AlertSlotShown(int i) { AlertFrame(); return _alertShown[i] != null; }
     private bool AlertSlotRule(int i) { AlertFrame(); return _alertShown[i] is { Rule.Length: > 0 }; }
+    private int  AlertSlotFit(int i)  { AlertFrame(); return _alertFit[i]; }
 
     private HudElement BuildAlertHudRoot()
     {
-        // Two variants per slot and size: the normal two-line card, and the three-line one (a banner with a Rule line —
-        // Moonveil Hide and Seek). Both whole-card Conditionals (never one inside the bubble), lazily built.
-        var items = new HudElement[AlertSlots * AlertSizes.Length * 2];
+        // Variants per slot × size × fit step: the normal two-line card and the three-line one (a banner with a Rule line —
+        // Moonveil Hide and Seek), each at 3 action-line shrink steps. All whole-card Conditionals (never one inside the
+        // bubble), lazily built.
+        var items = new HudElement[AlertSlots * AlertSizes.Length * 2 * AlertActFit.Length];
         int n = 0;
         for (int s = 0; s < AlertSlots; s++)
         {
@@ -98,31 +123,36 @@ public sealed partial class Plugin
             foreach (float step in AlertSizes)
             {
                 float st = step;   // compared with == on purpose: the setting only ever stores these exact values
-                items[n++] = new ConditionalElement(() => AlertSlotShown(i) && _alertScale == st && !AlertSlotRule(i),
-                                                    AlertCard(i, st * AlertCardScale, rule: false));
-                items[n++] = new ConditionalElement(() => AlertSlotShown(i) && _alertScale == st && AlertSlotRule(i),
-                                                    AlertCard(i, st * AlertCardScale, rule: true));
+                for (int fk = 0; fk < AlertActFit.Length; fk++)
+                {
+                    int k = fk;
+                    items[n++] = new ConditionalElement(() => AlertSlotShown(i) && _alertScale == st && !AlertSlotRule(i) && AlertSlotFit(i) == k,
+                                                        AlertCard(i, st * AlertCardScale, rule: false, fit: k));
+                    items[n++] = new ConditionalElement(() => AlertSlotShown(i) && _alertScale == st && AlertSlotRule(i) && AlertSlotFit(i) == k,
+                                                        AlertCard(i, st * AlertCardScale, rule: true, fit: k));
+                }
             }
         }
         // Hidden no-else Conditionals leave the layout entirely, so the gap only sits between cards actually on screen.
         return new ColumnElement(items, Gap: 12f) { Padding = 10 };
     }
 
-    private HudElement AlertCard(int i, float f, bool rule)
+    private HudElement AlertCard(int i, float f, bool rule, int fit)
     {
         // Timer column 74 (mockup) holds "8.8s" / "88s" / "NOW" at 28 px (a longer localized NOW → AlertNowText).
         float w = MathF.Round(340f * f), padX = MathF.Round(14f * f), padY = MathF.Round(7f * f);
         float gap = MathF.Round(14f * f), tw = MathF.Round(74f * f);
-        float textW = w - 2f * padX - gap - tw;
+        float textW = AlertTextW(f);
         int capFont = (int)MathF.Round(10f * f), actFont = (int)MathF.Round(21f * f), numFont = (int)MathF.Round(28f * f);
         int ruleFont = (int)MathF.Round(12f * f);            // prototype third line: 12 px, semi-bold, white + coloured names
+        int actFit = (int)MathF.Round(21f * f * AlertActFit[fit]);   // shrink-to-fit step; the line height stays full-size
 
         var lines = new System.Collections.Generic.List<HudElement>
         {
             new TextElement(() => { AlertFrame(); return _alertShown[i]?.CaptionNow ?? ""; }, Color: () => { AlertFrame(); return _alertCapCol[i]; },
                 Width: textW, NoWrap: true, FontSize: capFont) { Bold = true, Ellipsize = true, Height = MathF.Round(capFont * 1.35f) },
             new TextElement(() => { AlertFrame(); return _alertShown[i]?.ActionNow ?? ""; }, Color: () => Hud.HudText,
-                Width: textW, NoWrap: true, FontSize: actFont) { Bold = true, Ellipsize = true, Height = MathF.Round(actFont * 1.2f) },
+                Width: textW, NoWrap: true, FontSize: actFit) { Bold = true, Ellipsize = true, Height = MathF.Round(actFont * 1.2f) },
         };
         if (rule)
             lines.Add(new TextElement(() => { AlertFrame(); return _alertShown[i]?.Rule ?? ""; }, Color: () => Hud.HudText,

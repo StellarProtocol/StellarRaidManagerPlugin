@@ -69,8 +69,13 @@ internal sealed partial class MechanicCalloutTracker
             bool localJoin = false;
             if (row.LocalName.Length > 0)
             {
-                string localInst = $"{row.Key}|local|{LocalBuffIdentity(row, local)}|{epoch}";
-                bool newLocal = Remember(localInst);
+                // "?" = the local player is still a target but its buff is gone: a rule row LATCHED past its mark (Moonveil
+                // Moonblade Drop 1 s mark → 2.5 s row, Sonic Wave 3 s mark → 3.35 s row; any buff removed a tick before its
+                // row ends). That is the SAME instance, not a join — it used to fire a second identical "— YOU" card
+                // (user screenshot, Moonveil mobbing 2026-11-30). Never record or fire on it.
+                string id = LocalBuffIdentity(row, local);
+                string localInst = $"{row.Key}|local|{id}|{epoch}";
+                bool newLocal = id != "?" && Remember(localInst);
                 if (newLocal && !fresh)
                 {
                     localJoin = true;
