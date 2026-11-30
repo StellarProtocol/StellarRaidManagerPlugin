@@ -17,8 +17,8 @@ namespace Stellar.RaidManager;
 //      9–20 (…201), ≈1.5 s apart, ORDER RANDOM → each warn handled as it arrives. Row "Guitar Rings · n/4" to the next
 //      ring; minimap the ring(s) about to hit hatched; MOVE inside one (no detail).
 // Iaido / Rings steps arrive one warn at a time: in the short gap between one step's hit and the next warn the row
-// counts to the next PREDICTED warn (+ gap EST) so it does not blink; the real warn re-snaps it. Each step (and the gap)
-// is its OWN countdown (start = that step's warn start / the previous hit): the HUD drain = remain / the row's duration,
+// counts to the next PREDICTED warn (+ gap EST) so it does not blink; the real warn only corrects the end. Each step
+// is its OWN countdown (start = step 1's warn, later steps the previous hit; ONE fill per step): drain = remain / duration,
 // so a series-long duration left the bar part-empty at "3/5" (in-game test 1).
 internal sealed partial class MechanicCalloutTracker
 {
@@ -113,8 +113,9 @@ internal sealed partial class MechanicCalloutTracker
         long ms = (long)(MvIaidoSec * 1000f);
         FollowIaido(now, ms);
         int next = NextStep(_mvIaido, ms, now, out long hit), n = next + 1;
-        // The drain restarts FULL every step: start = this step's warn start (gap: the previous hit).
-        long t0 = next >= 0 ? _mvIaido[next].T0 : _mvIaido[^1].T0 + ms;
+        // ONE fill per slash (user, test 2): step 1 starts at its own warn; every later step starts at the PREVIOUS hit and
+        // ends at its own hit — predicted (previous warn + gap + 2.0) until its warn arrives, which only corrects the end.
+        long t0 = next == 0 ? _mvIaido[0].T0 : next > 0 ? _mvIaido[next - 1].T0 + ms : _mvIaido[^1].T0 + ms;
         if (next < 0)
         {
             // Between a hit and the next warn: count to the predicted next slash.
@@ -161,7 +162,7 @@ internal sealed partial class MechanicCalloutTracker
         if (_mvRings.Count == 0) return;
         long ms = (long)(MvRingSec * 1000f);
         int next = NextStep(_mvRings, ms, now, out long hit), n = next + 1;
-        long t0 = next >= 0 ? _mvRings[next].T0 : _mvRings[^1].T0 + ms;   // per-step drain (see IaidoRow)
+        long t0 = next == 0 ? _mvRings[0].T0 : next > 0 ? _mvRings[next - 1].T0 + ms : _mvRings[^1].T0 + ms;   // one fill per ring (see IaidoRow)
         if (next < 0)
         {
             if (_mvRings.Count >= MvRingSteps) return;
