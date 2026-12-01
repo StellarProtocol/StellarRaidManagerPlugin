@@ -11636,3 +11636,1857 @@ X激光平a	X Laser Basic Attack
 龙爪通用的转阶段标记	Dragon Claw Generic Phase Transition Marker
 龙爪黯影军团	Dragon Claw Shadow Legion
 龙魂觉醒-成功标记	Dragon Soul Awakening - Success Marker
+——伤害	Damage
+——完美交响	Perfect Symphony
+——定时器	Timer
+——属性交响·专精	Attribute Symphony: Mastery
+——属性交响·普攻	Attribute Symphony: Normal Attack
+——属性交响·特攻	Attribute Symphony: Special Attack
+——属性交响·终极	Attribute Symphony: Ultimate
+——属性交响·额外	Attribute Symphony: Extra
+——幻灭·削弱	Disillusion: Weaken
+——幻灭·坚毅	Disillusion: Resolve
+——幻灭·蚀痕	Disillusion: Erosion Mark
+——幻灭崩界cd	Disillusion Realm Break CD
+——强化CD	Enhance CD
+——战意削减	Fighting Spirit Reduction
+——效果	Effect
+——消耗强化印记	Consume Enhance Mark
+——激励	Inspire
+——激励对自己加强	Inspire Self Boost
+——目标对自己伤害降低	Target Damage to Self Reduced
+——破甲	Armor Break
+——箭内置CD	Arrow Internal CD
+——箭层数	Arrow Stacks
+——箭自删除buff	Arrow Self-Remove Buff
+——箭自召唤	Arrow Self-Summon
+——连发标记	Rapid Fire Marker
+——连续5秒	Continuous 5s
+（唯一）飞鸟投有概率获得1锐利	(Unique) Bird Throw Has a Chance to Gain 1 Sharpness
+「一闪」祈愿伤害+{X}。	Flash: Wish Damage +{X}.
+「不羁之种」祈愿伤害+{X}。	Untamed Seed: Wish Damage +{X}.
+「二连矢、光意·四连矢」祈愿伤害+{X}。	Twin Arrows, Light Will: Quad Arrows: Wish Damage +{X}.
+「先锋打击」祈愿伤害+{X}。	Vanguard Strike: Wish Damage +{X}.
+「光明冲击」祈愿伤害+{X}。	Light Impact: Wish Damage +{X}.
+「光明决心」祈愿伤害+{X}。	Light Resolve: Wish Damage +{X}.
+「光能轰炸」祈愿伤害+{X}。	Light Energy Bombardment: Wish Damage +{X}.
+「光芒核心」祈愿伤害+{X}。	Radiant Core: Wish Damage +{X}.
+「光追箭矢」祈愿伤害+{X}；<br>且暴击伤害始终以{X}进行结算。	Light Chaser Arrow: Wish Damage +{X};<br>Crit Damage Is Always Calculated at {X}.
+「公正之剑」祈愿伤害+{X}。	Sword of Justice: Wish Damage +{X}.
+「内爆」祈愿伤害+{X}。	Implosion: Wish Damage +{X}.
+「再生脉冲」治疗强度+{X}。	Regeneration Pulse: Healing Strength +{X}.
+「冰冷脉冲」祈愿伤害+{X}。	Icy Pulse: Wish Damage +{X}.
+「冰晶坠落」祈愿伤害+{X}。	Ice Crystal Fall: Wish Damage +{X}.
+「冰箭」祈愿伤害+{X}。	Ice Arrow: Wish Damage +{X}.
+「冰霜之矛」祈愿伤害+{X}。	Frost Spear: Wish Damage +{X}.
+「冰霜冲击」祈愿伤害+{X}。	Frost Impact: Wish Damage +{X}.
+「冰霜彗星」祈愿伤害+{X}。	Frost Comet: Wish Damage +{X}.
+「冷酷征伐」祈愿伤害+{X}。	Ruthless Conquest: Wish Damage +{X}.
+「冷酷征伐向外爆裂」伤害倍率+{X}。	Ruthless Conquest Outward Burst: Damage Multiplier +{X}.
+「冻结寒风」祈愿伤害+{X}。	Freezing Wind: Wish Damage +{X}.
+「凛威·圣光灌注」祈愿伤害+{X}。	Dread Might: Holy Light Infusion: Wish Damage +{X}.
+「刃风界域」祈愿伤害+{X}。	Blade Wind Domain: Wish Damage +{X}.
+「刹那」祈愿伤害+{X}。（不包括「刹那连击」）	Instant: Wish Damage +{X}. (Excludes Instant Combo)
+「刹那连击」祈愿伤害+{X}。	Instant Combo: Wish Damage +{X}.
+「勇气风环」祈愿伤害+{X}。	Courage Wind Ring: Wish Damage +{X}.
+「勇者壁垒」额外提供{X}点物理防御力。	Hero's Bulwark: Provides an Extra {X} Physical Defense.
+「千雷闪影之意」祈愿伤害+{X}。	Thousand Thunder Flash Intent: Wish Damage +{X}.
+「升格·劲爆全场、升格·无限狂想、升格·巡演曲」治疗强度+{X}。	Ascended Explosive Show, Ascended Infinite Fantasia, Ascended Tour Song: Healing Strength +{X}.
+「圣光守卫」提供的防御力额外+{X}。	Holy Light Guard: Provided Defense Extra +{X}.
+「圣剑」祈愿伤害+{X}。	Holy Sword: Wish Damage +{X}.
+「圣环」治疗强度+{X}。	Holy Ring: Healing Strength +{X}.
+「地崩山摧」祈愿伤害+{X}。	Earth Collapse Mountain Crush: Wish Damage +{X}.
+「地火流星」祈愿伤害+{X}。	Earthfire Meteor: Wish Damage +{X}.
+「坠龙闪」祈愿伤害+{X}。	Dragon Fall Flash: Wish Damage +{X}.
+「增幅节拍」祈愿伤害+{X}。	Amplify Beat: Wish Damage +{X}.
+「大红莲丸」祈愿伤害+{X}。	Great Crimson Lotus Pill: Wish Damage +{X}.
+「天界雄鹰」祈愿伤害+{X}。	Celestial Eagle: Wish Damage +{X}.
+「如川流华斩」祈愿伤害+{X}。	River Flow Flower Slash: Wish Damage +{X}.
+「威慑射击」祈愿伤害+{X}。	Intimidating Shot: Wish Damage +{X}.
+「安可」祈愿伤害、治疗强度+{X}。	Encore: Wish Damage, Healing Strength +{X}.
+「寒冰射线」祈愿伤害+{X}。	Frost Ray: Wish Damage +{X}.
+「寒冰庇护」祈愿伤害+{X}。	Frost Shelter: Wish Damage +{X}.
+「寒冰风暴」祈愿伤害+{X}；	Frost Storm: Wish Damage +{X};
+「居合斩」祈愿伤害+{X}。	Iaido Slash: Wish Damage +{X}.
+「岩弹」祈愿伤害+{X}。	Rock Shot: Wish Damage +{X}.
+「岩御·崩裂回环」祈愿伤害+{X}。	Rock Guard: Shattering Loop: Wish Damage +{X}.
+「岩怒之击」祈愿伤害+{X}。	Rock Fury Strike: Wish Damage +{X}.
+「崩裂」祈愿伤害+{X}。	Shatter: Wish Damage +{X}.
+「巨岩躯体」提供的防御力额外+{X}。	Boulder Body: Provided Defense Extra +{X}.
+「巨岩轰击」祈愿伤害+{X}。	Boulder Bombardment: Wish Damage +{X}.
+「幻影猎鹰」祈愿伤害+{X}。	Phantom Falcon: Wish Damage +{X}.
+「幻影魔狼」祈愿伤害+{X}。	Phantom Demon Wolf: Wish Damage +{X}.
+「弹无虚发」祈愿伤害+{X}。	Never Miss: Wish Damage +{X}.
+「怒击」祈愿伤害+{X}。	Rage Strike: Wish Damage +{X}.
+「怒涛射击、光意·怒涛射击」祈愿伤害+{X}。	Surging Shot, Light Will: Surging Shot: Wish Damage +{X}.
+「怒爆」祈愿伤害+{X}。	Rage Burst: Wish Damage +{X}.
+「愈合节拍」治疗强度+{X}。	Healing Beat: Healing Strength +{X}.
+「我流刀法·诛恶」祈愿伤害+{X}。	Own-Style Swordsmanship: Smite Evil: Wish Damage +{X}.
+「投掷盾牌」祈愿伤害+{X}。	Shield Throw: Wish Damage +{X}.
+「护盾猛击」祈愿伤害+{X}。	Shield Bash: Wish Damage +{X}.
+「掌控藤蔓」祈愿伤害+{X}。	Vine Control: Wish Damage +{X}.
+「撕裂」祈愿伤害+{X}。	Rend: Wish Damage +{X}.
+「斧风」祈愿伤害+{X}。	Axe Wind: Wish Damage +{X}.
+「断罪」祈愿伤害+{X}。	Condemnation: Wish Damage +{X}.
+「无相火斩」祈愿伤害+{X}。	Formless Fire Slash: Wish Damage +{X}.
+「无羁坠星」祈愿伤害+{X}。	Unbound Falling Star: Wish Damage +{X}.
+「暴怒劈斩」祈愿伤害+{X}。	Furious Cleave: Wish Damage +{X}.
+「暴风箭矢」祈愿伤害+{X}。	Storm Arrow: Wish Damage +{X}.
+「月影」祈愿伤害+{X}。	Moon Shadow: Wish Damage +{X}.
+「极·岚切」祈愿伤害+{X}。	Supreme Storm Cut: Wish Damage +{X}.
+「极寒·冰雪颂歌」祈愿伤害+{X}。	Extreme Cold: Ice and Snow Ode: Wish Damage +{X}.
+「极诣·大破灭连斩」祈愿伤害+{X}。	Mastery: Great Ruin Chain Slash: Wish Damage +{X}.
+「格挡冲击」祈愿伤害+{X}。	Block Impact: Wish Damage +{X}.
+「格挡反击」祈愿伤害+{X}。	Block Counter: Wish Damage +{X}.
+「森之祈愿」治疗强度+{X}。	Forest Wish: Healing Strength +{X}.
+「止战之锋」祈愿伤害+{X}。	Blade of Ceasefire: Wish Damage +{X}.
+「水之涡流」祈愿伤害+{X}。	Water Vortex: Wish Damage +{X}.
+「治疗球」治疗强度+{X}。	Healing Orb: Healing Strength +{X}.
+「治疗脉冲」治疗强度+{X}。	Healing Pulse: Healing Strength +{X}.
+「治疗链接」治疗强度+{X}。	Healing Link: Healing Strength +{X}.
+「活力解放」治疗强度+{X}。	Vitality Release: Healing Strength +{X}.
+「浪潮汇聚」祈愿伤害+{X}。	Tide Convergence: Wish Damage +{X}.
+「清滝绕珠」祈愿伤害+{X}。	Clear Falls Orb Coil: Wish Damage +{X}.
+「清算」祈愿伤害+{X}。	Reckoning: Wish Damage +{X}.
+「滋养」治疗强度+{X}。	Nourish: Healing Strength +{X}.
+「滋养之种」治疗强度+{X}。	Nourishing Seed: Healing Strength +{X}.
+「激昂·热情挥洒」祈愿伤害+{X}。	Fervor: Passionate Flourish: Wish Damage +{X}.
+「激涌五重奏」祈愿伤害、治疗强度+{X}。	Surging Quintet: Wish Damage, Healing Strength +{X}.
+「灌注」祈愿伤害+{X}。	Infusion: Wish Damage +{X}.
+「火焰震击」祈愿伤害+{X}。	Flame Shock: Wish Damage +{X}.
+「灼热裁决」祈愿伤害+{X}。	Scorching Judgment: Wish Damage +{X}.
+「炎律狂踏」祈愿伤害+{X}。	Flame Rhythm Stomp: Wish Damage +{X}.
+「炎爆」祈愿伤害+{X}。	Pyroblast: Wish Damage +{X}.
+「炎魔天落杀」祈愿伤害+{X}。	Flame Demon Skyfall Slay: Wish Damage +{X}.
+「炽烈升腾」祈愿伤害+{X}。	Blazing Ascent: Wish Damage +{X}.
+「炽热挥击」祈愿伤害+{X}。	Searing Swing: Wish Damage +{X}.
+「炽热清算」祈愿伤害+{X}。	Searing Reckoning: Wish Damage +{X}.
+「炽焰突袭」祈愿伤害+{X}。	Blazing Flame Assault: Wish Damage +{X}.
+「烈火冲击」祈愿伤害+{X}。	Fire Impact: Wish Damage +{X}.
+「烈焰狂想」祈愿伤害+{X}。	Blaze Fantasia: Wish Damage +{X}.
+「烈焰音符」祈愿伤害+{X}。	Flame Note: Wish Damage +{X}.
+「烬灭！狱炎不知火」祈愿伤害+{X}。	Annihilation! Hellfire Shiranui: Wish Damage +{X}.
+「热情挥洒」祈愿伤害+{X}。（不包括「激昂·热情挥洒」）	Passionate Flourish: Wish Damage +{X}. (Excludes Fervor: Passionate Flourish)
+「燃烧」祈愿伤害+{X}。	Burn: Wish Damage +{X}.
+「爆炸射击」祈愿伤害+{X}。	Explosive Shot: Wish Damage +{X}.
+「狂热斩击」祈愿伤害+{X}。	Frenzied Slash: Wish Damage +{X}.
+「狂野之种」祈愿伤害+{X}。	Wild Seed: Wish Damage +{X}.
+「狂野呼唤（野狼飞扑、猎鹰俯冲）」祈愿伤害+{X}。	Wild Call (Wolf Pounce, Falcon Dive): Wish Damage +{X}.
+「狂野绽放」祈愿伤害+{X}。	Wild Bloom: Wish Damage +{X}.
+「猎鹰出击」祈愿伤害+{X}。	Falcon Strike: Wish Damage +{X}.
+「猛烈挥击」祈愿伤害+{X}。	Fierce Swing: Wish Damage +{X}.
+「琴弦叩击、琴弦撩拨」祈愿伤害+{X}。	String Strike, String Pluck: Wish Damage +{X}.
+「生命流失」祈愿伤害+{X}。	Life Drain: Wish Damage +{X}.
+「生命绽放」治疗强度+{X}。	Life Bloom: Healing Strength +{X}.
+「疾风刺」祈愿伤害+{X}。	Gale Thrust: Wish Damage +{X}.
+「疾驰锋刃」祈愿伤害+{X}。	Galloping Blade: Wish Damage +{X}.
+「盛放注能」治疗强度+{X}。	Blooming Infusion: Healing Strength +{X}.
+「看破斩」祈愿伤害+{X}。	Insight Slash: Wish Damage +{X}.
+「砂岩之握」祈愿伤害+{X}。	Sandstone Grasp: Wish Damage +{X}.
+「砂岩守护」祈愿伤害+{X}。	Sandstone Guard: Wish Damage +{X}.
+「砂晶石震荡」祈愿伤害+{X}。	Sand Crystal Quake: Wish Damage +{X}.
+「砂石斗篷」祈愿伤害+{X}。	Sandstone Cloak: Wish Damage +{X}.
+「破追」祈愿伤害+{X}。	Break Pursuit: Wish Damage +{X}.
+「碎星冲」祈愿伤害+{X}。	Star Shatter Charge: Wish Damage +{X}.
+「碎星崩裂」祈愿伤害+{X}。	Star Shatter Burst: Wish Damage +{X}.
+「神圣之击」祈愿伤害+{X}。	Holy Strike: Wish Damage +{X}.
+「神圣印记」祈愿伤害+{X}。	Holy Mark: Wish Damage +{X}.
+「神影斩」祈愿伤害+{X}。	Divine Shadow Slash: Wish Damage +{X}.
+「神影螺旋」祈愿伤害+{X}；<br>进入战斗状态派生神影螺旋。	Divine Shadow Spiral: Wish Damage +{X};<br>Entering Combat Derives Divine Shadow Spiral.
+「神罚之镰」祈愿伤害+{X}。	Scythe of Divine Punishment: Wish Damage +{X}.
+「箭雨」祈愿伤害+{X}。	Arrow Rain: Wish Damage +{X}.
+「繁盛·希望结界、花语回升」祈愿伤害、治疗强度+{X}。	Flourish: Hope Barrier, Floral Resurgence: Wish Damage, Healing Strength +{X}.
+「缭乱兜割」祈愿伤害+{X}。	Chaotic Helm Cleave: Wish Damage +{X}.
+「翔返」祈愿伤害+{X}。	Soaring Return: Wish Damage +{X}.
+「聚合乐章」祈愿伤害+{X}。	Converging Movement: Wish Damage +{X}.
+「聚能射击」祈愿伤害+{X}。	Charged Shot: Wish Damage +{X}.
+「脉冲回望」祈愿伤害+{X}。	Pulse Retrospect: Wish Damage +{X}.
+「自然庇护」护盾强度+{X}。	Nature's Shelter: Shield Strength +{X}.
+「自然护盾」护盾强度+{X}。	Nature Shield: Shield Strength +{X}.
+「英勇盾击」每层提供的防御力额外+{X}。	Valiant Shield Strike: Defense Provided Per Stack Extra +{X}.
+「荆棘」祈愿伤害+{X}。	Thorns: Wish Damage +{X}.
+「螺旋击刺」祈愿伤害+{X}。	Spiral Thrust: Wish Damage +{X}.
+「裁决」祈愿伤害+{X}。	Judgment: Wish Damage +{X}.
+「贯穿冰矛」祈愿伤害+{X}。	Piercing Ice Spear: Wish Damage +{X}.
+「超高出力」祈愿伤害+{X}。	Ultra High Output: Wish Damage +{X}.
+「迷狂炎舞·最后一斩」祈愿伤害+{X}。	Frenzied Flame Dance: Final Slash: Wish Damage +{X}.
+「迷狂炎舞」祈愿伤害+{X}。	Frenzied Flame Dance: Wish Damage +{X}.
+「野狼扫尾」祈愿伤害+{X}。	Wolf Tail Sweep: Wish Damage +{X}.
+「野狼撕咬」祈愿伤害+{X}。	Wolf Bite: Wish Damage +{X}.
+「锐利冲击、风神·锐利冲击」祈愿伤害+{X}。	Sharp Impact, Wind God: Sharp Impact: Wish Damage +{X}.
+「锐眼·光能巨箭」祈愿伤害+{X}。	Keen Eye: Light Giant Arrow: Wish Damage +{X}.
+「镰车、月刃」祈愿伤害+{X}。	Scythe Wheel, Moon Blade: Wish Damage +{X}.
+「长矛贯穿」祈愿伤害+{X}。	Spear Pierce: Wish Damage +{X}.
+「陨星风暴」祈愿伤害+{X}。	Meteor Storm: Wish Damage +{X}.
+「雨打潮生」祈愿伤害+{X}。	Rain Strikes Tide Rises: Wish Damage +{X}.
+「雷击」祈愿伤害+{X}。	Lightning Strike: Wish Damage +{X}.
+「雷切」祈愿伤害+{X}。	Lightning Cut: Wish Damage +{X}.
+「雷霆之镰」祈愿伤害+{X}。	Thunder Scythe: Wish Damage +{X}.
+「霜爆」祈愿伤害+{X}。	Frost Burst: Wish Damage +{X}.
+「霹雳升龙斩」祈愿伤害+{X}。	Thunderbolt Rising Dragon Slash: Wish Damage +{X}.
+「霹雳连斩」祈愿伤害+{X}。	Thunderbolt Chain Slash: Wish Damage +{X}.
+「音符」治疗强度+{X}。	Note: Healing Strength +{X}.
+「音符热浪」治疗强度+{X}。	Note Heatwave: Healing Strength +{X}.
+「风华翔舞」祈愿伤害+{X}。	Elegant Wind Dance: Wish Damage +{X}.
+「风神·破阵之风」祈愿伤害+{X}。	Wind God: Formation-Breaking Wind: Wish Damage +{X}.
+「风螺旋」祈愿伤害+{X}。	Wind Spiral: Wish Damage +{X}.
+「风裂扩散」祈愿伤害+{X}。	Wind Rift Spread: Wish Damage +{X}.
+「飞腾炎华」祈愿伤害+{X}。	Soaring Flame Blossom: Wish Damage +{X}.
+「飞雷神」祈愿伤害+{X}。	Flying Thunder God: Wish Damage +{X}.
+「飞鸟投」祈愿伤害+{X}。	Bird Throw: Wish Damage +{X}.
+「鸣奏·愈合乐章」治疗强度+{X}。	Resonance: Healing Movement: Healing Strength +{X}.
+「鸣奏·英勇乐章」治疗强度+{X}。	Resonance: Valiant Movement: Healing Strength +{X}.
+「鹿之奔袭」祈愿伤害+{X}。	Deer Rush: Wish Damage +{X}.
+「龙击炮」祈愿伤害+{X}。	Dragon Strike Cannon: Wish Damage +{X}.
+「龙卷风」祈愿伤害+{X}。	Tornado: Wish Damage +{X}.
+【叠势迸破】	Stacked Momentum Burst
+【属性交响】	Attribute Symphony
+【幻想具现】	Fantasy Manifestation
+【幻灭崩界】	Disillusion Realm Break
+【战意激荡】	Fighting Spirit Surge
+【梦幻箭雨】	Dream Arrow Rain
+【激励圣咏】	Inspiring Hymn
+【累功刻痕】	Merit Accumulation Mark
+12s延迟	12s Delay
+20播放对话	20 Play Dialogue
+3s延迟	3s Delay
+3次aoe	3 AoE Hits
+40播放对话	40 Play Dialogue
+4段-博伊斯本	4 Stages: Boyce
+4连击，前两段挥砍，第三段捶地后，最后一段蓄力捶地并击飞	4-Hit Combo: Two Slashes, Ground Pound, Final Charged Ground Pound and Knockup
+6s延迟	6s Delay
+9s延迟	9s Delay
+aoe表现buff	AoE Visual Buff
+BOSS-P3进P4启动虚痕	BOSS P3 to P4 Activate Void Marks
+BOSS-压团血伤害光环（伤害）	BOSS Raid HP Pressure Damage Aura (Damage)
+BOSS-召唤领域	BOSS Summon Domain
+BOSS-圣堂裁决转阶段标记	BOSS Sanctum Judgment Phase Transition Marker
+BOSS-强力引力（噩梦）	BOSS Strong Gravity (Nightmare)
+BOSS-拉普西斯P2天生标记（唯一）	BOSS Lapsis P2 Innate Marker (Unique)
+BOSS-挑战难度标记	BOSS Challenge Difficulty Marker
+BOSS-查找玩家先后点名分摊	BOSS Find Players Sequential Damage Split Call-out
+BOSS-查找虚痕释放激光	BOSS Find Void Marks Release Laser
+BOSS-漩涡小光人死亡计数中转	BOSS Vortex Light Figure Death Count Relay
+BOSS-漩涡阶段进度条	BOSS Vortex Phase Progress Bar
+BOSS-狂暴前台词	BOSS Pre-Enrage Dialogue
+BOSS-破韧台词	BOSS Poise Break Dialogue
+BOSS-破韧计数	BOSS Poise Break Count
+BOSS-移除所有虚痕	BOSS Remove All Void Marks
+BOSS-苍穹机制叠层标记	BOSS Firmament Mechanic Stack Marker
+BOSS-苍穹机制正攻标记	BOSS Firmament Mechanic Frontal Attack Marker
+BOSS-薇尔达虚雾表现	BOSS Verda Void Mist Visual
+BOSS-裁决阶段连线拉人（噩梦）	BOSS Judgment Phase Link Pull (Nightmare)
+BOSS-赫鲁加之影计时（挑战成就）	BOSS Shadow of Hruga Timer (Challenge Achievement)
+BOSS-转阶段计数	BOSS Phase Transition Count
+BOSS-重置后进战召唤领域	BOSS Summon Domain on Combat After Reset
+BOSS-长条点名逻辑	BOSS Long Bar Call-out Logic
+boss专用，受击时减少自身1%的血量，扣到50%	Boss Only: Lose 1% HP When Hit, Down to 50%
+boss专用，受击时减少自身1%的血量，扣到死	Boss Only: Lose 1% HP When Hit, Until Death
+boss层数	Boss Stacks
+boss护盾（转盘期间）	Boss Shield (During Roulette)
+boss符文1（boss随机给自己挂）	Boss Rune 1 (Boss Applies Randomly to Self)
+boss符文4（boss随机给自己挂）	Boss Rune 4 (Boss Applies Randomly to Self)
+BUFF中转	Buff Relay
+DDBOSS无敌各种buff	DD Boss Invincibility Various Buffs
+DDBOSS第一轮击退斥力buff	DD Boss First Round Knockback Repulsion Buff
+DDTN大圈	DDTN Big Circle
+DDTN大圈-废弃	DDTN Big Circle (Deprecated)
+DDTN大圈旋风	DDTN Big Circle Whirlwind
+DD冰枪连线buff	DD Ice Spear Link Buff
+DD分身标记	DD Clone Marker
+DD大圈标记	DD Big Circle Marker
+DD本体击退标记	DD Main Body Knockback Marker
+DD本体连线	DD Main Body Link
+DD落地击退本体分身通用-不稳定困难	DD Landing Knockback Main Body and Clone Shared - Unstable Hard
+DD落地击退本体分身通用-大师	DD Landing Knockback Main Body and Clone Shared - Master
+DD镜子复读击退	DD Mirror Repeat Knockback
+DD镜子成功复读buff	DD Mirror Successful Repeat Buff
+GM测试BUFF-无限召唤	GM Test Buff: Infinite Summon
+NPC不进仇恨 不可选中 不能被伤害	NPC No Aggro, Untargetable, Cannot Be Damaged
+S4-下次灌注期间增伤	S4 Damage Boost During Next Infusion
+S4-传奇野兽一起出	S4 Legendary Beasts Appear Together
+S4-光能满时提升上限	S4 Raise Cap When Light Energy Full
+S4-冰箭幸运	S4 Ice Arrow Luck
+S4-冻结寒风刷水龙卷cd	S4 Freezing Wind Resets Waterspout CD
+S4-冻结寒风获得冰之灌注	S4 Freezing Wind Grants Ice Infusion
+S4-宠物伤害提升箭矢伤害	S4 Pet Damage Boosts Arrow Damage
+S4-寒冰射线加玄冰	S4 Frost Ray Adds Black Ice
+S4-寒风凝聚期间冰箭伤害+	S4 Ice Arrow Damage + During Cold Wind Gathering
+S4-幻祸娜宝天生BUFF标记	S4 Phantom Calamity Nappo Innate Buff Marker
+S4-暴风箭矢必爆	S4 Storm Arrow Guaranteed Crit
+S4-水旋涡回能提升	S4 Water Vortex Energy Recovery Boost
+S4-灌注幸运	S4 Infusion Luck
+S4-爆炸箭回能	S4 Explosive Arrow Energy Recovery
+S4-爆炸箭增伤	S4 Explosive Arrow Damage Boost
+S4-爆炸箭解锁层数上限	S4 Explosive Arrow Unlock Stack Cap
+S4-狼弓多一只狼	S4 Wolf Bow Extra Wolf
+S4-精神凝聚期间二连射	S4 Double Shot During Spirit Focus
+S4-精神凝聚期间宠物加速	S4 Pet Haste During Spirit Focus
+S4-苦寒期间冰箭回豆	S4 Ice Arrow Energy Return During Bitter Cold
+S4-苦寒期间加速-禁冰矛	S4 Haste During Bitter Cold - Ice Spear Banned
+S4-苦寒灌注加速	S4 Bitter Cold Infusion Haste
+S4-被祝福的物件	S4 Blessed Object
+S4-额外水球	S4 Extra Water Orb
+S4-鸟弓减少上限	S4 Bird Bow Reduce Cap
+S4-鸟弓多一只鸟	S4 Bird Bow Extra Bird
+S4副本开关打开后 给玩家上的buff	S4 Dungeon Switch Activated: Buff Applied to Players
+S4吉他固定圈	S4 Guitar Fixed Circle
+S4坚韧誓言（怪物）	S4 Resilient Oath (Monster)
+S4大师5冲分词缀	S4 Master 5 Score Rush Affix
+S4套装-2件套-光盾	S4 Set 2-Piece: Light Shield
+S4套装-2件套-冰矛	S4 Set 2-Piece: Ice Spear
+S4套装-2件套-协奏	S4 Set 2-Piece: Concerto
+S4套装-2件套-射线	S4 Set 2-Piece: Ray
+S4套装-2件套-居合	S4 Set 2-Piece: Iaido
+S4套装-2件套-岩盾	S4 Set 2-Piece: Rock Shield
+S4套装-2件套-惩击	S4 Set 2-Piece: Smite
+S4套装-2件套-愈合	S4 Set 2-Piece: Healing
+S4套装-2件套-无相	S4 Set 2-Piece: Formless
+S4套装-2件套-月刃	S4 Set 2-Piece: Moon Blade
+S4套装-2件套-格挡	S4 Set 2-Piece: Block
+S4套装-2件套-狂音	S4 Set 2-Piece: Frenzy Sound
+S4套装-2件套-空枪	S4 Set 2-Piece: Empty Gun
+S4套装-2件套-赤红	S4 Set 2-Piece: Crimson
+S4套装-2件套-重装	S4 Set 2-Piece: Heavy Armor
+S4套装-2件套-防盾	S4 Set 2-Piece: Defense Shield
+S4套装-2件套-驭兽	S4 Set 2-Piece: Beast Mastery
+S4套装-2件套-驯鹰	S4 Set 2-Piece: Falconry
+S4套装-4件套-光盾	S4 Set 4-Piece: Light Shield
+S4套装-4件套-冰矛	S4 Set 4-Piece: Ice Spear
+S4套装-4件套-协奏	S4 Set 4-Piece: Concerto
+S4套装-4件套-射线	S4 Set 4-Piece: Ray
+S4套装-4件套-居合	S4 Set 4-Piece: Iaido
+S4套装-4件套-岩盾	S4 Set 4-Piece: Rock Shield
+S4套装-4件套-惩击	S4 Set 4-Piece: Smite
+S4套装-4件套-愈合	S4 Set 4-Piece: Healing
+S4套装-4件套-无相	S4 Set 4-Piece: Formless
+S4套装-4件套-月刃	S4 Set 4-Piece: Moon Blade
+S4套装-4件套-格挡	S4 Set 4-Piece: Block
+S4套装-4件套-狂音	S4 Set 4-Piece: Frenzy Sound
+S4套装-4件套-空枪	S4 Set 4-Piece: Empty Gun
+S4套装-4件套-赤红	S4 Set 4-Piece: Crimson
+S4套装-4件套-重装	S4 Set 4-Piece: Heavy Armor
+S4套装-4件套-防盾	S4 Set 4-Piece: Defense Shield
+S4套装-4件套-驭兽	S4 Set 4-Piece: Beast Mastery
+S4套装-4件套-驯鹰	S4 Set 4-Piece: Falconry
+S4娜宝给予共鸣	S4 Nappo Grants Resonance
+S4宝藏交互物天生buff	S4 Treasure Interactable Innate Buff
+S4宝藏怪出生buff	S4 Treasure Monster Spawn Buff
+S4宝藏怪创建虚拟体	S4 Treasure Monster Create Dummy
+S4宝藏怪召唤buff	S4 Treasure Monster Summon Buff
+S4宝藏怪材质	S4 Treasure Monster Material
+S4宝藏怪触发器	S4 Treasure Monster Trigger
+S4居合斩伤害区域	S4 Iaido Slash Damage Zone
+S4幻祸娜宝-分身弓箭	S4 Phantom Calamity Nappo: Clone Arrows
+S4幻祸娜宝-勇气风环	S4 Phantom Calamity Nappo: Courage Wind Ring
+S4幻祸娜宝-召唤分身	S4 Phantom Calamity Nappo: Summon Clone
+S4幻祸娜宝-吉他连弹	S4 Phantom Calamity Nappo: Guitar Barrage
+S4幻祸娜宝-居合斩	S4 Phantom Calamity Nappo: Iaido Slash
+S4开关开启表现	S4 Switch Activation Visual
+S4检测不同誓言数量给予效率	S4 Detect Different Oath Count Grants Efficiency
+S4留在原地的月刃虚拟体	S4 Stationary Moon Blade Dummy
+S4誓言升级	S4 Oath Upgrade
+S4词缀-可以交互装置	S4 Affix: Interactable Device
+S4词缀-开启祈愿试炼	S4 Affix: Start Wish Trial
+S4词缀-影缚誓言连线（伤害）	S4 Affix: Shadow Bind Oath Link (Damage)
+S4词缀-影缚誓言预创建	S4 Affix: Shadow Bind Oath Pre-Create
+S4词缀-炽心誓言预创建（伤害）	S4 Affix: Blazing Heart Oath Pre-Create (Damage)
+S4词缀-祈愿试炼装置常驻特效	S4 Affix: Wish Trial Device Permanent Effect
+S4词缀-霜彻誓言预创建	S4 Affix: Frostbite Oath Pre-Create
+S4试炼增益表现（一档）	S4 Trial Boost Visual (Tier 1)
+S4试炼增益表现（三档）	S4 Trial Boost Visual (Tier 3)
+S4试炼增益表现（二档）	S4 Trial Boost Visual (Tier 2)
+s4雷霆风暴	S4 Thunderstorm
+S4风环爆炸	S4 Wind Ring Explosion
+一般词条标记	General Affix Marker
+万众瞩目期间，每2秒自动施放一个烈焰狂想，每1%急速减少0.02秒间隔。	During Center Stage, Auto-Cast a Blaze Fantasia Every 2s; Each 1% Haste Reduces Interval by 0.02s.
+万众瞩目期间，聚合乐章充能速度提升且始终为最大段数。	During Center Stage, Converging Movement Charges Faster and Is Always at Max Stages.
+万圣节幻形玩具-随机哥布林	Halloween Transform Toy: Random Goblin
+万圣节幻形巡游-随机幻形	Halloween Transform Parade: Random Transformation
+三色启示-冷却	Tricolor Revelation Cooldown
+三连击退1	Triple Knockback 1
+三连击退2	Triple Knockback 2
+三连击退3	Triple Knockback 3
+三连击退BOSS状态判定buff	Triple Knockback BOSS State Check Buff
+三连击退斥力-不稳定困难	Triple Knockback Repulsion - Unstable Hard
+三连击退斥力-大师	Triple Knockback Repulsion - Master
+三连吹风	Triple Gust
+不归魂-加速	Soul of No Return: Haste
+不归魂-额外加速	Soul of No Return: Extra Haste
+不归魂高定-加速	Soul of No Return Premium: Haste
+专精治疗加持	Mastery Healing Bonus
+两段挥击后蓄力旋转攻击，最后一段造成击退	Two Swings, Then Charged Spin Attack, Final Hit Causes Knockback
+中心伤害标记	Center Damage Marker
+中心挨揍天生buff	Center Taking Hits Innate Buff
+九连环	Nine Linked Rings
+今夜乘星出发副驾表现	Riding the Stars Tonight Co-Pilot Visual
+今夜乘星出发加速	Riding the Stars Tonight Haste
+休止的治愈状态下，每5秒自动获得一个再生倍率。	While in Rest Healing State, Automatically Gain a Regeneration Multiplier Every 5s.
+传花_主控	Pass the Flower Main Control
+传送到boss身边（玩家挂）	Teleport to Boss (Applied to Player)
+余火（挂在物件上）	Embers (Attached to Object)
+使用玩具-罗罗拉烟花	Use Toy: Lorola Fireworks
+使用玩具-达雅烟花	Use Toy: Daya Fireworks
+俯冲全体落雷	Dive Raid-Wide Lightning
+先锋打击、裁决对主目标造成10次伤害时触发圣剑。	Vanguard Strike and Judgment Trigger Holy Sword When Dealing 10 Hits to the Main Target.
+光人-激活后buff	Light Figure: Post-Activation Buff
+光人加血吟唱	Light Figure Heal Chant
+光人加血读条	Light Figure Heal Cast Bar
+光人只能被拾取余火的玩家攻击	Light Figure Can Only Be Attacked by Players Holding Embers
+光人爆炸dummy	Light Figure Explosion Dummy
+光人爆炸dummy（大范围 五人本）	Light Figure Explosion Dummy (Large Area, 5-Player Dungeon)
+光人移动	Light Figure Move
+光人移动(raid）	Light Figure Move (Raid)
+光人连线通知	Light Figure Link Notice
+光人追踪（五人本）	Light Figure Chase (5-Player Dungeon)
+光人追踪（剧情）	Light Figure Chase (Story)
+光圈伤害dummy	Light Ring Damage Dummy
+光折射1（boss给1号玩家添加）	Light Refraction 1 (Boss Applies to Player 1)
+光折射1（玩家）	Light Refraction 1 (Player)
+光折射2（玩家）	Light Refraction 2 (Player)
+光折射3（玩家）	Light Refraction 3 (Player)
+光折射4（玩家）	Light Refraction 4 (Player)
+光折射5（玩家）	Light Refraction 5 (Player)
+光折射中转1buff（玩家挂）	Light Refraction Relay 1 Buff (Applied to Player)
+光折射次序1	Light Refraction Order 1
+光折射次序2	Light Refraction Order 2
+光折射次序3	Light Refraction Order 3
+光折射次序4	Light Refraction Order 4
+光折射次序5	Light Refraction Order 5
+光折射随机水晶数量3（挂在boss身上）	Light Refraction Random Crystal Count 3 (On Boss)
+光折射随机水晶数量4（挂在boss身上）	Light Refraction Random Crystal Count 4 (On Boss)
+光明决心充能次数+1。	Light Resolve Charges +1.
+光明决心抵挡比例提升，但是抵挡上限不超过本次伤害的80%。	Light Resolve Block Ratio Increased, but Block Cap Does Not Exceed 80% of the Damage.
+光暗成就判定	Light and Dark Achievement Check
+光暗球-开始移动	Light and Dark Orb: Start Moving
+光暗球移动时玩家身上的BUFF	Buff on Player While Light and Dark Orb Moves
+光束dummy	Light Beam Dummy
+光球-检测buff	Light Orb: Detection Buff
+光球允许移动BUFF	Light Orb Move Allowed Buff
+光球大爆炸	Light Orb Big Explosion
+光球天生BUFF	Light Orb Innate Buff
+光球移动结束标记	Light Orb Move End Marker
+光球验证虚拟体	Light Orb Verification Dummy
+光矛爆炸dummy	Light Spear Explosion Dummy
+光矛特效（挂在空模型monster上）	Light Spear Effect (On Empty Model Monster)
+光龙-被动	Light Dragon: Passive
+克劳斯	Claus
+全体落雷命中判断-成就四	Raid-Wide Lightning Hit Check - Achievement 4
+全场拉回	Full Arena Pull Back
+全场拉回（raid)	Full Arena Pull Back (Raid)
+全屏爆发	Full Screen Burst
+全屏爆发（raid)	Full Screen Burst (Raid)
+全范围光新星补充特效	Full-Range Light Nova Extra Effect
+关卡stage1进度buff	Stage Stage 1 Progress Buff
+关卡难度6判断	Stage Difficulty 6 Check
+关卡难度7判断	Stage Difficulty 7 Check
+再生脉冲变为瞬发。	Regeneration Pulse Becomes Instant Cast.
+再生脉冲暴击	Regeneration Pulse Crit
+冰冻射线-助战NPC博伊斯用	Freezing Ray - For Support NPC Boyce
+冰枪检测旋风生成阻挡标记buff	Ice Spear Detect Whirlwind Spawn Block Marker Buff
+冰枪点名连线buff-由玩家发起连线buff添加者	Ice Spear Call-out Link Buff - Link Initiator Buff Applier
+冰柱-助战NPC博伊斯用	Ice Pillar - For Support NPC Boyce
+冰柱虚拟体	Ice Pillar Dummy
+冰魔稳态G2-子BUFF	Ice Demon Steady State G2 - Sub Buff
+冰龙卷标记buff	Ice Tornado Marker Buff
+冰龙卷表现	Ice Tornado Visual
+冰龙卷表现dummy标记	Ice Tornado Visual Dummy Marker
+冲天炮缓落免坠落伤害	Skyrocket Slow Fall Fall Damage Immunity
+击退表现buff	Knockback Visual Buff
+分摊buff	Damage Split Buff
+分摊dummy	Damage Split Dummy
+分散dummy	Spread Dummy
+分散点名buff	Spread Call-out Buff
+分散虚拟体	Spread Dummy Entity
+分身-虚雾侵蚀表现	Clone: Void Mist Erosion Visual
+初始平台传送门-拉普西斯（前端）	Starting Platform Portal - Lapsis (Front End)
+初始平台传送门-拉普西斯极夜（前端）	Starting Platform Portal - Lapsis Polar Night (Front End)
+初始平台传送门-拉普西斯极昼（前端）	Starting Platform Portal - Lapsis Polar Day (Front End)
+刹那消耗翻倍, 且刹那和刹那连击伤害提升	Instant Cost Doubled, and Instant and Instant Combo Damage Increased
+前方范围挥击风暴	Frontal Area Swing Storm
+剑盾幻象-斥力推开玩家	Sword and Shield Illusion - Repulsion Pushes Players Away
+剪刀劈砍	Scissor Chop
+加速生长效果提升，但自身不受冷却加速属性影响。	Accelerated Growth Effect Increased, but Self Is Unaffected by Cooldown Haste.
+勇气低于50%时，龙击炮，神影螺旋伤害+%	When Courage Is Below 50%, Dragon Strike Cannon and Divine Shadow Spiral Damage +%
+勇气风环攻击判定BUFF	Courage Wind Ring Attack Hit Buff
+勇气高于50%时，勇气风环伤害+%	When Courage Is Above 50%, Courage Wind Ring Damage +%
+勇者壁垒持续时间+10秒。	Hero's Bulwark Duration +10s.
+化光眷属出生buff	Light-Transformed Kin Spawn Buff
+化光眷属围圈召唤（raid)	Light-Transformed Kin Ring Summon (Raid)
+化光眷属爆炸buff	Light-Transformed Kin Explosion Buff
+化光者加血buff（给boss)	Light Transformer Heal Buff (To Boss)
+化光者加速30%	Light Transformer Haste 30%
+化光者真（玩家挂）	True Light Transformer (Applied to Player)
+千梦织灵-角羊发光特效	Dream Weaver Spirit - Horned Sheep Glow Effect
+千雷闪影之意持续时间+5秒。	Thousand Thunder Flash Intent Duration +5s.
+半场刀右前左后	Half Arena Blade Right Front Left Back
+协奏-歌携带BUFF	Concerto - Song Carrying Buff
+南瓜宝箱打开消失	Pumpkin Chest Disappears When Opened
+南瓜宝箱未开启	Pumpkin Chest Unopened
+博伊斯助战-冰柱冻结	Boyce Support - Ice Pillar Freeze
+博伊斯后日谈-伽雷斯用极十字斩	Boyce Epilogue - Gareth Uses Supreme Cross Slash
+博伊斯后日谈-变身博伊斯（拿长枪版）（平常动作）	Boyce Epilogue - Transform Boyce (Spear Version) (Normal Actions)
+博伊斯后日谈-摆个pose吧	Boyce Epilogue - Strike a Pose
+博伊斯后日谈-播放台词时禁止移动放技能	Boyce Epilogue - No Moving or Casting During Dialogue
+博伊斯后日谈-隐藏武器并禁用技能	Boyce Epilogue - Hide Weapon and Disable Skills
+博伊斯后日谈2-克劳斯对话补充2	Boyce Epilogue 2 - Claus Dialogue Supplement 2
+博伊斯后日谈2-克劳斯开场对话和锁血	Boyce Epilogue 2 - Claus Opening Dialogue and HP Lock
+博伊斯后日谈2-克劳斯护盾	Boyce Epilogue 2 - Claus Shield
+博伊斯后日谈2-克劳斯残影不可选中和自动释放技能	Boyce Epilogue 2 - Claus Afterimage Untargetable and Auto-Cast Skills
+博伊斯后日谈2-克劳斯血量检测40%	Boyce Epilogue 2 - Claus HP Check 40%
+博伊斯后日谈2-克劳斯转场和对话	Boyce Epilogue 2 - Claus Transition and Dialogue
+博伊斯后日谈3-博伊斯复活超级回血加锁血	Boyce Epilogue 3 - Boyce Revive Super Heal and HP Lock
+博伊斯后日谈3-博伊斯开局幻影存活时锁血加护盾	Boyce Epilogue 3 - Boyce HP Lock and Shield While Opening Phantom Alive
+博伊斯后日谈3-博伊斯第一次被击破后释放复活技能	Boyce Epilogue 3 - Boyce Casts Revive Skill After First Defeat
+博伊斯后日谈3-博伊斯第一次被击破血量检测	Boyce Epilogue 3 - Boyce First Defeat HP Check
+博伊斯后日谈3-变身博伊斯（拿长枪版）（战斗动作）	Boyce Epilogue 3 - Transform Boyce (Spear Version) (Combat Actions)
+博伊斯后日谈3-可以放绝招了！	Boyce Epilogue 3 - Time to Use the Ultimate!
+博伊斯后日谈3-实验用滤镜	Boyce Epilogue 3 - Experimental Filter
+博伊斯后日谈3-小幻影出生特效和连线	Boyce Epilogue 3 - Small Phantom Spawn Effect and Link
+博伊斯后日谈3-小幻影锁血7秒	Boyce Epilogue 3 - Small Phantom HP Lock 7s
+博伊斯后日谈3-开场玩家不能移动9秒	Boyce Epilogue 3 - Players Cannot Move for 9s at Start
+博伊斯后日谈3-我是博伊斯：连线用标记兼锁血	Boyce Epilogue 3 - I Am Boyce: Link Marker and HP Lock
+博伊斯后日谈3-第二次三个小幻影无敌	Boyce Epilogue 3 - Second Time Three Small Phantoms Invincible
+博伊斯后日谈3-让伽雷斯释放极十字斩	Boyce Epilogue 3 - Make Gareth Cast Supreme Cross Slash
+博伊斯后日谈3-让博伊斯被击晕	Boyce Epilogue 3 - Make Boyce Stunned
+博伊斯后日谈3-镜子（小）	Boyce Epilogue 3 - Mirror (Small)
+博伊斯后日谈3-镜子破碎	Boyce Epilogue 3 - Mirror Shatter
+博伊斯日后谈3-博伊斯开场无敌并释放演出技能	Boyce Epilogue 3 - Boyce Invincible at Start and Casts Cutscene Skill
+卡尼曼丰收祭幻形玩具-水果随机	Carniman Harvest Festival Transform Toy - Random Fruit
+卡尼曼丰收祭幻形玩具-面包随机	Carniman Harvest Festival Transform Toy - Random Bread
+卡尼曼丰收祭玩具-烟花罗罗拉冲天炮-升空	Carniman Harvest Festival Toy - Lorola Firework Skyrocket - Ascend
+卡尼曼丰收祭玩具-罗罗拉冲天炮-爆炸	Carniman Harvest Festival Toy - Lorola Skyrocket - Explosion
+卡尼曼玩具-罗罗拉冲天炮	Carniman Toy - Lorola Skyrocket
+双子角羊-暗羊-AOE	Twin Horned Sheep - Dark Sheep - AoE
+双子角羊-被动	Twin Horned Sheep - Passive
+发射两枚子弹-毒	Fire Two Bullets - Poison
+发射假子弹-弩箭	Fire Fake Bullet - Crossbow Bolt
+发射光球	Fire Light Orb
+发射眩晕泡泡	Fire Stun Bubble
+变身捣蛋哥布林	Transform into Trickster Goblin
+叠势迸破：叠势·二重	Stacked Momentum Burst: Stacked Momentum - Double
+叠势迸破：叠势·余韵	Stacked Momentum Burst: Stacked Momentum - Lingering Echo
+叠势迸破：叠势·咏	Stacked Momentum Burst: Stacked Momentum - Chant
+叠势迸破：叠势·急驱	Stacked Surge Burst: Surge Rush
+叠势迸破：叠势·接敌	Stacked Surge Burst: Surge Engage
+叠势迸破：叠势·深蓄	Stacked Surge Burst: Surge Deep Charge
+叠势迸破：叠势·激荡	Stacked Surge Burst: Surge Upheaval
+叠势迸破：叠势·疾	Stacked Surge Burst: Surge Swift
+叠势迸破：叠势·破	Stacked Surge Burst: Surge Break
+叠势迸破：叠势·终	Stacked Surge Burst: Surge Finale
+召唤光人（raid)	Summon Light Figure (Raid)
+召唤光箭（主T挂）	Summon Light Arrow (On Main Tank)
+召唤化光眷属（剧情本）	Summon Lightborn Kin (Story Dungeon)
+召唤化光眷属（锁定玩家）	Summon Lightborn Kin (Locks Player)
+召唤化光者（加血）	Summon Lightborn (Heals)
+召唤大剪刀（raid)	Summon Giant Shears (Raid)
+召唤大龙卷	Summon Great Tornado
+召唤披萨	Summon Pizza
+召唤普通分身	Summon Normal Clone
+召唤枭兽	Summon Owl Beast
+召唤球	Summon Orb
+召唤表现buff	Summon Visual Buff
+召唤钢铁分身	Summon Steel Clone
+召唤钢铁分身，钢铁是龙卷	Summon Steel Clone, Steel Is Tornado
+召唤随从	Summon Minion
+召唤黑洞	Summon Black Hole
+右半场攻击	Right Half Attack
+右手横穿虚拟体	Right Hand Piercing Dummy
+哥布林贤者火焰护盾	Goblin Sage Flame Shield
+哥布林贤者生成目标火球造成持续伤害	Goblin Sage Target Fireball Damage Over Time
+喻形成殇_点名	Metaphor Form Sorrow: Target Mark
+噩兆-天生buff	Ill Omen: Innate Buff
+噩兆自爆（薇尔达BOSS战）	Ill Omen Self-Destruct (Verda Boss Fight)
+四连射-真子弹	Quad Shot: Live Bullet
+回响体·约书亚-虚弱表演	Echo Joshua: Weakened Show
+回响体·约书亚-锁血效果1	Echo Joshua: HP Lock Effect 1
+回响体·约书亚-锁血效果2	Echo Joshua: HP Lock Effect 2
+回场中	Return to Center
+回忆幻影交互用特效	Memory Phantom Interaction Effect
+回忆幻影交互用特效（红色）	Memory Phantom Interaction Effect (Red)
+回忆幻影交互用特效（金色）	Memory Phantom Interaction Effect (Gold)
+回想体·约书亚-40%血量对话	Recollection Joshua: 40% HP Dialogue
+回想体·约书亚-开局对话	Recollection Joshua: Opening Dialogue
+回想体·约书亚-普通水球攻击	Recollection Joshua: Normal Water Orb Attack
+回想体·约书亚-水瀑	Recollection Joshua: Waterfall
+回想体·约书亚-虚弱表演	Recollection Joshua: Weakened Show
+回想体·约书亚-血量检测	Recollection Joshua: HP Check
+回想体克劳斯扇形斩击	Recollection Klaus Fan Slash
+回想体克劳斯旋转攻击	Recollection Klaus Spin Attack
+回想体克劳斯普攻	Recollection Klaus Normal Attack
+回想体克劳斯残影爆炸	Recollection Klaus Afterimage Explosion
+回想体克劳斯蓄力连续突进	Recollection Klaus Charged Consecutive Dash
+回旋斩-博伊斯本	Whirlwind Slash: Boyce
+团灭Buff	Wipe Buff
+团灭惩罚buff(玩家挂）	Wipe Penalty Buff (On Player)
+困难-大师大剪刀添加眩晕	Hard: Master Giant Shears Adds Stun
+困难大剪刀aoe眩晕	Hard Giant Shears AoE Stun
+图腾治疗	Totem Heal
+图腾法杖-往地上插入	Totem Staff: Plant Into Ground
+圣光守卫-免死	Holy Light Guard: Death Immunity
+圣光守卫持续时间+{X}。	Holy Light Guard Duration +{X}.
+圣剑对目标造成伤害时附加自身{X}当前生命。造成仇恨降低30%。	Holy Sword deals extra damage equal to {X} of own current HP. Threat generated reduced by 30%.
+圣环范围+100%且治疗时附加受治疗目标{X}最大生命。	Holy Ring range +100%, and healing adds {X} of the target's max HP.
+在四周召唤aoe伤害范围	Summon AoE Damage Zones Around
+地崩山摧附加护盾值10%伤害。	Earthquake Mountain Crush adds 10% of shield value as damage.
+地火	Ground Fire
+地火左右出	Ground Fire Left and Right
+地火流星可以触发无相火斩	Ground Fire Meteor Can Trigger Formless Fire Slash
+地面移动光球BUFF	Ground Moving Light Orb Buff
+场中标记	Center Marker
+场景物件通用	Scene Object Generic
+坏梦_效果	Bad Dream Effect
+坐骑溶解出现（快速）	Mount Dissolve Appear (Fast)
+垂直标记	Vertical Marker
+塔防-二连斩	Tower Defense: Double Slash
+塔防-冰陨石	Tower Defense: Ice Meteor
+塔防-冰陨石三连发	Tower Defense: Ice Meteor Triple Barrage
+塔防-冰雾	Tower Defense: Ice Fog
+塔防-剧毒蜂巢毒池	Tower Defense: Venom Hive Poison Pool
+塔防-召唤飞鱼冲锋	Tower Defense: Summon Flying Fish Charge
+塔防-哥布林王大范围AOE	Tower Defense: Goblin King Large AoE
+塔防-哥布林王矩形地裂	Tower Defense: Goblin King Rectangle Ground Rift
+塔防-圣剑召唤	Tower Defense: Holy Sword Summon
+塔防-圣剑召唤兽	Tower Defense: Holy Sword Summoned Beast
+塔防-地狐横扫	Tower Defense: Earth Fox Sweep
+塔防-地狐爪击2连	Tower Defense: Earth Fox Double Claw
+塔防-地狱火	Tower Defense: Hellfire
+塔防-地狱火召唤	Tower Defense: Hellfire Summon
+塔防-塔塔大斧风	Tower Defense: Tata Great Axe Wind
+塔防-塔塔极十字斩	Tower Defense: Tata Ultimate Cross Slash
+塔防-大招冰陨石	Tower Defense: Ultimate Ice Meteor
+塔防-大招冰陨石三连发	Tower Defense: Ultimate Ice Meteor Triple Barrage
+塔防-奥尔维拉最终一斩	Tower Defense: Olvira Final Slash
+塔防-姆克狂战士-跳砸	Tower Defense: Muk Berserker Leap Smash
+塔防-姆克王召唤打手	Tower Defense: Muk King Summon Thugs
+塔防-姆克王强疗脉冲	Tower Defense: Muk King Strong Heal Pulse
+塔防-寒冰射线	Tower Defense: Frost Ray
+塔防-寒冰荆棘	Tower Defense: Frost Thorns
+塔防-寒冰陨石	Tower Defense: Frost Meteor
+塔防-对目标召唤荆棘之冰	Tower Defense: Summon Thorn Ice on Target
+塔防-引燃爆炸效果	Tower Defense: Ignite Explosion Effect
+塔防-怒殒	Tower Defense: Wrathful Demise
+塔防-怪物技能正面吐子弹	Tower Defense: Monster Skill Frontal Bullet Spit
+塔防-愤怒践踏	Tower Defense: Furious Stomp
+塔防-捣蛋鬼娜宝回收全场糖果	Tower Defense: Trickster Nabo Collects All Candy
+塔防-捣蛋鬼娜宝糖果炸弹	Tower Defense: Trickster Nabo Candy Bomb
+塔防-掠夺	Tower Defense: Plunder
+塔防-无双突刺	Tower Defense: Peerless Thrust
+塔防-普攻3连	Tower Defense: Normal Attack Triple Combo
+塔防-普通射击	Tower Defense: Normal Shot
+塔防-水龙卷虚拟体	Tower Defense: Water Tornado Dummy
+塔防-波浪	Tower Defense: Wave
+塔防-火焰兽人二连击	Tower Defense: Flame Orc Double Strike
+塔防-火焰兽人吐息	Tower Defense: Flame Orc Breath
+塔防-灾厄之主三连斩	Tower Defense: Lord of Calamity Triple Slash
+塔防-灾厄之主双圆环斩	Tower Defense: Lord of Calamity Double Ring Slash
+塔防-炽热清算	Tower Defense: Blazing Reckoning
+塔防-熊熊烈焰	Tower Defense: Raging Inferno
+塔防-石化吐息	Tower Defense: Petrifying Breath
+塔防-石化突刺虚拟体	Tower Defense: Petrifying Thrust Dummy
+塔防-石头突刺	Tower Defense: Stone Thrust
+塔防-神灵依凭last	Tower Defense: Spirit Possession Last
+塔防-突突突	Tower Defense: Rapid Thrusts
+塔防-艾露娜灵鹿	Tower Defense: Eluna Spirit Deer
+塔防-艾露娜种子	Tower Defense: Eluna Seed
+塔防-范围水爆炸	Tower Defense: Area Water Explosion
+塔防-蒂娜加技能冷却	Tower Defense: Tina Skill Cooldown Boost
+塔防-蒂娜回旋	Tower Defense: Tina Whirl
+塔防-蜥蜴人王召唤水旋涡	Tower Defense: Lizardman King Summon Water Vortex
+塔防-蜥蜴人王水扩散	Tower Defense: Lizardman King Water Spread
+塔防-蜥蜴人王水旋涡	Tower Defense: Lizardman King Water Vortex
+塔防-蟹蛛王吐丝	Tower Defense: Crab Spider King Web Spit
+塔防-蟹蛛王遁地	Tower Defense: Crab Spider King Burrow
+塔防-铁牙地狱突刺	Tower Defense: Ironfang Hell Thrust
+塔防-铁牙被动加重伤	Tower Defense: Ironfang Passive Grievous Wound
+塔防-陨石虚拟体	Tower Defense: Meteor Dummy
+塔防-雷魔给自己加护盾	Tower Defense: Thunder Demon Self Shield
+塔防-雷魔重踏	Tower Defense: Thunder Demon Heavy Stomp
+塔防-飓风哥布林召唤龙卷	Tower Defense: Hurricane Goblin Summon Tornado
+塔防-飓风哥布林扇形3连击	Tower Defense: Hurricane Goblin Fan Triple Strike
+塔防-飓风哥布林龙卷	Tower Defense: Hurricane Goblin Tornado
+塔防-飞鱼召唤兽冲锋技能	Tower Defense: Flying Fish Summoned Beast Charge Skill
+塔防-飞鱼召唤水球子弹	Tower Defense: Flying Fish Summon Water Orb Bullets
+塔防BOSS被动-卷心菜最强王牌-受到【全场调谐幻想总等级*1%】易伤	Tower Defense Boss Passive: Cabbage Ace Trump: Takes [Total Attuned Fantasy Level x 1%] Vulnerability
+塔防BOSS被动-卷心菜强袭队长-塔沉睡效果	Tower Defense Boss Passive: Cabbage Assault Captain: Tower Sleep Effect
+塔防BOSS被动-卷心菜强袭队长-每隔15秒，沉睡全场调谐幻想3秒	Tower Defense Boss Passive: Cabbage Assault Captain: Every 15s, Puts All Attuned Fantasies to Sleep for 3s
+塔防BOSS被动-哥布林首领-减伤叠层	Tower Defense Boss Passive: Goblin Chief: Damage Reduction Stacks
+塔防BOSS被动-哥布林首领-哥布林种族标记	Tower Defense Boss Passive: Goblin Chief: Goblin Race Marker
+塔防BOSS被动-哥布林首领-根据周围哥布林数量获得减伤，上限80%	Tower Defense Boss Passive: Goblin Chief: Damage Reduction by Nearby Goblin Count, Max 80%
+塔防BOSS被动-圣域飞鱼-10米范围内塔攻速-50%，攻击力+100%	Tower Defense Boss Passive: Sanctuary Flying Fish: Towers Within 10m Attack Speed -50%, Attack +100%
+塔防BOSS被动-圣域飞鱼-塔攻速-50%，攻击力+100%	Tower Defense Boss Passive: Sanctuary Flying Fish: Tower Attack Speed -50%, Attack +100%
+塔防BOSS被动-复仇暗猫-反伤，同时根据攻击者生命值获得减伤	Tower Defense Boss Passive: Vengeful Dark Cat: Reflect Damage, Damage Reduction by Attacker HP
+塔防BOSS被动-奎宁-判断场上没有灵魂之枪，删除自己无敌	Tower Defense Boss Passive: Quinn: If No Soul Spear on Field, Remove Own Invincibility
+塔防BOSS被动-奎宁-灵魂之枪标记	Tower Defense Boss Passive: Quinn: Soul Spear Marker
+塔防BOSS被动-封刃狐-塔失去普攻，但技能CD-50%	Tower Defense Boss Passive: Blade-Sealing Fox: Towers Lose Normal Attacks, Skill CD -50%
+塔防BOSS被动-封刃狐-禁掉所有塔普攻但减技能CD	Tower Defense Boss Passive: Blade-Sealing Fox: Disable All Tower Normal Attacks but Reduce Skill CD
+塔防BOSS被动-岩蛇阿库菲斯-免疫石化，每隔一段时间遁地	Tower Defense Boss Passive: Rock Serpent Akufis: Petrify Immune, Burrows Periodically
+塔防BOSS被动-岩蛇阿库菲斯-遁地	Tower Defense Boss Passive: Rock Serpent Akufis: Burrow
+塔防BOSS被动-幻妖蟹蛛-塔禁魔效果	Tower Defense Boss Passive: Phantom Crab Spider: Tower Silence Effect
+塔防BOSS被动-幻妖蟹蛛-子弹命中后禁技能	Tower Defense Boss Passive: Phantom Crab Spider: Bullet Hit Disables Skills
+塔防BOSS被动-幻妖蟹蛛-每10秒令范围内塔禁魔	Tower Defense Boss Passive: Phantom Crab Spider: Every 10s Silences Towers in Range
+塔防BOSS被动-掠食蟹蛛-出现时上吞钱减益，死亡时删除吞钱减益	Tower Defense Boss Passive: Predator Crab Spider: Applies Money Devour Debuff on Spawn, Removed on Death
+塔防BOSS被动-掠食蟹蛛-玩家放塔吞钱减益效果	Tower Defense Boss Passive: Predator Crab Spider: Money Devour Debuff When Player Places Tower
+塔防BOSS被动-疾影狼-每秒减少10%移速，至多减到50%	Tower Defense Boss Passive: Swift Shadow Wolf: Move Speed -10% Per Second, Down to 50%
+塔防BOSS被动-精灵王-每10秒在4个精灵守护者的属性中切换	Tower Defense Boss Passive: Elf King: Switches Among 4 Elf Guardian Attributes Every 10s
+塔防BOSS被动-蜥蜴人王/老鹰精英-正面受到伤害-50%，背面受到伤害+50%	Tower Defense Boss Passive: Lizardman King / Eagle Elite: Front Damage Taken -50%, Back Damage Taken +50%
+塔防中立怪被动-娅蕾丝-吹笛	Tower Defense Neutral Monster Passive: Yaless: Play Flute
+塔防中立怪被动-娅蕾丝-吹笛后消失表现	Tower Defense Neutral Monster Passive: Yaless: Vanish After Flute Visual
+塔防中立怪被动-娅蕾丝-正常吹笛表现	Tower Defense Neutral Monster Passive: Yaless: Normal Flute Visual
+塔防减益-冰冻CD	Tower Defense Debuff: Freeze CD
+塔防升级标记-博伊斯3	Tower Defense Upgrade Marker: Boyce 3
+塔防升级标记-博伊斯5	Tower Defense Upgrade Marker: Boyce 5
+塔防升级标记-哥布林王3	Tower Defense Upgrade Marker: Goblin King 3
+塔防升级标记-哥布林王5	Tower Defense Upgrade Marker: Goblin King 5
+塔防升级标记-哥布林首领3	Tower Defense Upgrade Marker: Goblin Chief 3
+塔防升级标记-哥布林首领5	Tower Defense Upgrade Marker: Goblin Chief 5
+塔防升级标记-圣域飞鱼3	Tower Defense Upgrade Marker: Sanctuary Flying Fish 3
+塔防升级标记-圣域飞鱼5	Tower Defense Upgrade Marker: Sanctuary Flying Fish 5
+塔防升级标记-塔塔3	Tower Defense Upgrade Marker: Tata 3
+塔防升级标记-塔塔5	Tower Defense Upgrade Marker: Tata 5
+塔防升级标记-奥尔维拉3	Tower Defense Upgrade Marker: Olvira 3
+塔防升级标记-奥尔维拉5	Tower Defense Upgrade Marker: Olvira 5
+塔防升级标记-姆克王3	Tower Defense Upgrade Marker: Muk King 3
+塔防升级标记-姆克王5	Tower Defense Upgrade Marker: Muk King 5
+塔防升级标记-寒霜食人魔3	Tower Defense Upgrade Marker: Frost Ogre 3
+塔防升级标记-寒霜食人魔5	Tower Defense Upgrade Marker: Frost Ogre 5
+塔防升级标记-山贼头目3	Tower Defense Upgrade Marker: Bandit Leader 3
+塔防升级标记-山贼头目5	Tower Defense Upgrade Marker: Bandit Leader 5
+塔防升级标记-巴西利斯克3	Tower Defense Upgrade Marker: Basilisk 3
+塔防升级标记-巴西利斯克5	Tower Defense Upgrade Marker: Basilisk 5
+塔防升级标记-幻妖蟹蛛3	Tower Defense Upgrade Marker: Phantom Crab Spider 3
+塔防升级标记-幻妖蟹蛛5	Tower Defense Upgrade Marker: Phantom Crab Spider 5
+塔防升级标记-法法菈3	Tower Defense Upgrade Marker: Fafara 3
+塔防升级标记-法法菈5	Tower Defense Upgrade Marker: Fafara 5
+塔防升级标记-淘气鬼娜宝3	Tower Defense Upgrade Marker: Mischief Nabo 3
+塔防升级标记-淘气鬼娜宝3成就打点用	Tower Defense Upgrade Marker: Mischief Nabo 3 (Achievement Tracking)
+塔防升级标记-淘气鬼娜宝5	Tower Defense Upgrade Marker: Mischief Nabo 5
+塔防升级标记-火焰食人魔3	Tower Defense Upgrade Marker: Flame Ogre 3
+塔防升级标记-火焰食人魔5	Tower Defense Upgrade Marker: Flame Ogre 5
+塔防升级标记-灾厄之主3	Tower Defense Upgrade Marker: Lord of Calamity 3
+塔防升级标记-灾厄之主5	Tower Defense Upgrade Marker: Lord of Calamity 5
+塔防升级标记-炎角3	Tower Defense Upgrade Marker: Flamehorn 3
+塔防升级标记-炎角5	Tower Defense Upgrade Marker: Flamehorn 5
+塔防升级标记-罗罗拉3	Tower Defense Upgrade Marker: Lorora 3
+塔防升级标记-罗罗拉5	Tower Defense Upgrade Marker: Lorora 5
+塔防升级标记-艾露娜3	Tower Defense Upgrade Marker: Eluna 3
+塔防升级标记-艾露娜5	Tower Defense Upgrade Marker: Eluna 5
+塔防升级标记-蒂娜3	Tower Defense Upgrade Marker: Tina 3
+塔防升级标记-蒂娜5	Tower Defense Upgrade Marker: Tina 5
+塔防升级标记-赤玉地狐3	Tower Defense Upgrade Marker: Crimson Jade Earth Fox 3
+塔防升级标记-赤玉地狐5	Tower Defense Upgrade Marker: Crimson Jade Earth Fox 5
+塔防升级标记-铁牙3	Tower Defense Upgrade Marker: Ironfang 3
+塔防升级标记-铁牙5	Tower Defense Upgrade Marker: Ironfang 5
+塔防升级标记-陶洛斯3	Tower Defense Upgrade Marker: Taurus 3
+塔防升级标记-陶洛斯5	Tower Defense Upgrade Marker: Taurus 5
+塔防升级标记-雷电食人魔3	Tower Defense Upgrade Marker: Thunder Ogre 3
+塔防升级标记-雷电食人魔5	Tower Defense Upgrade Marker: Thunder Ogre 5
+塔防升级标记-飓风哥布林王3	Tower Defense Upgrade Marker: Hurricane Goblin King 3
+塔防升级标记-飓风哥布林王5	Tower Defense Upgrade Marker: Hurricane Goblin King 5
+塔防升级标记-黑石军团卫队长3	Tower Defense Upgrade Marker: Blackstone Legion Guard Captain 3
+塔防升级标记-黑石军团卫队长5	Tower Defense Upgrade Marker: Blackstone Legion Guard Captain 5
+塔防塔标记-人型种族/流派	Tower Defense Tower Marker: Humanoid Race/Archetype
+塔防塔标记-动物种族	Tower Defense Tower Marker: Animal Race
+塔防塔标记-哥布林种族	Tower Defense Tower Marker: Goblin Race
+塔防塔标记-姆克种族	Tower Defense Tower Marker: Muk Race
+塔防塔标记-所有塔通用	Tower Defense Tower Marker: All Towers
+塔防塔标记-极寒流派	Tower Defense Tower Marker: Extreme Cold Archetype
+塔防塔标记-燃烧流派	Tower Defense Tower Marker: Burn Archetype
+塔防塔标记-百鬼流派	Tower Defense Tower Marker: Hundred Ghosts Archetype
+塔防塔标记-蓄力流派	Tower Defense Tower Marker: Charge Archetype
+塔防塔标记-蜥蜴人种族	Tower Defense Tower Marker: Lizardman Race
+塔防塔标记-资源流派	Tower Defense Tower Marker: Resource Archetype
+塔防塔标记-食人魔种族	Tower Defense Tower Marker: Ogre Race
+塔防小怪被动-亡剑精魄-受伤害固定1点	Tower Defense Minion Passive: Dead Blade Spirit: Takes Fixed 1 Damage
+塔防小怪被动-亡灵女巫-生命上限-50%，对攻击者附加1层诅咒	Tower Defense Minion Passive: Undead Witch: Max HP -50%, Applies 1 Curse Stack to Attacker
+塔防小怪被动-亡灵女巫-诅咒：每层减少3%伤害	Tower Defense Minion Passive: Undead Witch: Curse: -3% Damage Per Stack
+塔防小怪被动-亡灵战士-生命上限+150%，攻击者每有一座同流派塔，对自身伤害+10%	Tower Defense Minion Passive: Undead Warrior: Max HP +150%, Damage Taken +10% Per Same-Archetype Tower of Attacker
+塔防小怪被动-光精灵-受到光属性伤害-50%，受到暗属性伤害+50%	Tower Defense Minion Passive: Light Sprite: Light Damage Taken -50%, Dark Damage Taken +50%
+塔防小怪被动-冰精灵-受到冰属性伤害-50%，受到火属性伤害+50%	Tower Defense Minion Passive: Ice Sprite: Ice Damage Taken -50%, Fire Damage Taken +50%
+塔防小怪被动-嗜魔蟹蛛-受魔法伤害-80%，受物理伤害+50%	Tower Defense Minion Passive: Mana-Hungry Crab Spider: Magic Damage Taken -80%, Physical Damage Taken +50%
+塔防小怪被动-断剑残魂-受到技能伤害时，反弹5%攻击者生命上限伤害	Tower Defense Minion Passive: Broken Blade Remnant: Reflects 5% of Attacker Max HP When Hit by Skill
+塔防小怪被动-断剑残魂-攻击者5%生命上限反伤	Tower Defense Minion Passive: Broken Blade Remnant: 5% Attacker Max HP Reflect
+塔防小怪被动-暗精灵-受到暗属性伤害-50%，受到光属性伤害+50%	Tower Defense Minion Passive: Dark Sprite: Dark Damage Taken -50%, Light Damage Taken +50%
+塔防小怪被动-火精灵-受到火属性伤害-50%，受到冰属性伤害+50%	Tower Defense Minion Passive: Fire Sprite: Fire Damage Taken -50%, Ice Damage Taken +50%
+塔防小怪被动-牧师哥布林-每秒回复1%的生命值	Tower Defense Minion Passive: Priest Goblin: Recovers 1% HP Per Second
+塔防小怪被动-盾牌哥布林-30%生命上限护盾	Tower Defense Minion Passive: Shield Goblin: 30% Max HP Shield
+塔防小怪被动-硬壳蟹蛛-受物理伤害-80%，受魔法伤害+50%	Tower Defense Minion Passive: Hard-Shell Crab Spider: Physical Damage Taken -80%, Magic Damage Taken +50%
+塔防小怪被动-蜥蜴人萨满-减伤光环（不包含自己）	Tower Defense Minion Passive: Lizardman Shaman: Damage Reduction Aura (Excludes Self)
+塔防小怪被动-蜥蜴人萨满-减伤效果（可叠层）	Tower Defense Minion Passive: Lizardman Shaman: Damage Reduction Effect (Stackable)
+塔防小怪被动-钻地蟹蛛-出生后触发1次钻地	Tower Defense Minion Passive: Burrowing Crab Spider: Burrows Once After Spawn
+塔防小怪被动-钻地蟹蛛-钻地效果（潜行+不可选中）	Tower Defense Minion Passive: Burrowing Crab Spider: Burrow Effect (Stealth + Untargetable)
+塔防幻想被动-冰魔-掉冰晶拾取加钱	Tower Defense Fantasy Passive: Ice Demon: Drops Ice Crystals, Pickup Grants Money
+塔防幻想被动-冰魔-目标脚下召唤冰晶	Tower Defense Fantasy Passive: Ice Demon: Summon Ice Crystal Under Target
+塔防幻想被动-剧毒蜂巢-对腐蚀目标额外增伤	Tower Defense Fantasy Passive: Venom Hive: Bonus Damage to Corroded Targets
+塔防幻想被动-剧毒蜂巢-目标脚下召唤毒圈	Tower Defense Fantasy Passive: Venom Hive: Summon Poison Ring Under Target
+塔防幻想被动-博伊斯-怪物死亡清空增伤	Tower Defense Fantasy Passive: Boyce: Monster Death Clears Damage Bonus
+塔防幻想被动-博伊斯-技能增伤叠加	Tower Defense Fantasy Passive: Boyce: Skill Damage Bonus Stacking
+塔防幻想被动-博伊斯-被动增伤	Tower Defense Fantasy Passive: Boyce: Passive Damage Bonus
+塔防幻想被动-卷心菜大王-攻击/波次开始加钱	Tower Defense Fantasy Passive: Cabbage King: Money on Attack / Wave Start
+塔防幻想被动-卷心菜大王-波次开始玩家获得钱	Tower Defense Fantasy Passive: Cabbage King: Player Gains Money at Wave Start
+塔防幻想被动-哥布林王-3+阶加速效果	Tower Defense Fantasy Passive: Goblin King: Tier 3+ Haste Effect
+塔防幻想被动-哥布林王-5阶加速效果	Tower Defense Fantasy Passive: Goblin King: Tier 5 Haste Effect
+塔防幻想被动-哥布林王-友方加攻速效果	Tower Defense Fantasy Passive: Goblin King: Ally Attack Speed Effect
+塔防幻想被动-哥布林王-被动友方加攻速	Tower Defense Fantasy Passive: Goblin King: Passive Ally Attack Speed
+塔防幻想被动-哥布林首领-3阶+加暴击效果	Tower Defense Fantasy Passive: Goblin Chief: Tier 3+ Crit Effect
+塔防幻想被动-哥布林首领-5阶加暴击效果	Tower Defense Fantasy Passive: Goblin Chief: Tier 5 Crit Effect
+塔防幻想被动-哥布林首领-友方加暴击效果	Tower Defense Fantasy Passive: Goblin Chief: Ally Crit Effect
+塔防幻想被动-哥布林首领-被动友方加暴击	Tower Defense Fantasy Passive: Goblin Chief: Passive Ally Crit
+塔防幻想被动-塔塔-3+阶触发炼狱火车	Tower Defense Fantasy Passive: Tata: Tier 3+ Triggers Purgatory Train
+塔防幻想被动-塔塔-范围内有目标触发燃烧额外造成1次伤害	Tower Defense Fantasy Passive: Tata: Target in Range Triggers Burn Dealing 1 Extra Hit
+塔防幻想被动-塔塔-被动	Tower Defense Fantasy Passive: Tata: Passive
+塔防幻想被动-奥尔维拉-蓄力塔放技能标记	Tower Defense Fantasy Passive: Olvira: Charge Tower Skill Cast Marker
+塔防幻想被动-奥尔维拉-被动叠层	Tower Defense Fantasy Passive: Olvira: Passive Stacks
+塔防幻想被动-奥尔维拉-被动蓄力	Tower Defense Fantasy Passive: Olvira: Passive Charge
+塔防幻想被动-姆克头目-定时器找蓄力塔加buff	Tower Defense Fantasy Passive: Muk Leader: Timer Finds Charge Towers to Buff
+塔防幻想被动-姆克头目-给蓄力塔加暴击效果	Tower Defense Fantasy Passive: Muk Leader: Crit Effect for Charge Towers
+塔防幻想被动-姆克头目-蓄力塔加暴击	Tower Defense Fantasy Passive: Muk Leader: Charge Tower Crit Boost
+塔防幻想被动-姆克王-3+阶加攻效果	Tower Defense Fantasy Passive: Muk King: Tier 3+ Attack Boost Effect
+塔防幻想被动-姆克王-5阶加攻效果	Tower Defense Fantasy Passive: Muk King: Tier 5 Attack Boost Effect
+塔防幻想被动-姆克王-友方加攻效果	Tower Defense Fantasy Passive: Muk King: Ally Attack Boost Effect
+塔防幻想被动-姆克王-小怪天生标记	Tower Defense Fantasy Passive: Muk King: Minion Innate Marker
+塔防幻想被动-姆克王-治疗	Tower Defense Fantasy Passive: Muk King: Heal
+塔防幻想被动-姆克王-给小怪加攻速	Tower Defense Fantasy Passive: Muk King: Minion Attack Speed Boost
+塔防幻想被动-姆克王-被动友方加攻击	Tower Defense Fantasy Passive: Muk King: Passive Ally Attack Boost
+塔防幻想被动-山贼头目-加钱效果	Tower Defense Fantasy Passive: Bandit Leader: Money Gain Effect
+塔防幻想被动-山贼头目-检测波次开始	Tower Defense Fantasy Passive: Bandit Leader: Wave Start Detection
+塔防幻想被动-山贼头目-每秒给玩家加钱	Tower Defense Fantasy Passive: Bandit Leader: Money to Player Every Second
+塔防幻想被动-山贼头目-玩家给自己上加钱	Tower Defense Fantasy Passive: Bandit Leader: Player Applies Money Gain to Self
+塔防幻想被动-山贼头目-被动检测3/5阶	Tower Defense Fantasy Passive: Bandit Leader: Passive Tier 3/5 Detection
+塔防幻想被动-巴西-普攻目标脚下召唤石突	Tower Defense Fantasy Passive: Basil: Normal Attack Summons Stone Spike Under Target
+塔防幻想被动-巴西-被动每有100点钱提供全场1%的冷缩，最高30%	Tower Defense Fantasy Passive: Basil: Every 100 Money Grants 1% Cooldown Reduction Field-Wide, Max 30%
+塔防幻想被动-巴西-资源塔加技能冷缩效果	Tower Defense Fantasy Passive: Basil: Resource Tower Skill Cooldown Reduction Effect
+塔防幻想被动-捣蛋鬼娜宝-技能收回糖果造成伤害	Tower Defense Fantasy Passive: Trickster Nabo: Skill Recalls Candy and Deals Damage
+塔防幻想被动-捣蛋鬼娜宝-根据收回糖果数加攻击，上限100%	Tower Defense Fantasy Passive: Trickster Nabo: Attack Boost by Candies Recalled, Max 100%
+塔防幻想被动-捣蛋鬼娜宝-糖果标记（获得时受到伤害）	Tower Defense Fantasy Passive: Trickster Nabo: Candy Marker (Takes Damage When Gained)
+塔防幻想被动-捣蛋鬼娜宝-被动打游魂范围内伤害	Tower Defense Fantasy Passive: Trickster Nabo: Passive Damage Within Wandering Soul Range
+塔防幻想被动-法法菈-3+阶给其他塔加护盾	Tower Defense Fantasy Passive: Fafara: Tier 3+ Shields Other Towers
+塔防幻想被动-法法菈-5阶加全元素强度	Tower Defense Fantasy Passive: Fafara: Tier 5 All Element Strength Boost
+塔防幻想被动-法法菈-友方加护盾强度	Tower Defense Fantasy Passive: Fafara: Ally Shield Strength Boost
+塔防幻想被动-法法菈-普攻目标脚下召唤圣剑	Tower Defense Fantasy Passive: Fafara: Normal Attack Summons Holy Sword Under Target
+塔防幻想被动-法法菈-普攻盾叠层	Tower Defense Fantasy Passive: Fafara: Normal Attack Shield Stacks
+塔防幻想被动-法法菈-给友方加护盾强度，攻击破盾	Tower Defense Fantasy Passive: Fafara: Ally Shield Strength Boost, Attacks Break Shields
+塔防幻想被动-法法菈添加的删除护盾效果	Tower Defense Fantasy Passive: Fafara: Added Shield Removal Effect
+塔防幻想被动-火魔-5级溢出治疗转化成护盾	Tower Defense Fantasy Passive: Fire Demon: Tier 5 Overheal Converts to Shield
+塔防幻想被动-火魔-被动持续掉血减攻	Tower Defense Fantasy Passive: Fire Demon: Passive HP Drain and Attack Reduction
+塔防幻想被动-炎角-3+阶燃烧上限+6	Tower Defense Fantasy Passive: Flamehorn: Tier 3+ Burn Cap +6
+塔防幻想被动-炎角-技能提升火元素强度	Tower Defense Fantasy Passive: Flamehorn: Skill Raises Fire Element Strength
+塔防幻想被动-炎角-技能目标脚下召唤陨石	Tower Defense Fantasy Passive: Flamehorn: Skill Summons Meteor Under Target
+塔防幻想被动-炎角-被动加燃烧上限	Tower Defense Fantasy Passive: Flamehorn: Passive Burn Cap Increase
+塔防幻想被动-炎角-默认燃烧上限+2	Tower Defense Fantasy Passive: Flamehorn: Default Burn Cap +2
+塔防幻想被动-罗罗拉-技能根据献祭游魂数量增伤	Tower Defense Fantasy Passive: Lorora: Skill Damage Bonus by Sacrificed Wandering Souls
+塔防幻想被动-罗罗拉-被动检索游魂消失层数加爆伤	Tower Defense Fantasy Passive: Lorora: Passive Crit Damage by Vanished Wandering Soul Stacks
+塔防幻想被动-艾露娜-召唤种子	Tower Defense Fantasy Passive: Eluna: Summon Seed
+塔防幻想被动-艾露娜-攻击次数判定buff	Tower Defense Fantasy Passive: Eluna: Attack Count Check Buff
+塔防幻想被动-艾露娜-被动全场塔等级检测	Tower Defense Fantasy Passive: Eluna: Passive Field-Wide Tower Level Check
+塔防幻想被动-艾露娜-被动加攻击力	Tower Defense Fantasy Passive: Eluna: Passive Attack Boost
+塔防幻想被动-蒂娜-玩家加技能冷缩	Tower Defense Fantasy Passive: Tina: Player Skill Cooldown Reduction
+塔防幻想被动-蒂娜-被动检测玩家加技能冷缩	Tower Defense Fantasy Passive: Tina: Passive Player Skill Cooldown Reduction Check
+塔防幻想被动-蜥蜴人王-攻击20%概率冻结	Tower Defense Fantasy Passive: Lizardman King: Attacks Have 20% Chance to Freeze
+塔防幻想被动-蟹蛛王-技能目标脚下召唤地刺	Tower Defense Fantasy Passive: Crab Spider King: Skill Summons Ground Spikes Under Target
+塔防幻想被动-赤狐-3+阶放技能加攻	Tower Defense Fantasy Passive: Red Fox: Tier 3+ Attack Boost on Skill Cast
+塔防幻想被动-赤狐-加攻30%3秒	Tower Defense Fantasy Passive: Red Fox: Attack +30% for 3s
+塔防幻想被动-金牙-光球电人	Tower Defense Fantasy Passive: Goldfang: Light Orb Shock Man
+塔防幻想被动-铁牙-被动叠层	Tower Defense Fantasy Passive: Ironfang: Passive Stacks
+塔防幻想被动-铁牙-被动目标脚下召唤地刺	Tower Defense Fantasy Passive: Ironfang: Passive Summons Ground Spikes Under Target
+塔防幻想被动-铁牙-被动蓄力	Tower Defense Fantasy Passive: Ironfang: Passive Charge
+塔防幻想被动-陶洛斯-3阶+子弹给15块	Tower Defense Fantasy Passive: Taurus: Tier 3+ Bullets Give 15 Coins
+塔防幻想被动-陶洛斯-子弹给10块	Tower Defense Fantasy Passive: Taurus: Bullets Give 10 Coins
+塔防幻想被动-陶洛斯-子弹给钱，根据碎晶数增伤	Tower Defense Fantasy Passive: Taurus: Bullets Give Money, Damage Bonus by Shard Count
+塔防幻想被动-雷魔-3+阶触发雷火湮灭	Tower Defense Fantasy Passive: Thunder Demon: Tier 3+ Triggers Thunderfire Annihilation
+塔防幻想被动-雷魔-找目标放落雷	Tower Defense Fantasy Passive: Thunder Demon: Find Target and Cast Lightning Strike
+塔防幻想被动-雷魔-燃烧怪受伤增加效果	Tower Defense Fantasy Passive: Thunder Demon: Burning Monster Increased Damage Taken Effect
+塔防幻想被动-雷魔-落雷造成伤害	Tower Defense Fantasy Passive: Thunder Demon: Lightning Strike Damage
+塔防幻想被动-雷魔-被动检测燃烧目标上减益	Tower Defense Fantasy Passive: Thunder Demon: Passive Detects Debuff on Burning Targets
+塔防幻想被动-风哥王-3+阶给蓄力塔上增益	Tower Defense Fantasy Passive: Wind Goblin King: Tier 3+ Buffs Charge Towers
+塔防幻想被动-风哥王-目标脚下召唤龙卷风	Tower Defense Fantasy Passive: Wind Goblin King: Summon Tornado Under Target
+塔防幻想被动-风哥王-被动根据塔数量加攻	Tower Defense Fantasy Passive: Wind Goblin King: Passive Attack Boost by Tower Count
+塔防幻想被动-飞鱼-3+阶给玩家加碎晶率5%	Tower Defense Fantasy Passive: Flying Fish: Tier 3+ Player Shard Rate +5%
+塔防幻想被动-飞鱼-5阶给玩家加碎晶率5%	Tower Defense Fantasy Passive: Flying Fish: Tier 5 Player Shard Rate +5%
+塔防幻想被动-飞鱼-技能召唤怪材质	Tower Defense Fantasy Passive: Flying Fish: Skill Summoned Monster Material
+塔防幻想被动-飞鱼-被动每有100点钱提供0.8%的增伤，最高80%	Tower Defense Fantasy Passive: Flying Fish: Every 100 Money Grants 0.8% Damage Bonus, Max 80%
+塔防幻想被动-黑石军团卫队长-技能提升暴击	Tower Defense Fantasy Passive: Blackstone Legion Guard Captain: Skill Raises Crit
+塔防幻想被动-黑石军团卫队长-普攻目标脚下召唤地狱火	Tower Defense Fantasy Passive: Blackstone Legion Guard Captain: Normal Attack Summons Hellfire Under Target
+塔防幻想被动-黑石军团卫队长-被动对满血怪增伤	Tower Defense Fantasy Passive: Blackstone Legion Guard Captain: Passive Bonus Damage to Full-HP Monsters
+塔防怪物标记-BOSS	Tower Defense Monster Marker: Boss
+塔防怪物标记-所有怪物通用-不进仇恨	Tower Defense Monster Marker: All Monsters: No Threat
+塔防怪物标记-普通	Tower Defense Monster Marker: Normal
+塔防怪物标记-精英	Tower Defense Monster Marker: Elite
+塔防怪物通用被动-生命上限-20%（钻地蟹蛛/欺诈师/冥祭祀）	Tower Defense Monster Generic Passive: Max HP -20% (Burrowing Crab Spider / Deceiver / Netherworld Priest)
+塔防怪物通用被动-生命上限-40%（所有直行怪/不死蟹蛛/缚魂者/奎宁/莱克斯）	Tower Defense Monster Generic Passive: Max HP -40% (All Straight-Path Monsters / Undying Crab Spider / Soul Binder / Quinn / Rex)
+塔防怪物通用被动-生命上限-50%（逃跑哥布林/极速蟹蛛）	Tower Defense Monster Generic Passive: Max HP -50% (Fleeing Goblin / Speed Crab Spider)
+塔防怪物通用被动-生命上限-60%（面具娜宝/极速直行小怪/岩蛇）	Tower Defense Monster Generic Passive: Max HP -60% (Masked Nabo / Speed Straight-Path Minion / Rock Serpent)
+塔防怪物通用被动-生命上限+100%（封刃狐）	Tower Defense Monster Generic Passive: Max HP +100% (Blade-Sealing Fox)
+塔防怪物通用被动-生命上限+50%（精灵）	Tower Defense Monster Generic Passive: Max HP +50% (Sprite)
+塔防百鬼流派专属-娜宝技能屏幕糖果爆炸效果（纯表现）	Tower Defense Hundred Ghosts Exclusive: Nabo Skill Screen Candy Explosion Effect (Visual Only)
+塔防百鬼流派专属-游魂天生buff	Tower Defense Hundred Ghosts Exclusive: Wandering Soul Innate Buff
+塔防百鬼流派专属-游魂惊魂娃娃加移速和伤害buff	Tower Defense Hundred Ghosts Exclusive: Wandering Soul Fright Doll Move Speed and Damage Buff
+塔防百鬼流派专属-游魂死亡给玩家上死亡数量叠层标记	Tower Defense Hundred Ghosts Exclusive: Wandering Soul Death Grants Player Death Count Stack Marker
+塔防百鬼流派专属-游魂范围内标记（用于娜宝被动）	Tower Defense Hundred Ghosts Exclusive: Wandering Soul In-Range Marker (For Nabo Passive)
+塔防百鬼流派专属-罗罗拉仪式献祭	Tower Defense Hundred Ghosts Exclusive: Lorora Ritual Sacrifice
+塔防百鬼流派专属-赤狐被动-6秒CD（挂在玩家身上）	Tower Defense Hundred Ghosts Exclusive: Red Fox Passive: 6s CD (On Player)
+塔防百鬼流派专属-赤狐被动-游魂出生减百鬼塔技能冷却3秒	Tower Defense Hundred Ghosts Exclusive: Red Fox Passive: Wandering Soul Spawn Reduces Hundred Ghosts Tower Skill Cooldown by 3s
+塔防百鬼流派专属-野生游魂标记	Tower Defense Hundred Ghosts Exclusive: Wild Wandering Soul Marker
+塔防精英被动-不死蟹蛛-回满血并删除锁血	Tower Defense Elite Passive: Undying Crab Spider: Restore Full HP and Remove HP Lock
+塔防精英被动-不死蟹蛛-锁血，小于0.1%时回满血	Tower Defense Elite Passive: Undying Crab Spider: HP Lock, Restores Full HP Below 0.1%
+塔防精英被动-光精英-受到光属性伤害-75%，破除攻击者护盾	Tower Defense Elite Passive: Light Elite: Light Damage Taken -75%, Breaks Attacker Shields
+塔防精英被动-光精英-破除攻击者护盾	Tower Defense Elite Passive: Light Elite: Break Attacker Shields
+塔防精英被动-冰精英-免疫寒冷和冰冻	Tower Defense Elite Passive: Ice Elite: Immune to Chill and Freeze
+塔防精英被动-冰精英-受到冰属性伤害-75%，周围友方免疫寒冷和冰冻	Tower Defense Elite Passive: Ice Elite: Ice Damage Taken -75%, Nearby Allies Immune to Chill and Freeze
+塔防精英被动-双御蟹蛛-每10秒切换1次物理/魔法护盾	Tower Defense Elite Passive: Twin Guard Crab Spider: Switches Physical/Magic Shield Every 10s
+塔防精英被动-哥布林巫医-回复5%生命	Tower Defense Elite Passive: Goblin Witch Doctor: Recovers 5% HP
+塔防精英被动-哥布林巫医-每秒回复周围友方5%生命，给周围塔加仇恨	Tower Defense Elite Passive: Goblin Witch Doctor: Heals Nearby Allies 5% HP Per Second, Adds Threat to Nearby Towers
+塔防精英被动-哥布林巫医-添加仇恨值	Tower Defense Elite Passive: Goblin Witch Doctor: Add Threat Value
+塔防精英被动-哥布林护卫-100%生命上限护盾	Tower Defense Elite Passive: Goblin Guard: 100% Max HP Shield
+塔防精英被动-哥布林欺诈师-无敌3秒	Tower Defense Elite Passive: Goblin Deceiver: Invincible for 3s
+塔防精英被动-哥布林欺诈师-替身默认材质嘲讽一次周围塔	Tower Defense Elite Passive: Goblin Deceiver: Decoy Default Material Taunts Nearby Towers Once
+塔防精英被动-哥布林欺诈师-被攻击后留下一个残影在原地，自身隐形+无敌3秒	Tower Defense Elite Passive: Goblin Deceiver: After Being Attacked, Leaves Afterimage in Place, Self Invisible + Invincible for 3s
+塔防精英被动-暗精英-免疫游魂伤害	Tower Defense Elite Passive: Dark Elite: Immune to Wandering Soul Damage
+塔防精英被动-暗精英-受到暗属性伤害-75%，周围友方免疫游魂伤害	Tower Defense Elite Passive: Dark Elite: Dark Damage Taken -75%, Nearby Allies Immune to Wandering Soul Damage
+塔防精英被动-暝守祭司-20%生命上限护盾，持续5秒	Tower Defense Elite Passive: Gloom Guard Priest: 20% Max HP Shield for 5s
+塔防精英被动-暝守祭司-每5秒给周围友方加护盾，给周围塔加仇恨	Tower Defense Elite Passive: Gloom Guard Priest: Every 5s Shields Nearby Allies, Adds Threat to Nearby Towers
+塔防精英被动-永躁狂徒-触碰友方清除异常状态，触碰游魂直接击杀	Tower Defense Elite Passive: Eternal Frenzy Zealot: Touching Allies Clears Status Ailments, Touching Wandering Souls Kills Them
+塔防精英被动-火精英-免疫燃烧	Tower Defense Elite Passive: Fire Elite: Immune to Burn
+塔防精英被动-火精英-受到火属性伤害-75%，周围友方免疫燃烧	Tower Defense Elite Passive: Fire Elite: Fire Damage Taken -75%, Nearby Allies Immune to Burn
+塔防精英被动-猎魂者-被吸食的目标每秒掉血	Tower Defense Elite Passive: Soul Hunter: Drained Target Loses HP Per Second
+塔防精英被动-猎魂者-通过吸食恢复生命	Tower Defense Elite Passive: Soul Hunter: Restores HP by Draining
+塔防精英被动-猎魂者-随机流派塔连线，吸食塔的生命	Tower Defense Elite Passive: Soul Hunter: Links to Random Archetype Tower, Drains Tower HP
+塔防精英被动-蜥蜴人守护者-10米内其他友方无敌	Tower Defense Elite Passive: Lizardman Guardian: Other Allies Within 10m Invincible
+塔防精英被动-蜥蜴人守护者-友方无敌	Tower Defense Elite Passive: Lizardman Guardian: Ally Invincibility
+塔防精英被动-蜥蜴人法师-冻结攻击自己的第一个塔	Tower Defense Elite Passive: Lizardman Mage: Freezes First Tower That Attacks It
+塔防精英被动-蜥蜴人法师-塔冻结效果	Tower Defense Elite Passive: Lizardman Mage: Tower Freeze Effect
+塔防精英被动-蜥蜴人牧师-持续治疗附近友方	Tower Defense Elite Passive: Lizardman Priest: Continuously Heals Nearby Allies
+塔防补给品效果-南瓜守护者护盾	Tower Defense Supply Effect: Pumpkin Guardian Shield
+塔防补给品效果-南瓜破坏计数	Tower Defense Supply Effect: Pumpkin Destruction Count
+塔防补给品效果-双味饼干减攻20%	Tower Defense Supply Effect: Twin-Flavor Cookie Attack -20%
+塔防补给品效果-双味饼干加攻30%	Tower Defense Supply Effect: Twin-Flavor Cookie Attack +30%
+塔防补给品效果-娜宝苹果加暴击5%	Tower Defense Supply Effect: Nabo Apple Crit +5%
+塔防补给品效果-幽火提灯可使用标记	Tower Defense Supply Effect: Ghostfire Lantern Usable Marker
+塔防补给品效果-幽火提灯波次计数	Tower Defense Supply Effect: Ghostfire Lantern Wave Count
+塔防补给品效果-汉堡4级+塔增伤40%	Tower Defense Supply Effect - Burger Lv4 + Tower Damage 40%
+塔防补给品效果-沉默沙漏静止buff	Tower Defense Supply Effect - Silent Hourglass Stasis Buff
+塔防补给品效果-炖肉升级20个塔加攻20%	Tower Defense Supply Effect - Stew Upgrade 20 Towers Attack +20%
+塔防补给品效果-炖肉叠层计数	Tower Defense Supply Effect - Stew Stack Counter
+塔防补给品效果-炼金坩埚可使用标记	Tower Defense Supply Effect - Alchemy Crucible Usable Marker
+塔防补给品效果-炼金坩埚增益buff	Tower Defense Supply Effect - Alchemy Crucible Boost Buff
+塔防补给品效果-炼金坩埚波次计数	Tower Defense Supply Effect - Alchemy Crucible Wave Counter
+塔防补给品效果-燃烧流派加出货几率	Tower Defense Supply Effect - Burn Build Drop Rate Up
+塔防补给品效果-破碎怀表增益buff	Tower Defense Supply Effect - Broken Pocket Watch Boost Buff
+塔防补给品效果-红酒叠层计数	Tower Defense Supply Effect - Red Wine Stack Counter
+塔防补给品效果-红酒过20波次加暴击40%	Tower Defense Supply Effect - Red Wine Crit +40% After Wave 20
+塔防补给品效果-莓果减冷却效果	Tower Defense Supply Effect - Berry Cooldown Reduction
+塔防补给品效果-蓄力流派加出货几率	Tower Defense Supply Effect - Charge Build Drop Rate Up
+塔防补给品效果-蜜豆包加攻60%	Tower Defense Supply Effect - Honey Bean Bun Attack +60%
+塔防补给品效果-资源流派加出货几率	Tower Defense Supply Effect - Resource Build Drop Rate Up
+塔防补给品效果-魔女帽增益buff	Tower Defense Supply Effect - Witch Hat Boost Buff
+塔防补给品效果-鱼汤面陷阱吞怪	Tower Defense Supply Effect - Fish Soup Noodle Trap Swallows Monsters
+塔防通用-10波的补给品已选择标记	Tower Defense General - Wave 10 Supply Selected Marker
+塔防通用-1星表现	Tower Defense General - 1 Star Display
+塔防通用-20波的补给品已选择标记	Tower Defense General - Wave 20 Supply Selected Marker
+塔防通用-2星表现	Tower Defense General - 2 Star Display
+塔防通用-3星表现	Tower Defense General - 3 Star Display
+塔防通用-4星表现	Tower Defense General - 4 Star Display
+塔防通用-5星表现	Tower Defense General - 5 Star Display
+塔防通用-不朽塔升级次数计数	Tower Defense General - Immortal Tower Upgrade Counter
+塔防通用-传送门BOSS登场表现	Tower Defense General - Portal Boss Entrance Display
+塔防通用-传送门待机表现	Tower Defense General - Portal Idle Display
+塔防通用-传送门波次出怪表现	Tower Defense General - Portal Wave Spawn Display
+塔防通用-传送门精英登场表现	Tower Defense General - Portal Elite Entrance Display
+塔防通用-冰标记	Tower Defense General - Ice Marker
+塔防通用-卓越3级塔建造标记	Tower Defense General - Superior Lv3 Tower Built Marker
+塔防通用-史诗3级塔建造标记	Tower Defense General - Epic Lv3 Tower Built Marker
+塔防通用-基座指引箭头	Tower Defense General - Base Guide Arrow
+塔防通用-塔销毁表现	Tower Defense General - Tower Destroyed Display
+塔防通用-换天气过场屏幕表现	Tower Defense General - Weather Change Transition Screen
+塔防通用-攻击范围显示	Tower Defense General - Attack Range Display
+塔防通用-无尽关卡标记	Tower Defense General - Endless Stage Marker
+塔防通用-极寒流派调谐介质获得	Tower Defense General - Frostbite Build Tuning Medium Obtained
+塔防通用-每3个极寒塔，加5%攻击	Tower Defense General - Every 3 Frostbite Towers, Attack +5%
+塔防通用-每3个燃烧塔，加10%暴击	Tower Defense General - Every 3 Burn Towers, Crit +10%
+塔防通用-每3个资源塔，加5%碎晶获取率	Tower Defense General - Every 3 Resource Towers, Shard Gain +5%
+塔防通用-波次超上限失败提示	Tower Defense General - Wave Limit Exceeded Failure Notice
+塔防通用-火标记	Tower Defense General - Fire Marker
+塔防通用-燃烧流派调谐介质获得	Tower Defense General - Burn Build Tuning Medium Obtained
+塔防通用-玩家天生buff	Tower Defense General - Player Innate Buff
+塔防通用-玩家天生buff2	Tower Defense General - Player Innate Buff 2
+塔防通用-百鬼流派调谐介质获得	Tower Defense General - Hundred Ghosts Build Tuning Medium Obtained
+塔防通用-精良3级塔建造标记	Tower Defense General - Fine Lv3 Tower Built Marker
+塔防通用-艾露娜指引箭头	Tower Defense General - Eluna Guide Arrow
+塔防通用-获得史诗调谐介质标记	Tower Defense General - Epic Tuning Medium Obtained Marker
+塔防通用-营地漏怪屏幕特效	Tower Defense General - Camp Leak Screen Effect
+塔防通用-资源流派调谐介质获得	Tower Defense General - Resource Build Tuning Medium Obtained
+塔防通用-进入无尽波次标记	Tower Defense General - Entered Endless Waves Marker
+塔防道具-【《布法利亚教团守则》】博伊斯普攻陨石范围+35%，伤害+100%	Tower Defense Item - [Bufalia Order Code] Boysben Normal Attack Meteor Range +35%, Damage +100%
+塔防道具-【《笨蛋也能学会的点火教程》】塔塔普攻持触发放大红莲丸	Tower Defense Item - [Ignition Tutorial for Dummies] Tower Normal Attack Triggers Big Crimson Lotus Pill
+塔防道具-【《笨蛋也能学会的点火教程》】大红莲丸持续伤害	Tower Defense Item - [Ignition Tutorial for Dummies] Big Crimson Lotus Pill Damage Over Time
+塔防道具-【不熄的花火】全元素加成+3.5%（50层上限）	Tower Defense Item - [Undying Sparkler] All Element Bonus +3.5% (Max 50 Stacks)
+塔防道具-【中和反应触媒】特效伤害+10%（99层上限）	Tower Defense Item - [Neutralization Catalyst] Effect Damage +10% (Max 99 Stacks)
+塔防道具-【储魂石】游魂数量上限+2	Tower Defense Item - [Soul Storage Stone] Wandering Soul Cap +2
+塔防道具-【光彩糖浆】光元素加成+2.5%（50层上限）	Tower Defense Item - [Radiant Syrup] Light Element Bonus +2.5% (Max 50 Stacks)
+塔防道具-【兽角吊坠】游魂伤害+7%（50层上限）	Tower Defense Item - [Horn Pendant] Wandering Soul Damage +7% (Max 50 Stacks)
+塔防道具-【兽角吊坠】游魂增伤玩家身上叠层标记	Tower Defense Item - [Horn Pendant] Wandering Soul Damage Stack Marker on Player
+塔防道具-【冒险者剑鞘】物理攻击和魔法攻击+2%（50层上限）	Tower Defense Item - [Adventurer's Scabbard] Physical and Magic Attack +2% (Max 50 Stacks)
+塔防道具-【冰冻糖浆】冰元素加成+2.5%（50层上限）	Tower Defense Item - [Frozen Syrup] Ice Element Bonus +2.5% (Max 50 Stacks)
+塔防道具-【凝滞白羽】寒冷层数上限+1	Tower Defense Item - [Stagnant White Feather] Chill Stack Cap +1
+塔防道具-【勇者的爆锤】暴击率超过100%时，每溢出1%转化为1%的暴击伤害	Tower Defense Item - [Hero's Blast Hammer] Crit Rate Over 100% Converts 1% Overflow to 1% Crit Damage
+塔防道具-【卡尼曼石偶】暴击时重置技能冷却时间，冷却时间20秒	Tower Defense Item - [Kaniman Stone Doll] Crit Resets Skill Cooldown, 20s Cooldown
+塔防道具-【发芽的木匣】暴击时回复造成伤害20%的生命值	Tower Defense Item - [Sprouting Wooden Box] Crit Heals 20% of Damage Dealt
+塔防道具-【变态辣椒】对处于燃烧的怪物造成额外12%的伤害	Tower Defense Item - [Mutant Chili] +12% Damage to Burning Monsters
+塔防道具-【可疑的大钱袋】商店折扣20%	Tower Defense Item - [Suspicious Big Money Bag] Shop Discount 20%
+塔防道具-【命运六面骰】暴击后无视10%物理防御（5层上限）	Tower Defense Item - [Fate Six-Sided Die] Crit Ignores 10% Physical Defense (Max 5 Stacks)
+塔防道具-【命运楔石】释放技能后有20%概率重置技能冷却时间	Tower Defense Item - [Fate Keystone] 20% Chance to Reset Skill Cooldown After Casting
+塔防道具-【坚硬水晶】藤蔓表现和伤害	Tower Defense Item - [Hard Crystal] Vine Display and Damage
+塔防道具-【坚硬水晶】造成伤害时20%概率触发藤蔓，冷却时间5秒	Tower Defense Item - [Hard Crystal] 20% Chance to Trigger Vines on Damage, 5s Cooldown
+塔防道具-【夜色面纱】10%生命上限的护盾效果，持续10秒	Tower Defense Item - [Night Veil] 10% Max HP Shield, Lasts 10s
+塔防道具-【夜色面纱】每30秒生成1个10%生命上限的护盾	Tower Defense Item - [Night Veil] Generates a 10% Max HP Shield Every 30s
+塔防道具-【大地毁灭者】特效触发计数和最终陨石虚拟体召唤	Tower Defense Item - [Earth Destroyer] Effect Trigger Counter and Final Meteor Dummy Summon
+塔防道具-【大地毁灭者】道具拥有检测	Tower Defense Item - [Earth Destroyer] Item Ownership Check
+塔防道具-【岩中锁链】攻击时自身有护盾，攻击速度+15%	Tower Defense Item - [Chain in Stone] Attack Speed +15% While Shielded
+塔防道具-【幸运刮刮卡】资源获取率+20%	Tower Defense Item - [Lucky Scratch Card] Resource Gain +20%
+塔防道具-【往日回响徽章】攻击处于冰冻的怪物时对其发射冰矛额外造成1次伤害	Tower Defense Item - [Echoes of Yore Badge] Attacking Frozen Monsters Fires an Ice Spear for Extra Damage
+塔防道具-【心象透镜】50%生命上限护盾	Tower Defense Item - [Mindscape Lens] 50% Max HP Shield
+塔防道具-【心象透镜】护盾60秒CD	Tower Defense Item - [Mindscape Lens] Shield 60s Cooldown
+塔防道具-【心象透镜】生命值低于50时加50生命上限的护盾，冷却60秒	Tower Defense Item - [Mindscape Lens] Below 50 HP Gain 50 Max HP Shield, 60s Cooldown
+塔防道具-【快速燃烧瓶】攻击处于燃烧的怪物时，降低0.5秒技能CD，冷却1秒	Tower Defense Item - [Quick Molotov] Attacking Burning Monsters Reduces Skill Cooldown 0.5s, 1s Cooldown
+塔防道具-【急性子拨片】攻击速度和施法速度+2%（10层上限）	Tower Defense Item - [Impatient Pick] Attack and Cast Speed +2% (Max 10 Stacks)
+塔防道具-【恶魔药水】攻击速度+25%	Tower Defense Item - [Demon Potion] Attack Speed +25%
+塔防道具-【恶魔药水】每秒损失1%生命，当生命为100%，攻击速度+25%	Tower Defense Item - [Demon Potion] Lose 1% HP per Second, Attack Speed +25% at 100% HP
+塔防道具-【拂晓英雄刃】物理伤害和魔法伤害+3.5%（50层上限）	Tower Defense Item - [Dawn Hero Blade] Physical and Magic Damage +3.5% (Max 50 Stacks)
+塔防道具-【旅风铃】目标移速越高，造成伤害越高，最高15%	Tower Defense Item - [Traveler's Wind Chime] Higher Target Move Speed Deals More Damage, Max 15%
+塔防道具-【暗夜糖浆】暗元素加成+2.5%（50层上限）	Tower Defense Item - [Midnight Syrup] Dark Element Bonus +2.5% (Max 50 Stacks)
+塔防道具-【月相之镜】游魂移速+100%	Tower Defense Item - [Moon Phase Mirror] Wandering Soul Move Speed +100%
+塔防道具-【月相之镜】罗罗拉新月祝福：提升30%攻击力	Tower Defense Item - [Moon Phase Mirror] Lorola's New Moon Blessing: Attack +30%
+塔防道具-【月相之镜】罗罗拉星辰相伴：游魂移动速度+100%	Tower Defense Item - [Moon Phase Mirror] Lorola's Starlit Company: Wandering Soul Move Speed +100%
+塔防道具-【月相之镜】罗罗拉波次开始占卜	Tower Defense Item - [Moon Phase Mirror] Lorola Wave Start Divination
+塔防道具-【月相之镜】罗罗拉阳光庇护：获得100%生命上限的的护盾	Tower Defense Item - [Moon Phase Mirror] Lorola's Sunlit Shelter: Gain 100% Max HP Shield
+塔防道具-【村里最好的盾】攻击力+0.2%	Tower Defense Item - [Best Shield in the Village] Attack +0.2%
+塔防道具-【村里最好的盾】每拥有生命上限1%的护盾值，攻击力+0.2%	Tower Defense Item - [Best Shield in the Village] Per 1% Max HP of Shield, Attack +0.2%
+塔防道具-【永冻花】冰冻持续时间+3秒标记	Tower Defense Item - [Permafrost Flower] Freeze Duration +3s Marker
+塔防道具-【永冻花】冻结时间+3秒生效	Tower Defense Item - [Permafrost Flower] Freeze Time +3s Active
+塔防道具-【深海水晶】水龙卷虚拟体召唤	Tower Defense Item - [Deep Sea Crystal] Water Tornado Dummy Summon
+塔防道具-【深海水晶】造成伤害时20%概率触发水龙卷，存在2秒，冷却时间8秒	Tower Defense Item - [Deep Sea Crystal] 20% Chance to Trigger Water Tornado on Damage, Lasts 2s, 8s Cooldown
+塔防道具-【灼热水晶】火焰冲击表现和伤害	Tower Defense Item - [Scorching Crystal] Flame Impact Display and Damage
+塔防道具-【灼热水晶】造成伤害时20%概率触发火焰冲击，冷却时间5秒	Tower Defense Item - [Scorching Crystal] 20% Chance to Trigger Flame Impact on Damage, 5s Cooldown
+塔防道具-【烈火糖浆】火元素加成+2.5%（50层上限）	Tower Defense Item - [Blaze Syrup] Fire Element Bonus +2.5% (Max 50 Stacks)
+塔防道具-【爆炸糖罐】击杀处于燃烧的怪物后造成1次额外AOE伤害	Tower Defense Item - [Explosive Candy Jar] Killing a Burning Monster Deals Extra AOE Damage
+塔防道具-【碎晶弹弓】调谐碎晶＞5000时，攻击会发射调谐碎晶造成额外伤害	Tower Defense Item - [Shard Slingshot] With Over 5000 Tuning Shards, Attacks Fire Shards for Extra Damage
+塔防道具-【祈愿烛台】伤害+15%	Tower Defense Item - [Wish Candlestick] Damage +15%
+塔防道具-【祈愿烛台】每秒损失1%生命，如果生命高于90%，伤害提升15%	Tower Defense Item - [Wish Candlestick] Lose 1% HP per Second, Damage +15% If HP Above 90%
+塔防道具-【聚灵绳】寻找范围内的游魂数量上暴击增益	Tower Defense Item - [Spirit Gathering Rope] Crit Bonus Based on Wandering Souls in Range
+塔防道具-【聚灵绳】提升游魂数量*2%暴击	Tower Defense Item - [Spirit Gathering Rope] Crit +2% per Wandering Soul
+塔防道具-【萤光蕈】护盾强度+3%（50层上限）	Tower Defense Item - [Glowshroom] Shield Strength +3% (Max 50 Stacks)
+塔防道具-【见习小木槌】暴击伤害+2.5%（50层上限）	Tower Defense Item - [Apprentice Mallet] Crit Damage +2.5% (Max 50 Stacks)
+塔防道具-【赤子花篮】溢出的回复值会转换为护盾值	Tower Defense Item - [Innocent Flower Basket] Overflow Healing Converts to Shield
+塔防道具-【赤子花篮】转化的护盾效果	Tower Defense Item - [Innocent Flower Basket] Converted Shield Effect
+塔防道具-【走运骰子】暴击率+2.5%（50层上限）	Tower Defense Item - [Lucky Die] Crit Rate +2.5% (Max 50 Stacks)
+塔防道具-【透明存钱罐】每拥有200点调谐碎晶，额外提升1.2%的伤害	Tower Defense Item - [Clear Piggy Bank] Per 200 Tuning Shards, Damage +1.2%
+塔防道具-【银翼发条】技能冷却缩减+6%（5层上限）	Tower Defense Item - [Silverwing Clockwork] Skill Cooldown Reduction +6% (Max 5 Stacks)
+塔防道具-【雷鸣指针】造成伤害时20%概率触发闪电链，冷却时间5秒	Tower Defense Item - [Thunder Pointer] 20% Chance to Trigger Chain Lightning on Damage, 5s Cooldown
+塔防道具-【雷鸣指针】闪电链伤害逻辑	Tower Defense Item - [Thunder Pointer] Chain Lightning Damage Logic
+塔防道具-【雷鸣指针】闪电链单位筛选	Tower Defense Item - [Thunder Pointer] Chain Lightning Unit Filter
+塔防道具-【雷鸣指针】闪电链单位返回自己uuid	Tower Defense Item - [Thunder Pointer] Chain Lightning Unit Returns Own UUID
+塔防道具-【雷鸣指针】闪电链命中表现	Tower Defense Item - [Thunder Pointer] Chain Lightning Hit Display
+塔防道具-【霜星之石】攻击时回复造成伤害0.2%的生命值（10层上限）	Tower Defense Item - [Frost Star Stone] Attacks Heal 0.2% of Damage Dealt (Max 10 Stacks)
+塔防道具-最终一刀易伤效果	Tower Defense Item - Final Strike Vulnerability Effect
+塔防道具-奥尔维拉对进入附近5米半径内的目标造成雷击，冷却时间1秒	Tower Defense Item - Olvera Strikes Lightning on Targets Within 5m, 1s Cooldown
+塔防道具-所有人形幻想技能冷却速度+50%	Tower Defense Item - All Humanoid Fantasy Skill Cooldown Speed +50%
+塔防道具-所有人形幻想普通技能范围提升	Tower Defense Item - All Humanoid Fantasy Normal Skill Range Up
+塔防道具-每蓄力1层，便自动发射1次奥尔维拉的刀光	Tower Defense Item - Each Charge Stack Auto-Fires Olvera's Blade Light
+塔防道具-每蓄力1层，增加攻击力，最多500层	Tower Defense Item - Each Charge Stack Adds Attack, Max 500 Stacks
+塔防道具-自身召唤雷击	Tower Defense Item - Self Summons Lightning Strike
+塔防道具-艾露娜的被动效果提升20%	Tower Defense Item - Eluna's Passive Effect +20%
+塔防道具-蓄力上限时下个技能最终伤害翻倍	Tower Defense Item - At Max Charge, Next Skill Final Damage Doubled
+塔防道具-蓄力达到上限时，下次技能最终伤害提升100%，最终一刀添加易伤	Tower Defense Item - At Max Charge, Next Skill Final Damage +100%, Final Strike Adds Vulnerability
+塔防道具-除艾露娜自身外，所有人形幻想使用技能时额外触发一次鹿之奔袭	Tower Defense Item - Except Eluna, All Humanoid Fantasies Trigger an Extra Deer Rush When Using Skills
+大剪刀顺劈(raid)	Giant Shears Cleave (Raid)
+大地裂隙	Earth Rift
+大地陷阱	Earth Trap
+大师-困难拉回顺劈击飞	Master - Hard Pull-Back Cleave Knock-Up
+大师16风核爆	Master 16 Wind Core Explosion
+大师DD复读检测	Master DD Repeat Detection
+大师丹佛-延迟爆炸	Master Denver - Delayed Explosion
+大师丹佛-精灵管理	Master Denver - Spirit Management
+大师传送开boss标记	Master Teleport Boss Start Marker
+大师大剪刀aoe眩晕	Master Giant Shears AOE Stun
+大师连续封锁拉回	Master Consecutive Lockdown Pull-Back
+大师难度镜子查找前方是否有冰墙-废弃	Master Mirror Check for Ice Wall Ahead - Deprecated
+大师雷核心防御力减少40%	Master Thunder Core Defense -40%
+大师雷核罩	Master Thunder Core Shield
+大师雷核罩-B	Master Thunder Core Shield - B
+大师风核爆	Master Wind Core Explosion
+大招射线	Ultimate Ray
+大拾取光点	Large Pickup Light Orb
+大拾取光点消散	Large Pickup Light Orb Dissipates
+大漩涡-坍塌爆炸（团灭）	Great Vortex - Collapse Explosion (Wipe)
+大漩涡-天生buff和常驻引力（伤害）	Great Vortex - Innate Buff and Constant Gravity (Damage)
+大漩涡-强力引力	Great Vortex - Strong Gravity
+大漩涡-点名排三连圈	Great Vortex - Called Out Triple Ring Lineup
+大漩涡-膨胀致死和直线激光	Great Vortex - Expansion Death and Line Laser
+天光打击效果	Skylight Strike Effect
+天赋【三色启示】强化： 获得三色启示时， 鼓舞效果翻倍持续15秒。	Talent [Tricolor Revelation] Enhanced: Gaining Tricolor Revelation Doubles Inspire Effect for 15s
+天赋【炎舞的最后一斩】强化： 移除最终伤害加成上限， 每1%暴击额外提供最后一斩3%暴击伤害。	Talent [Flame Dance's Last Slash] Enhanced: Removes Final Damage Bonus Cap, Each 1% Crit Grants Last Slash +3% Crit Damage
+头标符文（challenge）	Head Marker Rune (Challenge)
+姆克下砸-塔防	Muk Slam - Tower Defense
+姆克挥棒-塔防	Muk Club Swing - Tower Defense
+孑然虔影控制（challenge）	Solitary Devout Shadow Control (Challenge)
+守护娜宝技能	Guard Nabo Skill
+安可倍率*10。	Encore Multiplier x10
+安可倍率真正*10	Encore Multiplier True x10
+封禁跳跃	Jump Ban
+封锁aoe	Lockdown AOE
+小怪材质	Minion Material
+属性交响：交响·余音绕梁	Attribute Symphony: Symphony - Lingering Echo
+属性交响：交响·力奏章节	Attribute Symphony: Symphony - Power Movement
+属性交响：交响·四重绝奏	Attribute Symphony: Symphony - Quadruple Solo
+属性交响：交响·完美交响	Attribute Symphony: Symphony - Perfect Symphony
+属性交响：交响·平弦延音	Attribute Symphony: Symphony - Steady String Sustain
+属性交响：交响·强拍重奏	Attribute Symphony: Symphony - Downbeat Reprise
+属性交响：交响·疾走节拍	Attribute Symphony: Symphony - Rushing Beat
+属性交响：交响·终曲爆奏	Attribute Symphony: Symphony - Finale Burst
+属性交响：交响·终章回响	Attribute Symphony: Symphony - Final Chapter Echo
+属性交响：交响·转调共鸣	Attribute Symphony: Symphony - Modulation Resonance
+属性增益标记	Attribute Boost Marker
+岩蛆披风	Rock Maggot Cloak
+左半场攻击	Left Half Attack
+左右扇形攻击	Left-Right Fan Attack
+左右横跳	Side-to-Side Hop
+左手下砸虚拟体	Left Hand Slam Dummy
+巨型光矛	Giant Light Spear
+巨型光矛（raid)	Giant Light Spear (Raid)
+巨大宝箱专用奖励	Giant Chest Exclusive Reward
+巨大岩石	Giant Boulder
+平A二段-博伊斯本	Normal Attack Stage 2 - Boysben
+幸运叠加	Luck Stacking
+幸运脉动	Luck Pulse
+幻想具现：幻想·具现溢出	Fantasy Manifestation: Fantasy - Manifest Overflow
+幻想具现：幻想·变身凝实	Fantasy Manifestation: Fantasy - Solid Transformation
+幻想具现：幻想·周期	Fantasy Manifestation: Fantasy - Cycle
+幻想具现：幻想·常态幻化	Fantasy Manifestation: Fantasy - Constant Illusion
+幻想具现：幻想·幻身增幅	Fantasy Manifestation: Fantasy - Phantom Form Amplify
+幻想具现：幻想·精炼	Fantasy Manifestation: Fantasy - Refinement
+幻想具现：幻想·蓄念迸发	Fantasy Manifestation: Fantasy - Charged Thought Burst
+幻想具现：幻想·调和	Fantasy Manifestation: Fantasy - Harmony
+幻想具现：幻想·连锁	Fantasy Manifestation: Fantasy - Chain
+幻灭崩界：幻灭·初末	Disillusion Collapse: Disillusion - Beginning and End
+幻灭崩界：幻灭·削弱	Disillusion Collapse: Disillusion - Weaken
+幻灭崩界：幻灭·坚毅	Disillusion Collapse: Disillusion - Resolve
+幻灭崩界：幻灭·幸	Disillusion Collapse: Disillusion - Luck
+幻灭崩界：幻灭·急	Disillusion Collapse: Disillusion - Haste
+幻灭崩界：幻灭·暴	Disillusion Collapse: Disillusion - Crit
+幻灭崩界：幻灭·疾发	Disillusion Collapse: Disillusion - Swift Burst
+幻灭崩界：幻灭·精	Disillusion Collapse: Disillusion - Precision
+幻灭崩界：幻灭·蓄能	Disillusion Collapse: Disillusion - Energy Charge
+幻灭崩界：幻灭·蚀痕	Disillusion Collapse: Disillusion - Erosion Mark
+幻灭崩界：幻灭·连发	Disillusion Collapse: Disillusion - Rapid Fire
+幻灭崩界：幻灭·间隙	Disillusion Collapse: Disillusion - Gap
+幻灭崩界：终焉幻灭	Disillusion Collapse: Final Disillusion
+幻象-天生buff	Phantom - Innate Buff
+延迟攻击虚拟体	Delayed Attack Dummy
+开场-中央封印空气墙表现	Opening - Central Seal Air Wall Display
+开场-光人不可选中	Opening - Light Figure Untargetable
+开始战斗BUFF	Battle Start Buff
+开锅吧，冒险者	Time to Cook, Adventurer
+异教徒-哥布林-压团血	Heretic - Goblin - Raid HP Pressure
+异教徒指定5目标效果	Heretic 5 Target Designation Effect
+引梦至彼岸-加速	Lead Dreams to the Other Shore - Haste
+引梦至彼岸-基础光翼	Lead Dreams to the Other Shore - Basic Light Wings
+引梦至彼岸-基础光翼被动	Lead Dreams to the Other Shore - Basic Light Wings Passive
+引梦至彼岸-定时器	Lead Dreams to the Other Shore - Timer
+引梦至彼岸-高阶光翼	Lead Dreams to the Other Shore - Advanced Light Wings
+引梦至彼岸-高阶光翼被动	Lead Dreams to the Other Shore - Advanced Light Wings Passive
+弩箭哥布林后跳散射-塔防	Crossbow Goblin Backflip Scatter Shot - Tower Defense
+弩箭哥布林射击-塔防	Crossbow Goblin Shot - Tower Defense
+弩箭哥布林推开-塔防	Crossbow Goblin Push Away - Tower Defense
+弱点打击触发时，减少砂石斗篷2秒冷却时间。	Weakness Strike Reduces Gravel Cloak Cooldown by 2s
+强力普攻-直线距离伤害	Heavy Normal Attack - Line Range Damage
+忽略物理防御	Ignore Physical Defense
+怪物生成保护	Monster Spawn Protection
+成就三-天光审判命中判断	Achievement 3 - Skylight Judgment Hit Check
+成就三-天光审判成功判定	Achievement 3 - Skylight Judgment Success Check
+成就四-圣裁追猎时间判断	Achievement 4 - Holy Verdict Hunt Time Check
+战意激荡：战意·伤痛激志	Fighting Spirit Surge: Spirit - Pain Fuels Will
+战意激荡：战意·余势未消	Fighting Spirit Surge: Spirit - Lingering Momentum
+战意激荡：战意·六重激震	Fighting Spirit Surge: Spirit - Sixfold Shock
+战意激荡：战意·十层崩啸	Fighting Spirit Surge: Spirit - Tenfold Collapse Roar
+战意激荡：战意·屹立蓄锋	Fighting Spirit Surge: Spirit - Standing Edge Charge
+战意激荡：战意·战气沸腾	Fighting Spirit Surge: Spirit - Boiling Battle Aura
+战意激荡：战意·激昂上限	Fighting Spirit Surge: Spirit - Fervor Cap
+战意激荡：战意·热血铸躯	Fighting Spirit Surge: Spirit - Hot Blood Forged Body
+战意激荡：战意·铁意护身	Fighting Spirit Surge: Spirit - Iron Will Guard
+戳戳戳-博伊斯本	Poke Poke Poke - Boysben
+打断（raid）	Interrupt (Raid)
+打断（折射光线）	Interrupt (Refracted Light)
+打断虚弱	Interrupt Weakness
+折射持续光效	Refraction Lasting Light Effect
+护盾回声有概率触发弱点打击，弱点打击附加当前护盾值百分比伤害	Shield Echo May Trigger Weakness Strike, Which Adds Damage Based on Current Shield Percentage
+披萨虚拟体	Pizza Dummy
+披萨虚拟体-反	Pizza Dummy - Reverse
+拉力buff	Pull Force Buff
+拉普西斯02-剑盾幻象-阻挡墙	Lapsis 02 - Sword and Shield Phantom - Blocking Wall
+拉普西斯02-双斧幻象-红反	Lapsis 02 - Dual Axe Phantom - Red Reflect
+拉普西斯02-双斧幻象-追人大风车	Lapsis 02 - Dual Axe Phantom - Chasing Windmill
+拉普西斯02-大光人演出	Lapsis 02 - Giant Light Figure Performance
+拉普西斯02-太刀幻象-二段AOE	Lapsis 02 - Katana Phantom - Second Stage AOE
+拉普西斯02-太刀幻象-红反	Lapsis 02 - Katana Phantom - Red Reflect
+拉普西斯02-弓箭幻象-二段AOE	Lapsis 02 - Bow Phantom - Second Stage AOE
+拉普西斯02-弓箭幻象-红光	Lapsis 02 - Bow Phantom - Red Light
+拉普西斯02-扬升	Lapsis 02 - Ascension
+拉普西斯02-枭兽俯冲击飞	Lapsis 02 - Owl Beast Dive Knock-Up
+拉普西斯02-枭兽俯冲表演	Lapsis 02 - Owl Beast Dive Display
+拉普西斯02-法杖幻象-二段AOE	Lapsis 02 - Staff Phantom - Second Stage AOE
+拉普西斯02-法杖幻象-红反	Lapsis 02 - Staff Phantom - Red Reflect
+拉普西斯02-箭雨	Lapsis 02 - Arrow Rain
+拉普西斯02-长枪幻象-二段AOE	Lapsis 02 - Spear Phantom - Second Stage AOE
+拉普西斯02-长枪幻象-红反	Lapsis 02 - Spear Phantom - Red Reflect
+拉普西斯02AOE	Lapsis 02 AOE
+拉普西斯02AOE（带披萨）	Lapsis 02 AOE (With Pizza)
+拉普西斯02位移光束（噩梦）	Lapsis 02 Displacement Beam (Nightmare)
+拉普西斯02假虚拟体	Lapsis 02 Fake Dummy
+拉普西斯02光陨石	Lapsis 02 Light Meteor
+拉普西斯02剑气死刑（噩梦）	Lapsis 02 Sword Qi Execution (Nightmare)
+拉普西斯02卫刃幻象-跳劈（噩梦）	Lapsis 02 Guardian Blade Phantom - Leap Cleave (Nightmare)
+拉普西斯02召唤（居中大范围）	Lapsis 02 Summon (Central Large Area)
+拉普西斯02召唤（裁决点名）	Lapsis 02 Summon (Judgment Call-Out)
+拉普西斯02召唤幻象虚拟体（噩梦）	Lapsis 02 Summon Phantom Dummy (Nightmare)
+拉普西斯02召唤幻象虚拟体（困难）	Lapsis 02 Summon Phantom Dummy (Hard)
+拉普西斯02召唤法阵（裁决阶段）	Lapsis 02 Summon Magic Circle (Judgment Phase)
+拉普西斯02召唤绕场光束（裁决）	Lapsis 02 Summon Arena Sweep Beam (Judgment)
+拉普西斯02召唤长条	Lapsis 02 Summon Long Strip
+拉普西斯02天光告诫	Lapsis 02 Skylight Admonition
+拉普西斯02天光打击	Lapsis 02 Skylight Strike
+拉普西斯02小灼烧地板	Lapsis 02 Small Scorch Floor
+拉普西斯02披萨	Lapsis 02 Pizza
+拉普西斯02普攻	Lapsis 02 Normal Attack
+拉普西斯02普攻一段	Lapsis 02 Normal Attack Stage 1
+拉普西斯02步进地火（噩梦）	Lapsis 02 Advancing Ground Fire (Nightmare)
+拉普西斯02死刑	Lapsis 02 Execution
+拉普西斯02死刑虚拟体	Lapsis 02 Execution Dummy
+拉普西斯02法阵（裁决阶段）	Lapsis 02 Magic Circle (Judgment Phase)
+拉普西斯02漩涡直线激光	Lapsis 02 Vortex Line Laser
+拉普西斯02移除虚拟体（裁决阶段）	Lapsis 02 Remove Dummy (Judgment Phase)
+拉普西斯02穹顶耀斑（转阶段-苍穹）	Lapsis 02 Dome Flare (Phase Change - Firmament)
+拉普西斯02耀斑球-法阵召唤版（挑战）	Lapsis 02 Flare Orb - Magic Circle Summon Version (Challenge)
+拉普西斯02耀斑球-滞空	Lapsis 02 Flare Orb - Airborne
+拉普西斯02耀斑球-爆炸	Lapsis 02 Flare Orb - Explosion
+拉普西斯02苍穹领域	Lapsis 02 Firmament Domain
+拉普西斯02虚弱	Lapsis 02 Weakness
+拉普西斯02裁决领域	Lapsis 02 Judgment Domain
+拉普西斯02追击位移	Lapsis 02 Pursuit Dash
+拉普西斯02长条-A	Lapsis 02 Long Strip - A
+拉普西斯02长条-B	Lapsis 02 Long Strip - B
+拉普西斯三阶段-光球	Lapsis Phase 3 - Light Orb
+拉普西斯三阶段-天生BUFF	Lapsis Phase 3 - Innate Buff
+拉普西斯三阶段-暗球	Lapsis Phase 3 - Dark Orb
+拉普西斯主控	Lapsis Main Controller
+拉普西斯放技能无敌段	Lapsis Skill Cast Invulnerable Window
+拉普西斯自带buff	Lapsis Built-in Buff
+拉普西斯血量喊话	Lapsis HP Voice Lines
+拉普西斯通用不可选中无敌BUFF	Lapsis General Untargetable Invulnerable Buff
+挑战模式boss材质	Challenge Mode Boss Material
+挥砍攻击-塔防	Slash Attack - Tower Defense
+控制球	Control Orb
+敏捷加持	Agility Boost
+斥力时给玩家上禁止移动buff	Apply No-Move Buff to Players During Repulsion
+斧风消耗-70%，范围提升2米。	Axe Wind Cost -70%, Range +2m
+新-花株产生BUFF	New - Flower Plant Spawn Buff
+新DD技能标记buff	New DD Skill Marker Buff
+施放「如川流华斩」触发大红莲丸。	Casting Flowing River Slash Triggers Big Crimson Lotus Pill
+施放「炽焰突袭」对主目标造成伤害时会触发地火流星。	Casting Blazing Assault Damaging Main Target Triggers Ground Fire Meteor
+施放地崩山摧时缩减1秒终极技能冷却时间。	Casting Earthquake Mountain Crush Reduces Ultimate Cooldown by 1s
+施放增幅节拍时也可以触发1记安可琴弦（不受安可无限连奏影响）。	Casting Amplify Beat Can Also Trigger 1 Encore String (Unaffected by Encore Infinite Combo)
+施放岩怒之击时回复自身5%生命值。	Casting Rock Rage Strike Heals 5% of Own HP
+施放愈合节拍使得受到安可作用的目标立即触发安可琴弦。	Casting Healing Beat Makes Encored Targets Immediately Trigger Encore String
+施放愈合节拍时，缩减安可0.5秒冷却时间。	Casting Healing Beat Reduces Encore Cooldown by 0.5s
+施放激涌五重奏后，延长自己和队友身上的安可持续时间。	After Casting Surging Quintet, Extends Encore Duration on Self and Allies
+施放盛放注能后，下次森之祈愿治疗量+100%。	After Casting Bloom Infusion, Next Forest Prayer Healing +100%
+施放盛放注能获得持续{X}霸体效果，控制时间+1.5秒。	Casting Bloom Infusion Grants {X} Super Armor, Control Duration +1.5s
+施放碎星崩裂回复2层碎星冲。	Casting Shattered Star Burst Restores 2 Stacks of Shattered Star Rush
+施放终极技能后，下一次主动释放的巨岩轰击召唤一个巨大的岩石掉下，该伤害视为幸运效果伤害。	After Casting Ultimate, Next Manual Boulder Bombardment Drops a Giant Rock, Damage Counts as Lucky Effect Damage
+施放终极技能时召唤音箱，持续15秒。	Casting Ultimate Summons a Speaker for 15s
+施放职业技能时，可以触发格挡反击。造成的仇恨降低30%。	Casting Class Skills Can Trigger Block Counter, Threat Generated -30%
+施放英勇乐章时，缩减安可1秒冷却时间。	Casting Heroic Movement Reduces Encore Cooldown by 1s
+施放超高出力时减少终极技能1秒剩余冷却时间。	Casting Max Output Reduces Ultimate Remaining Cooldown by 1s
+施放超高出力额外获得2个电荷之种。	Casting Max Output Grants 2 Extra Charge Seeds
+施放雷切时额外附加一段雷切刀气。	Casting Thunder Cut Adds an Extra Thunder Cut Blade Wave
+旋风转	Whirlwind Spin
+无尽之炎魔期间，赤红魂槽获取效率提升50%。	During Endless Flame Demon, Crimson Soul Gauge Gain +50%
+无相火斩必定暴击，且暴击伤害始终以{X}进行计算。	Formless Fire Slash Always Crits, Crit Damage Always Calculated at {X}
+无穷雷霆之力充能次数+1。	Infinite Thunder Power Charges +1
+星元能量球-飞向目标	Star Energy Orb - Flies to Target
+星轨分身标记与各种免疫	Star Trail Clone Marker and Immunities
+星轨左右刀标记	Star Trail Left-Right Blade Marker
+星轨成就buff	Star Trail Achievement Buff
+星轨表现buff	Star Trail Display Buff
+普攻-博伊斯本	Normal Attack - Boysben
+普攻-扇形	Normal Attack - Fan
+普攻AOE	Normal Attack AOE
+普攻生效（nightmare）	Normal Attack Takes Effect (Nightmare)
+普通冰枪分身标记与各种免疫	Normal Ice Lance Clone Marker and Immunities
+普通分身召唤触发buff	Normal Clone Summon Trigger Buff
+普通回场中	Normal Returning to Field
+智力加持	Intellect Boost
+暗球-检测buff	Dark Orb - Detection Buff
+暗球天生BUFF	Dark Orb Innate Buff
+暗球验证虚拟体	Dark Orb Verification Dummy
+暴怒批斩触发无相火斩概率翻倍，但是其他伤害触发无相火斩概率减半。	Rage Cleave Doubles Formless Fire Slash Trigger Chance, Other Damage Halves It
+月刃任何方式获取的幸运几率提升50%。	Moon Blade Luck Chance From Any Source +50%
+月刃每对主目标造成10次伤害，触发1次雷霆之镰。	Moon Blade Triggers Thunder Scythe Every 10 Hits on Main Target
+月影攻击次数+3。	Moon Shadow Attack Count +3
+机制-对地光柱（伤害）	Mechanic - Ground Light Pillar (Damage)
+机制-星元池	Mechanic - Star Energy Pool
+机制-法法菈领域	Mechanic - Fafala Domain
+机制-法法菈领域缩中	Mechanic - Fafala Domain Shrink Medium
+机制-法法菈领域缩小	Mechanic - Fafala Domain Shrink
+机制-法法菈领域缩非常小	Mechanic - Fafala Domain Shrink Very Small
+机制-耀斑球和BOSS连线	Mechanic - Flare Orb and Boss Link
+机制-耀斑球查找玩家逻辑	Mechanic - Flare Orb Player Search Logic
+机制-耀斑球降落信号	Mechanic - Flare Orb Landing Signal
+机制-薇尔达能量球	Mechanic - Verda Energy Orb
+机制-薇尔达能量球（大师变色）	Mechanic - Verda Energy Orb (Master Color Change)
+机制-薇尔达能量球（大师变色）2	Mechanic - Verda Energy Orb (Master Color Change) 2
+机制-薇尔达能量球（大师变色）3	Mechanic - Verda Energy Orb (Master Color Change) 3
+机制-薇尔达能量球（大师变色）4	Mechanic - Verda Energy Orb (Master Color Change) 4
+机制-领域叠层缩小计数	Mechanic - Domain Stack Shrink Counter
+机制期间不被攻击	Cannot Be Attacked During Mechanic
+机器人-被动	Robot - Passive
+机械飞机-1技能强化判定	Mech Plane - Skill 1 Enhancement Check
+机械飞机-加速	Mech Plane - Haste
+机械飞机-基础飞行特效	Mech Plane - Basic Flight Effect
+机械飞机-天生buff	Mech Plane - Innate Buff
+机械飞机-高定标记	Mech Plane - Premium Marker
+机械飞机-高定飞行特效	Mech Plane - Premium Flight Effect
+极·伤害叠加	Extreme - Damage Stacking
+极·全队幸暴	Extreme - Team Luck and Crit
+极·急救措施	Extreme - First Aid
+极·灵活身法	Extreme - Nimble Movement
+极·生命凝聚	Extreme - Life Condensation
+极·生命吸取	Extreme - Life Drain
+极·生命波动	Extreme - Life Fluctuation
+极·绝境守护	Extreme - Last Stand Guard
+极光羽毛表现	Aurora Feather Display
+枭兽-天生buff	Owl Beast - Innate Buff
+枭兽-法阵召唤物技能结束移除自己	Owl Beast - Circle Summon Removes Self After Skill Ends
+标记-光之塑形和召唤法阵	Marker - Light Shaping and Summon Circle
+标记-剑盾幻象天生buff	Marker - Sword and Shield Phantom Innate Buff
+标记-在领域内	Marker - Inside Domain
+标记-场中心占位	Marker - Arena Center Placeholder
+标记-能量球变黑	Marker - Energy Orb Turns Black
+标记-苍穹领域	Marker - Firmament Domain
+标记-薇尔达BOSS天生标记（唯一）	Marker - Verda Boss Innate Marker (Unique)
+标记-薇尔达剧情本标记	Marker - Verda Story Dungeon Marker
+标记-薇尔达能量球通用	Marker - Verda Energy Orb General
+标记-薇尔达转阶段和护盾逻辑	Marker - Verda Phase Change and Shield Logic
+标记-虚痕（白）	Marker - Void Trace (White)
+标记-虚痕（黑）	Marker - Void Trace (Black)
+标记-虚痕通用标记	Marker - Void Trace General Marker
+标记-裁决领域	Marker - Judgment Domain
+标记对对碰转换虚拟体	Marker Matching Game Conversion Dummy
+标记对对碰逻辑（伤害）	Marker Matching Game Logic (Damage)
+格挡反击可触发幸运一击。	Block Counter Can Trigger Lucky Strike
+格挡概率堆叠	Block Chance Stacking
+梦幻箭雨：箭雨·专精箭矢	Dream Arrow Rain: Arrow Rain - Mastery Arrows
+梦幻箭雨：箭雨·幸运箭矢	Dream Arrow Rain: Arrow Rain - Lucky Arrows
+梦幻箭雨：箭雨·急袭箭雨	Dream Arrow Rain: Arrow Rain - Raid Arrow Rain
+梦幻箭雨：箭雨·疾风箭影	Dream Arrow Rain: Arrow Rain - Gale Arrow Shadow
+梦幻箭雨：箭雨·箭雨余韵	Dream Arrow Rain: Arrow Rain - Arrow Rain Afterglow
+梦幻箭雨：箭雨·精通箭矢	Dream Arrow Rain: Arrow Rain - Arrow Mastery
+梦幻箭雨：箭雨·蓄势连发	Dream Arrow Rain: Arrow Rain - Charged Volley
+梦幻箭雨：箭雨·追魂箭矢	Dream Arrow Rain: Arrow Rain - Soul Chaser Arrow
+梦幻箭雨：箭雨·锋锐箭矢	Dream Arrow Rain: Arrow Rain - Sharp Arrow
+森语稳态G2-盾	Forest Whisper Steady State G2 Shield
+死刑buff	Execution Buff
+每投掷1个盾牌，缩减终极技能剩余冷却时间0.5秒。	Each shield thrown reduces the Ultimate's remaining cooldown by 0.5s.
+每施放5次先锋追击触发圣光环形斩，对敌方目标造成10%自身生命值物理伤害。	Every 5 casts of Vanguard Pursuit trigger Holy Light Ring Slash, dealing physical damage equal to 10% of own HP to enemy targets.
+每施放5次生命绽放。生成一株花株，且必定为苍月慰藉。	Every 5 casts of Life Bloom spawn a flower that is always Azure Moon Solace.
+每次施放终极技能后获得镰刃逆转，下次神罚之镰造成两次伤害。	After each Ultimate cast, gain Scythe Reversal; the next Scythe of Divine Punishment deals damage twice.
+每次获得赤红血脉的层数翻倍。	Stacks of Crimson Bloodline gained each time are doubled.
+每次获得雷切时，将下一次一闪或飞雷神替换为坠龙闪和神影斩。	Each time Raikiri is gained, the next Flash or Flying Thunder God is replaced by Dragon Fall Flash and Shadow Slash.
+每消耗x层风螺旋，接下来的x秒内勇气风环将变为风力大回环	For each X stacks of Wind Spiral consumed, Courage Wind Ring becomes Great Wind Circle for the next X seconds.
+每添加一次滋养，缩减加速生长0.5秒冷却时间。	Each Nourish applied reduces Accelerated Growth cooldown by 0.5s.
+每触发3次大红莲丸缩减终极技能剩余冷却时间0.5秒。	Every 3 triggers of Great Crimson Lotus Pill reduce the Ultimate's remaining cooldown by 0.5s.
+每隔5秒，下一次消耗演奏热情时回复1个演奏热情。	Every 5s, the next Performance Passion spent restores 1 Performance Passion.
+毒真子弹	Poison True Bullet
+水晶	Crystal
+治疗疲惫	Healing Fatigue
+法法菈助战-命中目标计数（挑战成就）	Fafara Assist - Target Hit Count (Challenge Achievement)
+法法菈的回忆-禁用玩具	Fafara's Memory - Disable Toy
+法阵-天生buff	Magic Circle - Innate Buff
+法阵-阶段切换隐藏标记	Magic Circle - Phase Switch Hidden Marker
+测试用BUFF-不会被罪罚和暗之侵蚀	Test Buff - Immune to Sin Punishment and Dark Erosion
+浮游咪-星砂糖召唤添加buff	Floaty Mimi - Star Sugar Summon Add Buff
+浮游咪召唤添加buff	Floaty Mimi Summon Add Buff
+深海娜宝召唤添加buff	Deep Sea Nabo Summon Add Buff
+清算的暴击概率	Reckoning Crit Chance
+源初BUFF标记词条	Primal Buff Marker Entry
+溪谷哥布林-地底喷火	Valley Goblin - Underground Flame Burst
+溪谷哥布林王- 召唤三棱冰刺	Valley Goblin King - Summon Triple Ice Spikes
+溪谷哥布林王-压团血	Valley Goblin King - Raid HP Squeeze
+溪谷哥布林王-召唤扇形aoe	Valley Goblin King - Summon Fan AOE
+溪谷哥布林王-吟唱冰冻陷阱	Valley Goblin King - Cast Freeze Trap
+溪谷哥布林王-扇形AOE虚拟体	Valley Goblin King - Fan AOE Dummy
+溪谷哥布林王下砸	Valley Goblin King Slam
+溪谷哥布林王冻结虚拟体	Valley Goblin King Freeze Dummy
+溪谷哥布林王对周围AOE	Valley Goblin King Surrounding AOE
+溪谷哥布林精英-全自动布置陷阱	Valley Goblin Elite - Auto Trap Placement
+溪谷哥布林精英-火盾	Valley Goblin Elite - Fire Shield
+溪谷哥布林精英-灼烧	Valley Goblin Elite - Burn
+溪谷哥布林贤者被动	Valley Goblin Sage Passive
+溪谷斗技者小引力	Valley Gladiator Minor Gravity
+溪谷游猎者-被动	Valley Ranger - Passive
+溪谷精英哥布林-布置陷阱	Valley Elite Goblin - Place Trap
+溪谷精英哥布林-火盾	Valley Elite Goblin - Fire Shield
+漩涡-机制结束延迟移除	Vortex - Delayed Removal After Mechanic Ends
+激励圣咏：激励·圣盾咏调	Inspiring Hymn: Inspire - Holy Shield Aria
+激励圣咏：激励·急调连咏	Inspiring Hymn: Inspire - Rapid Chant Chain
+激励圣咏：激励·恩赐和声	Inspiring Hymn: Inspire - Blessed Harmony
+激励圣咏：激励·战祷轻吟	Inspiring Hymn: Inspire - Battle Prayer Murmur
+激励圣咏：激励·独唱升华	Inspiring Hymn: Inspire - Solo Ascension
+激励圣咏：激励·疗愈咏叹	Inspiring Hymn: Inspire - Healing Aria
+激励圣咏：激励·破甲赞歌	Inspiring Hymn: Inspire - Armor Break Anthem
+激励圣咏：激励·颂歌增幅	Inspiring Hymn: Inspire - Anthem Amplify
+激励圣咏：激励·高潮乐章	Inspiring Hymn: Inspire - Climax Movement
+火焰护盾-buff	Flame Shield Buff
+灵魂稳态G1-子BUFF	Soul Steady State G1 Sub-Buff
+灵魂稳态G2-盾	Soul Steady State G2 Shield
+点名8s-玩家1	Called Out 8s - Player 1
+点名8s-玩家2	Called Out 8s - Player 2
+点名8s-玩家3	Called Out 8s - Player 3
+点名8s-玩家4	Called Out 8s - Player 4
+点名8s-玩家5	Called Out 8s - Player 5
+点名光矛	Called Out Light Spear
+点名大剪刀1	Called Out Giant Shears 1
+点名大剪刀2	Called Out Giant Shears 2
+点名生成的冰锥标记buff	Called Out Ice Cone Marker Buff
+炽热清算附加防御X%伤害。	Blazing Reckoning adds X% Defense as damage.
+烟花筒释放-罗罗拉烟花	Firework Tube Launch - Lorola Firework
+烟花筒释放-达雅烟花	Firework Tube Launch - Daya Firework
+爆炸地火剔除	Explosion Ground Fire Removal
+特攻伤害加持	Special Attack Damage Boost
+特攻治疗加持	Special Attack Healing Boost
+特殊攻击额外获得再生蓓蕾。	Special Attacks additionally grant Regrowth Buds.
+猛烈挥击攻击速度提升50%，施放猛烈挥击可以延长下一次终幕指令时间。	Fierce Swing increases attack speed by 50%; casting Fierce Swing extends the next Finale Command duration.
+玩具-烟花达雅冲天炮-升空	Toy - Daya Skyrocket Firework - Ascend
+玩具-达雅冲天炮	Toy - Daya Skyrocket
+玩具-达雅冲天炮-爆炸	Toy - Daya Skyrocket - Explosion
+玩家-伴生暗影被击（挑战成就）	Player - Companion Shadow Hit (Challenge Achievement)
+玩家-伴生暗影阶段标记（挑战成就）	Player - Companion Shadow Phase Marker (Challenge Achievement)
+玩家-你被盯上了	Player - You Are Targeted
+玩家-分摊点名圈	Player - Damage Split Call Circle
+玩家-分摊点名圈接分散	Player - Damage Split Circle then Spread
+玩家-分散点名圈	Player - Spread Call Circle
+玩家-初始化标记变量	Player - Initialize Marker Variable
+玩家-大师难度虚痕点名渲染	Player - Master Difficulty Void Trace Call Render
+玩家-天光打击相机效果	Player - Skylight Strike Camera Effect
+玩家-天光打击禁锢弹射（伤害）	Player - Skylight Strike Bind Launch (Damage)
+玩家-屏幕闪白效果	Player - Screen White Flash Effect
+玩家-幻象箭雨点名	Player - Phantom Arrow Rain Call Out
+玩家-机制用眩晕	Player - Mechanic Stun
+玩家-死刑点名对T尖刺	Player - Execution Call Out Tank Spike
+玩家-法阵分摊点名	Player - Magic Circle Damage Split Call Out
+玩家-满层幽影标记	Player - Full Stack Shade Marker
+玩家-球跟随移动点名	Player - Orb Follow Move Call Out
+玩家-罪罚叠层计数	Player - Sin Punishment Stack Count
+玩家-致死对T尖刺	Player - Lethal Tank Spike
+玩家-苍穹领域结算相机表现	Player - Firmament Domain Resolution Camera Effect
+玩家-被扬升标记	Player - Ascended Marker
+玩家-被点名召唤幻象（假）	Player - Called Out to Summon Phantom (Fake)
+玩家-被点名召唤幻象（噩梦）	Player - Called Out to Summon Phantom (Nightmare)
+玩家-被点名召唤幻象（困难）	Player - Called Out to Summon Phantom (Hard)
+玩家-被长条点名	Player - Called Out by Line
+玩家-该buff销毁时刷新标记显示	Player - Refresh Marker Display on Buff Removal
+玩家-转阶段表演相机	Player - Phase Transition Cinematic Camera
+玩家-连续排陨石	Player - Consecutive Meteor Line
+玩家-静止效果	Player - Stationary Effect
+玩家-领域掉血（伤害）	Player - Domain HP Loss (Damage)
+玩家持有光暗球	Player Holds Light-Dark Orb
+玩家限制buff（靠近房车）	Player Restriction Buff (Near Camper)
+生成冰墙后冰墙标记buff	Ice Wall Marker Buff After Ice Wall Spawn
+甩尾落雷眩晕	Tail Whip Lightning Stun
+疾风刺勇气消耗+20，伤害+%；释放后获得buff，接下来3秒内物理伤害无视防御+%	Gale Thrust: Courage cost +20, damage +%; after casting gain a buff, ignoring +% Defense on physical damage for 3s.
+目标头上生成火球，持续造成伤害	Fireball Spawns Above Target, Dealing Continuous Damage
+矩形重斩-英雄本	Rectangular Heavy Slash - Hero Dungeon
+石头人-被动	Stone Golem - Passive
+砂石斗篷期间攻击速度+10%。	Attack speed +10% during Sandstone Cloak.
+碎星冲消耗50%护盾值，附加护盾值100%伤害。造成仇恨降低30%。	Star Shatter Rush consumes 50% of Shield, adding 100% of Shield as damage. Threat generated reduced by 30%.
+祈光人形爆炸（raid_nightmare）	Light Prayer Figure Explosion (Raid Nightmare)
+祈光人移动(raid_nightmare）	Light Prayer Figure Movement (Raid Nightmare)
+祈愿1号-破韧娜宝	Wish No.1 - Break Nabo
+祈愿2号-防护娜宝	Wish No.2 - Guard Nabo
+祈愿3号-进攻娜宝	Wish No.3 - Attack Nabo
+祝福娜宝技能	Blessing Nabo Skill
+神圣壁垒-光盾	Holy Bulwark - Light Shield
+神官霍拉斯	Priest Horus
+神盾稳态G2-子BUFF	Aegis Steady State G2 Sub-Buff
+稀有度3标记词条	Rarity 3 Marker Entry
+稀有度4标记词条	Rarity 4 Marker Entry
+箭雨-博伊斯本	Arrow Rain - Boyce Dungeon
+箭雨虚拟体-博伊斯本	Arrow Rain Dummy - Boyce Dungeon
+粉娜宝技能球	Pink Nabo Skill Orb
+精英打击	Elite Strike
+精英虾姑召唤aoe	Elite Mantis Shrimp Summon AOE
+精英虾姑被动	Elite Mantis Shrimp Passive
+精英鲨鱼唤雷	Elite Shark Call Lightning
+紫沫哥布林普攻1	Purple Foam Goblin Normal Attack 1
+累功刻痕：刻痕·临界属性	Merit Engraving: Engraving - Critical Stats
+累功刻痕：刻痕·临界攻速	Merit Engraving: Engraving - Critical Attack Speed
+累功刻痕：刻痕·临界施法	Merit Engraving: Engraving - Critical Casting
+累功刻痕：刻痕·循序之力	Merit Engraving: Engraving - Sequential Power
+累功刻痕：刻痕·疾风	Merit Engraving: Engraving - Gale
+累功刻痕：刻痕·终末清算	Merit Engraving: Engraving - Final Reckoning
+累功刻痕：刻痕·蓄势	Merit Engraving: Engraving - Build-Up
+累功刻痕：刻痕·透支	Merit Engraving: Engraving - Overdraft
+累功刻痕：刻痕·部署	Merit Engraving: Engraving - Deploy
+累功刻痕：刻痕·重启	Merit Engraving: Engraving - Restart
+累功刻痕：刻痕·黄金时刻	Merit Engraving: Engraving - Golden Moment
+红色花株【洞察启示】-新	Red Flower [Insight Revelation] - New
+纯表演标记	Pure Cinematic Marker
+终极一斩伤害变为一次4连击，每次造成原本30%伤害。	Ultimate Slash becomes a 4-hit combo, each hit dealing 30% of original damage.
+罗罗拉-月露莓蜜糕	Lorola - Moondew Berry Honey Cake
+美味之梦-变身虾菇	Delicious Dream - Shrimp Mushroom Transformation
+翔返勇气消耗-50%。	Soaring Return Courage cost -50%.
+耀斑球-天光打击点名	Flare Orb - Skylight Strike Call Out
+耀斑球-延迟15秒让自己降落	Flare Orb - Land After 15s Delay
+职业词条标记	Class Entry Marker
+肉鸽-挑战模式穿越特效	Roguelike - Challenge Mode Crossing Effect
+肉鸽本-传送阵离开	Roguelike Dungeon - Teleport Array Exit
+肉鸽本-怪潮等级	Roguelike Dungeon - Monster Wave Level
+肉鸽本-祭坛开启成功表现	Roguelike Dungeon - Altar Opened Success Effect
+自然庇护护盾量+{X}，每1%幸运使其额外+1%。	Nature's Refuge Shield +{X}, plus an additional +1% per 1% Luck.
+自然庇护霸体	Nature's Refuge Super Armor
+自身范围aoe	Self Area AOE
+花株生成倒计时	Flower Spawn Countdown
+花语回升	Flower Language Recovery
+花语回升-鼓舞翻倍	Flower Language Recovery - Inspire Doubled
+英勇乐章冷却速度提升50%。	Heroic Movement cooldown speed +50%.
+英勇盾击对主目标造成暴击伤害时有5%概率触发投掷盾牌。	When Valiant Shield Strike crits the main target, 5% chance to trigger Shield Throw.
+范围内敌人脚下aoe	AOE Under Enemies in Range
+范围回血-博伊斯本	Area Heal - Boyce Dungeon
+荆棘可以触发幸运一击。	Thorns can trigger Lucky Strike.
+荒川之寂灭期间，无相火斩触发概率+x%， 无相火斩伤害-x%。	During Arakawa's Extinction, Formless Fire Slash trigger chance +X% and damage -X%.
+获得X次追击身法后，召唤大龙卷呼呼呼	After gaining Pursuit Stance X times, summon a Great Tornado.
+获得光明圣盾时，有概率暴击，值受到暴击伤害影响。	When gaining Radiant Holy Shield, it can crit; its value is affected by crit damage.
+获得再生蓓蕾提升精通	Gaining Regrowth Bud increases Mastery
+获得再生蓓蕾时，减少0.1秒终极技能冷却时间。（每次大招给个上限）	When gaining Regrowth Bud, reduce Ultimate cooldown by 0.1s. (Capped per Ultimate cast)
+获得雷压时有50%概率额外获得一层。	When gaining Thunder Pressure, 50% chance to gain an extra stack.
+蓄力普攻	Charged Normal Attack
+蓄力爆炸（召唤化光眷属）	Charged Explosion (Summon Light-Transformed Kin)
+蓄力释放火球，命中后爆炸	Charged Fireball Release, Explodes on Hit
+蓝色花株【慰藉启示】-新	Blue Flower [Solace Revelation] - New
+薇尔达AOE启动虚痕	Verda AOE Start Void Trace
+薇尔达P4脱离幻境传送门特效	Verda P4 Exit Illusion Portal Effect
+薇尔达P4阶段传送印记特效	Verda P4 Phase Teleport Sigil Effect
+薇尔达三之祈愿上升金流星虚拟体	Verda Third Wish Rising Golden Meteor Dummy
+薇尔达三之祈愿金流星撞击虚拟体	Verda Third Wish Golden Meteor Impact Dummy
+薇尔达二之祈愿召唤上升繁星用虚拟体	Verda Second Wish Rising Stars Summon Dummy
+薇尔达二之祈愿召唤流星用虚拟体	Verda Second Wish Meteor Summon Dummy
+薇尔达二之祈愿流星虚拟体	Verda Second Wish Meteor Dummy
+薇尔达分摊	Verda Damage Split
+薇尔达分摊接分散	Verda Damage Split then Spread
+薇尔达压团血	Verda Raid HP Squeeze
+薇尔达召唤分身（P3）	Verda Summon Clone (P3)
+薇尔达幻影祈愿演出	Verda Phantom Wish Cinematic
+薇尔达幻影祈愿演出（大师难度版）	Verda Phantom Wish Cinematic (Master Difficulty)
+薇尔达幻影祈愿演出（带BUFF，延时加自销毁版）	Verda Phantom Wish Cinematic (With Buff, Delayed Self-Destruct)
+薇尔达挥砍二连	Verda Double Slash
+薇尔达普攻射击	Verda Normal Attack Shot
+薇尔达点名虚痕（大师）	Verda Call Out Void Trace (Master)
+薇尔达点名虚痕（普困）	Verda Call Out Void Trace (Normal/Hard)
+薇尔达的祈愿	Verda's Wish
+薇尔达祈愿一法加罗人幻影动作一	Verda Wish One Fagaro Phantom Action 1
+薇尔达祈愿一法加罗人幻影动作三	Verda Wish One Fagaro Phantom Action 3
+薇尔达祈愿一法加罗人幻影动作二	Verda Wish One Fagaro Phantom Action 2
+薇尔达祈愿一灵魂消散	Verda Wish One Soul Dissipation
+薇尔达祈愿一灵魂火焰	Verda Wish One Soul Flame
+薇尔达祈愿一白色聚光灯（灵魂灯火用）	Verda Wish One White Spotlight (For Soul Lamp)
+薇尔达祈愿一隐身	Verda Wish One Stealth
+薇尔达祈愿三远处的法法菈幻影	Verda Wish Three Distant Fafara Phantom
+薇尔达祈愿二蓝色聚光灯（幻幻花用）	Verda Wish Two Blue Spotlight (For Phantom Flower)
+薇尔达祈愿法法菈阶段金色后处理	Verda Wish Fafara Phase Golden Post-Processing
+薇尔达祈愿降低亮度后处理	Verda Wish Brightness Reduction Post-Processing
+薇尔达祈愿降低亮度后处理2（稍亮	Verda Wish Brightness Reduction Post-Processing 2 (Slightly Brighter)
+薇尔达结算对对碰（大师）	Verda Resolution Matching Game (Master)
+薇尔达致死	Verda Lethal
+薇尔达虚痕扩散波（大师）	Verda Void Trace Spread Wave (Master)
+薇尔达虚痕扩散波（普困）	Verda Void Trace Spread Wave (Normal/Hard)
+薇尔达连环远近圈	Verda Chained Near-Far Circles
+薇尔达追击位移	Verda Pursuit Dash
+薇尔达道中P5开场跪地	Verda Mid-Dungeon P5 Opening Kneel
+薇尔达道中五人本传送特效	Verda Mid-Dungeon 5-Player Dungeon Teleport Effect
+薇尔达道中五人本召唤黑衣人恶意点名BUFF	Verda Mid-Dungeon 5-Player Summon Black-Clad Malice Call Out Buff
+薇尔达道中五人本呼唤法法菈攻击黑衣人击倒BUFF	Verda Mid-Dungeon 5-Player Call Fafara Attack Black-Clad Knockdown Buff
+薇尔达道中五人本用法法菈助战释放技能2	Verda Mid-Dungeon 5-Player Fafara Assist Cast Skill 2
+薇尔达道中五人本道中小怪死亡计数0	Verda Mid-Dungeon 5-Player Mob Death Count 0
+薇尔达道中五人本道中小怪死亡计数1	Verda Mid-Dungeon 5-Player Mob Death Count 1
+薇尔达道中五人本道中小怪死亡计数2	Verda Mid-Dungeon 5-Player Mob Death Count 2
+薇尔达道中五人本道中小怪死亡计数3	Verda Mid-Dungeon 5-Player Mob Death Count 3
+薇尔达道中五人本黑衣人被法法菈打趴	Verda Mid-Dungeon 5-Player Black-Clad Knocked Down by Fafara
+薇尔达道中召唤法法菈幻影用BUFF	Verda Mid-Dungeon Summon Fafara Phantom Buff
+薇尔达道中召唤薇尔达幻影用BUFF	Verda Mid-Dungeon Summon Verda Phantom Buff
+薇尔达道中召唤薇尔达幻影用BUFF（大师难度版）	Verda Mid-Dungeon Summon Verda Phantom Buff (Master Difficulty)
+薇尔达道中可交互文本物体特效	Verda Mid-Dungeon Interactable Text Object Effect
+薇尔达道中备用百分比伤害BUFF	Verda Mid-Dungeon Spare Percent Damage Buff
+薇尔达道中幻境释放法法菈幻想额外增益BUFF	Verda Mid-Dungeon Illusion Fafara Fantasy Extra Boost Buff
+薇尔达道中幻幻花死亡爆炸特效	Verda Mid-Dungeon Phantom Flower Death Explosion Effect
+薇尔达道中幻幻花死亡爆炸特效虚拟体	Verda Mid-Dungeon Phantom Flower Death Explosion Effect Dummy
+薇尔达道中幻影精英黑衣人幻影分身不可移动	Verda Mid-Dungeon Phantom Elite Black-Clad Clone Immobile
+薇尔达道中怪物持续给周围队友添加仇恨	Verda Mid-Dungeon Monster Continuously Adds Threat to Nearby Allies
+薇尔达道中斯莱特幻影演出1	Verda Mid-Dungeon Slate Phantom Cinematic 1
+薇尔达道中斯莱特幻影演出2	Verda Mid-Dungeon Slate Phantom Cinematic 2
+薇尔达道中斯莱特幻影演出3	Verda Mid-Dungeon Slate Phantom Cinematic 3
+薇尔达道中斯莱特阶段红色后处理	Verda Mid-Dungeon Slate Phase Red Post-Processing
+薇尔达道中普通粉色幻影怪材质和出生特效	Verda Mid-Dungeon Normal Pink Phantom Monster Material and Spawn Effect
+薇尔达道中法法菈助战演出1（待配置关卡事件	Verda Mid-Dungeon Fafara Assist Cinematic 1 (Level Event Pending)
+薇尔达道中法法菈助战演出2（待配置关卡事件	Verda Mid-Dungeon Fafara Assist Cinematic 2 (Level Event Pending)
+薇尔达道中法法菈助战防御演出3（待配置关卡事件	Verda Mid-Dungeon Fafara Assist Defense Cinematic 3 (Level Event Pending)
+薇尔达道中法法菈召唤佑世边界虚拟体	Verda Mid-Dungeon Fafara Summon Worldguard Boundary Dummy
+薇尔达道中法法菈幻影攻击受击特效召唤	Verda Mid-Dungeon Fafara Phantom Attack Hit Effect Summon
+薇尔达道中法法菈幻影攻击受击特效虚拟体	Verda Mid-Dungeon Fafara Phantom Attack Hit Effect Dummy
+薇尔达道中法法菈幻影攻击附带百分比伤害	Verda Mid-Dungeon Fafara Phantom Attack Percent Damage
+薇尔达道中法法菈攻击演出1	Verda Mid-Dungeon Fafara Attack Cinematic 1
+薇尔达道中法法菈攻击演出2	Verda Mid-Dungeon Fafara Attack Cinematic 2
+薇尔达道中法法菈攻击演出2（五人本用	Verda Mid-Dungeon Fafara Attack Cinematic 2 (5-Player Dungeon)
+薇尔达道中法法菈防御演出	Verda Mid-Dungeon Fafara Defense Cinematic
+薇尔达道中演出怪通用无敌	Verda Mid-Dungeon Cinematic Monster Universal Invincibility
+薇尔达道中神秘人召唤分身	Verda Mid-Dungeon Mysterious Figure Summon Clone
+薇尔达道中神秘人幻影分身冲锋	Verda Mid-Dungeon Mysterious Figure Phantom Clone Charge
+薇尔达道中神秘人幻影分身冲锋（五人本版）	Verda Mid-Dungeon Mysterious Figure Phantom Clone Charge (5-Player Version)
+薇尔达道中秒杀小怪用百分比伤害BUFF	Verda Mid-Dungeon Instant-Kill Mob Percent Damage Buff
+薇尔达道中第二次黑衣人战召唤法法菈幻影用BUFF	Verda Mid-Dungeon Second Black-Clad Fight Summon Fafara Phantom Buff
+薇尔达道中红色封印门（需要改大小	Verda Mid-Dungeon Red Seal Gate (Needs Resize)
+薇尔达道中红色幻影出生特效（颜色材质待替换	Verda Mid-Dungeon Red Phantom Spawn Effect (Color Material Pending)
+薇尔达道中红色幻影消散（颜色待替换	Verda Mid-Dungeon Red Phantom Dissipate (Color Pending)
+薇尔达道中蓝色封印门（需要改大小	Verda Mid-Dungeon Blue Seal Gate (Needs Resize)
+薇尔达道中蓝色幻影出生材质特效（材质待替换	Verda Mid-Dungeon Blue Phantom Spawn Material Effect (Material Pending)
+薇尔达道中金色封印门（需要改大小	Verda Mid-Dungeon Golden Seal Gate (Needs Resize)
+薇尔达道中金色幻影出生特效（颜色材质待替换	Verda Mid-Dungeon Golden Phantom Spawn Effect (Color Material Pending)
+薇尔达道中金色幻影消散（颜色待替换	Verda Mid-Dungeon Golden Phantom Dissipate (Color Pending)
+薇尔达道中金色幻影精英哥布林不可移动	Verda Mid-Dungeon Golden Phantom Elite Goblin Immobile
+薇尔达道中金色幻影精英哥布林火球攻击	Verda Mid-Dungeon Golden Phantom Elite Goblin Fireball Attack
+薇尔达道中金色幻影精英哥布林火球攻击（需要数值配置）	Verda Mid-Dungeon Golden Phantom Elite Goblin Fireball Attack (Needs Value Config)
+薇尔达道中金色幻影精英哥布林转阶段攻击（待配置关卡事件召唤法法菈	Verda Mid-Dungeon Golden Phantom Elite Goblin Phase Transition Attack (Level Event Summon Fafara Pending)
+薇尔达道中金色幻影精英哥布林转阶段无敌	Verda Mid-Dungeon Golden Phantom Elite Goblin Phase Transition Invincibility
+薇尔达道中金色幻影精英哥布林转阶段血量检测	Verda Mid-Dungeon Golden Phantom Elite Goblin Phase Transition HP Check
+薇尔达道中金色幻影精英哥布林转阶段血量检测后释放技能（还需配置关卡事件召唤法法菈	Verda Mid-Dungeon Golden Phantom Elite Goblin Skill After Phase HP Check (Level Event Summon Fafara Still Needed)
+薇尔达道中金色战斗范围标识	Verda Mid-Dungeon Golden Combat Area Indicator
+薇尔达道中黑衣人后跳连续五向飞刀自机狙	Verda Mid-Dungeon Black-Clad Backflip Five-Way Knife Barrage Aimed at Player
+薇尔达道中黑衣人回场中检测用BUFF	Verda Mid-Dungeon Black-Clad Return to Center Check Buff
+薇尔达道中黑衣人恶意释放	Verda Mid-Dungeon Black-Clad Malice Release
+薇尔达道中黑衣人释放的恶意（圆形AOE）	Verda Mid-Dungeon Black-Clad Released Malice (Circle AOE)
+薇尔达道中黑衣人隐身攻击最远玩家	Verda Mid-Dungeon Black-Clad Stealth Attack on Farthest Player
+薇尔达魔法二连	Verda Double Magic
+虚拟体大师标记	Dummy Master Marker
+虚拟体标记buff	Dummy Marker Buff
+虚拟体标记buff1	Dummy Marker Buff 1
+虚拟体标记buff2	Dummy Marker Buff 2
+虚拟体标记buff3	Dummy Marker Buff 3
+虚拟体标记buff4	Dummy Marker Buff 4
+虚痕-只有伤害没有引力（伤害）	Void Trace - Damage Only, No Gravity (Damage)
+虚痕-召唤扩散圈（单程）	Void Trace - Summon Spread Ring (One-Way)
+虚痕-召唤扩散圈（往返）	Void Trace - Summon Spread Ring (Round Trip)
+虚痕-持续引力（伤害）	Void Trace - Sustained Gravity (Damage)
+虚痕-接受参数和目标连线	Void Trace - Receive Parameters and Target Link
+虚痕-月环标记	Void Trace - Moon Ring Marker
+虚痕-有序召唤一轮扩散圈	Void Trace - Ordered Summon One Round of Spread Rings
+虚痕-有序召唤两轮扩散圈	Void Trace - Ordered Summon Two Rounds of Spread Rings
+虚痕-环形圈1（伤害）	Void Trace - Ring 1 (Damage)
+虚痕-环形圈2（伤害）	Void Trace - Ring 2 (Damage)
+虚痕-环形圈3（伤害）	Void Trace - Ring 3 (Damage)
+虚痕-环形圈4（伤害）	Void Trace - Ring 4 (Damage)
+虚痕-钢铁标记	Void Trace - Steel Marker
+虚痕-随机一种标记	Void Trace - Random Marker
+虚痕-静止效果	Void Trace - Stationary Effect
+虚痕混色结算判定	Void Trace Color Mix Resolution Check
+虚痕激光（自适应旋转方向）	Void Trace Laser (Adaptive Rotation Direction)
+虚痕点名逻辑（大师1）	Void Trace Call Out Logic (Master 1)
+虚痕近圈	Void Trace Near Circle
+虚痕远圈	Void Trace Far Circle
+虚蚀地板附加	Void Erosion Floor Attachment
+虚蚀湮灭-虚拟体	Void Erosion Annihilation - Dummy
+虾姑压团血	Mantis Shrimp Raid HP Squeeze
+虾姑护盾	Mantis Shrimp Shield
+虾姑普攻	Mantis Shrimp Normal Attack
+虾姑普攻-暗	Mantis Shrimp Normal Attack - Dark
+虾姑王-主动护盾	Mantis Shrimp King - Active Shield
+虾姑王-减攻	Mantis Shrimp King - Attack Reduction
+虾姑王-被动	Mantis Shrimp King - Passive
+被分身弓箭锁定	Locked On by Clone Arrow
+裁决追击可以暴击，但暴击伤害固定为200%。造成仇恨降低30%。	Judgment Pursuit can crit, but crit damage is fixed at 200%. Threat generated reduced by 30%.
+触发格挡反击时叠加幸运一击倍率。	Triggering Block Counter stacks Lucky Strike multiplier.
+警戒范围（靠近房车）	Alert Range (Near Camper)
+词缀：传花	Affix: Pass the Flower
+词缀：龙血	Affix: Dragon Blood
+谒彼诸天_中心伤害扩散（nightmare）	Audience with the Heavens - Center Damage Spread (Nightmare)
+谒彼诸天_主要	Audience with the Heavens - Main
+赛季增伤	Season Damage Boost
+跳传用	Jump Teleport Use
+跳转用2	Jump Use 2
+转换球虚拟体检测周围玩家	Conversion Orb Dummy Detects Nearby Players
+转盘中圈	Turntable Middle Ring
+转盘中圈tag	Turntable Middle Ring Tag
+转盘中圈符文（排布1）	Turntable Middle Ring Runes (Layout 1)
+转盘中圈符文1点亮	Turntable Middle Ring Rune 1 Lit
+转盘中圈符文2点亮	Turntable Middle Ring Rune 2 Lit
+转盘停止	Turntable Stop
+转盘内圈	Turntable Inner Ring
+转盘内圈tag	Turntable Inner Ring Tag
+转盘内圈符文（排布1）（判断奇数人数顺时针转，偶数逆时针转）	Turntable Inner Ring Runes (Layout 1) (Odd Player Count Rotates Clockwise, Even Counterclockwise)
+转盘内圈符文1点亮	Turntable Inner Ring Rune 1 Lit
+转盘内圈符文2点亮	Turntable Inner Ring Rune 2 Lit
+转盘外圈	Turntable Outer Ring
+转盘外圈tag	Turntable Outer Ring Tag
+转盘外圈符文（排布1）	Turntable Outer Ring Runes (Layout 1)
+转盘外圈符文1点亮	Turntable Outer Ring Rune 1 Lit
+转盘外圈符文2点亮	Turntable Outer Ring Rune 2 Lit
+转盘激活	Turntable Activate
+转盘阶段主控（challenge）	Turntable Phase Controller (Challenge)
+转盘随机旋转(每次转盘机制开始时释放）	Turntable Random Rotation (Cast at Start of Each Turntable Mechanic)
+转盘顺时针转动	Turntable Clockwise Rotation
+转阶段表演魔法球	Phase Transition Cinematic Magic Orb
+载具-S4大师球疾跑特效	Vehicle - S4 Master Ball Sprint Effect
+载具-埃及豹疾跑特效	Vehicle - Cheetah Sprint Effect
+载具-埃及豹进阶疾跑特效	Vehicle - Cheetah Advanced Sprint Effect
+载具-小僵尸马疾跑特效	Vehicle - Little Zombie Horse Sprint Effect
+载具-小僵尸马进阶疾跑特效	Vehicle - Little Zombie Horse Advanced Sprint Effect
+载具-月亮船疾跑特效	Vehicle - Moon Boat Sprint Effect
+载具-月亮船进阶疾跑特效	Vehicle - Moon Boat Advanced Sprint Effect
+载具-飞机疾跑特效	Vehicle - Airplane Sprint Effect
+载具-飞机进阶疾跑特效	Vehicle - Airplane Advanced Sprint Effect
+载具-魔法少女扫帚疾跑特效	Vehicle - Magical Girl Broom Sprint Effect
+载具-魔法少女扫帚进阶疾跑特效	Vehicle - Magical Girl Broom Advanced Sprint Effect
+近战姆克王-被动	Melee Muke King - Passive
+进入播放对话	Enter Play Dialogue
+远天的神槛传送至顶层后禁止移动3秒	Far Sky Divine Threshold - No Movement for 3s After Teleport to Top Floor
+远天的神槛净化装置净化动画	Far Sky Divine Threshold - Purifier Purification Animation
+远天的神槛助战艾露娜用锁血	Far Sky Divine Threshold - Assist Aluna HP Lock
+远天的神槛卡特格里夫平A	Far Sky Divine Threshold - Katgrif Normal Attack
+远天的神槛卡特格里夫开局无敌	Far Sky Divine Threshold - Katgrif Opening Invincibility
+远天的神槛卡特格里夫无法移动且霸体	Far Sky Divine Threshold - Katgrif Immobile and Super Armor
+远天的神槛卡特格里夫昼夜印记	Far Sky Divine Threshold - Katgrif Day-Night Sigil
+远天的神槛卡特格里夫极夜回旋	Far Sky Divine Threshold - Katgrif Polar Night Spin
+远天的神槛卡特格里夫极夜回旋虚拟体	Far Sky Divine Threshold - Katgrif Polar Night Spin Dummy
+远天的神槛卡特格里夫极夜钢铁	Far Sky Divine Threshold - Katgrif Polar Night Steel
+远天的神槛卡特格里夫极昼导弹	Far Sky Divine Threshold - Katgrif Polar Day Missile
+远天的神槛卡特格里夫极昼导弹生成BUFF	Far Sky Divine Threshold - Katgrif Polar Day Missile Spawn Buff
+远天的神槛卡特格里夫极昼导弹虚拟体	Far Sky Divine Threshold - Katgrif Polar Day Missile Dummy
+远天的神槛卡特格里夫极昼月环	Far Sky Divine Threshold - Katgrif Polar Day Moon Ring
+远天的神槛复用-β作战用机-重击	Far Sky Divine Threshold Reused - Beta Combat Unit - Heavy Strike
+远天的神槛复用-γ辅助用机-平A	Far Sky Divine Threshold Reused - Gamma Support Unit - Normal Attack
+远天的神槛复用-γ辅助用机-群体治疗	Far Sky Divine Threshold Reused - Gamma Support Unit - Group Heal
+远天的神槛复用治疗小机器人回血	Far Sky Divine Threshold Reused Healing Mini Robot Heal
+远天的神槛复用重槌平A	Far Sky Divine Threshold Reused Heavy Hammer Normal Attack
+远天的神槛幻影材质	Far Sky Divine Threshold Phantom Material
+远天的神槛幻想种子特效	Far Sky Divine Threshold Fantasy Seed Effect
+远天的神槛幻想种子触发特效	Far Sky Divine Threshold Fantasy Seed Trigger Effect
+远天的神槛斯莱特表演1	Far Sky Divine Threshold Slate Cinematic 1
+远天的神槛斯莱特说话表演	Far Sky Divine Threshold Slate Speaking Cinematic
+远天的神槛洛塔尔表演	Far Sky Divine Threshold Lothar Cinematic
+远天的神槛洛塔尔表演2	Far Sky Divine Threshold Lothar Cinematic 2
+远天的神槛浮瞳激光平A	Far Sky Divine Threshold Floating Eye Laser Normal Attack
+远天的神槛表演怪用无敌	Far Sky Divine Threshold Cinematic Monster Invincibility
+远天的神槛轰炸平A	Far Sky Divine Threshold Bombardment Normal Attack
+远天的神槛道中激光机关（极夜）	Far Sky Divine Threshold Mid-Dungeon Laser Trap (Polar Night)
+远天的神槛道中激光机关（极昼）	Far Sky Divine Threshold Mid-Dungeon Laser Trap (Polar Day)
+远天的神槛隔离门特效	Far Sky Divine Threshold Isolation Gate Effect
+连射箭dummy	Rapid Fire Arrow Dummy
+连线	Link
+连线（raid)	Link (Raid)
+连线buff功能buff关卡加	Link Buff Function Buff Level Add
+连线玩家	Linked Player
+连续封锁	Consecutive Lockdown
+连续普攻-博伊斯本	Consecutive Normal Attacks - Boyce Dungeon
+迷狂炎舞每造成一次暴击伤害为最后一斩累积的最终伤害加成*3。	Each crit dealt by Frenzied Flame Dance triples the final damage bonus accumulated for the last slash.
+追人化光者施加减速	Chasing Light-Transformed Applies Slow
+追击身法-刹那连击	Pursuit Stance - Instant Combo
+追击身法下的刹那、锐利冲击从任何方式获取的幸运几率提升{X}。	Lucky Strike chance gained from any source by Instant and Sharp Impact under Pursuit Stance +{X}.
+追击身法层数+1。	Pursuit Stance stacks +1.
+追踪球目标BUFF	Tracking Orb Target Buff
+逆时针旋转（三环通用）	Counterclockwise Rotation (Common to All Three Rings)
+逐光人形材质	Light Chaser Figure Material
+逐光人形连线（nightmare）	Light Chaser Figure Link (Nightmare)
+逐光人形追踪	Light Chaser Figure Tracking
+通用无视引力BUFF	Universal Gravity Immunity Buff
+通用稳态G1	Universal Steady State G1
+通用稳态G2	Universal Steady State G2
+通用稳态G3	Universal Steady State G3
+通用稳态G3减伤	Universal Steady State G3 Damage Reduction
+通用稳态G4	Universal Steady State G4
+通用稳态G4-子BUFF	Universal Steady State G4 Sub-Buff
+通用镜子标记	Universal Mirror Marker
+道中dot	Mid-Dungeon DoT
+道中博伊斯	Mid-Dungeon Boyce
+道中博伊斯消息表现buff	Mid-Dungeon Boyce Message Display Buff
+道中施法表现	Mid-Dungeon Casting Effect
+道中男神官	Mid-Dungeon Male Priest
+道中虚拟体冰锥	Mid-Dungeon Dummy Ice Cone
+道中钢铁月环	Mid-Dungeon Steel Moon Ring
+那一天，冒险者想起来被眼球王支配的恐惧。。。	That Day, the Adventurer Remembered the Fear of Being Ruled by the Eyeball King...
+邪恶仪式	Evil Ritual
+释放水球子弹	Release Water Ball Bullet
+释放水球真子弹，命中后aor爆炸	Release True Water Ball Bullet, AOE Explosion on Hit
+释放火球子弹	Release Fireball Bullet
+金娜宝技能球	Gold Nabo Skill Orb
+金石生芽（主要）	Gold Stone Sprout (Main)
+铁头娜宝技能	Ironhead Nabo Skill
+银娜宝技能球	Silver Nabo Skill Orb
+锁定虚雾球	Lock Void Mist Orb
+锁血20	HP Lock 20
+锁血40	HP Lock 40
+锁血60	HP Lock 60
+镜光之枪博伊斯从镜中走出动画	Mirrorlight Spear Boyce Stepping Out of Mirror Animation
+镜光之枪博伊斯冰龙卷虚拟体	Mirrorlight Spear Boyce Ice Tornado Dummy
+镜光之枪博伊斯召唤冰陨石	Mirrorlight Spear Boyce Summon Ice Meteor
+镜光之枪博伊斯召唤冰龙卷	Mirrorlight Spear Boyce Summon Ice Tornado
+镜光之枪博伊斯天降冰块虚拟体	Mirrorlight Spear Boyce Falling Ice Block Dummy
+镜光之枪博伊斯平A	Mirrorlight Spear Boyce Normal Attack
+镜光之枪博伊斯第一次被击倒后复活放大	Mirrorlight Spear Boyce Revive and Enlarge After First Defeat
+镜光之枪博伊斯被伽雷斯再次击晕	Mirrorlight Spear Boyce Stunned Again by Gareth
+镜子点名检测	Mirror Call Out Check
+闪现到场中	Blink to Center
+闪现追击（raid)	Blink Pursuit (Raid)
+防盾大招引力BUFF	Shield Ultimate Gravity Buff
+陷阱-岩触发爆炸	Trap - Rock Trigger Explosion
+雷切天生BUFF	Raikiri Innate Buff
+雷切造成伤害减少	Raikiri Damage Dealt Reduced
+雷影稳态G1	Thunder Shadow Steady State G1
+雷影稳态G1 -子BUFF	Thunder Shadow Steady State G1 Sub-Buff
+雷核大师15免疫判断	Thunder Core Master 15 Immunity Check
+雷核大师15免疫判断-B	Thunder Core Master 15 Immunity Check - B
+雷电	Lightning
+雷电下劈	Lightning Downward Chop
+雷电轰拳	Lightning Thunder Fist
+霸体	Super Armor
+青岚稳态G2-子buff	Azure Gale Steady State G2 Sub-Buff
+青沫aoe	Azure Foam AOE
+顺时针旋转（三环通用）	Clockwise Rotation (Common to All Three Rings)
+额外技能标记词条	Extra Skill Marker Entry
+风力大回旋	Great Wind Spin
+风姿之后的下一次刹那消耗翻倍，且刹那和刹那连击伤害提升。	After Wind Grace, the next Instant costs double, and Instant and Instant Combo damage increases.
+风姿卓绝不再额外恢复勇气，生效期间破追造成伤害给主目标添加「风痕」印记，当龙击炮，疾驰锋刃命中时引爆1层造成%伤害，并使该次勇气恢复效率提高+%	Peerless Wind Grace no longer restores extra Courage; while active, Break Pursuit damage adds a Wind Mark to the main target, and when Dragon Strike Cannon or Galloping Blade hits it detonates 1 stack for % damage and raises that Courage recovery efficiency by +%.
+风姿卓绝持续时间+{X}。	Peerless Wind Grace duration +{X}.
+风怒状态攻速加100%	Windfury State Attack Speed +100%
+风火轮-博伊斯本	Wind Fire Wheel - Boyce Dungeon
+风痕	Wind Mark
+风痕回勇气	Wind Mark Courage Recovery
+驱散+被动翻倍标记	Dispel + Passive Doubling Marker
+驱散生效	Dispel Takes Effect
+骑士的黄昏-回想体材质	Knight's Twilight - Recollection Body Material
+鲨鱼人勾拳-右	Sharkman Hook - Right
+鲨鱼人勾拳-右-雷	Sharkman Hook - Right - Thunder
+鲨鱼人勾拳-左	Sharkman Hook - Left
+鲨鱼人勾拳-左-雷	Sharkman Hook - Left - Thunder
+鲨鱼人勾拳-左右-雷	Sharkman Hook - Left and Right - Thunder
+鲨鱼人精英-被动	Sharkman Elite - Passive
+鲨鱼人蓄力砸地	Sharkman Charged Ground Slam
+鲨鱼人踩踏-水	Sharkman Stomp - Water
+鲨鱼王-木桩被动	Shark King - Stake Passive
+鲨鱼王压团血	Shark King Raid HP Squeeze
+鲨鱼王木桩被动	Shark King Stake Passive
+鸟-天生BUFF	Bird - Innate Buff
+鹿增伤	Deer Damage Boost
+黄色花株【虔诚启示】-新	Yellow Flower [Devotion Revelation] - New
+黑屏最后闪亮虚拟体	Black Screen Final Flash Dummy
+黑洞激活BUFF	Black Hole Activation Buff
+鼓舞翻倍标记	Inspire Doubling Marker
+龙卷风免疫相关buff	Tornado Immunity Related Buff
+龙卷风可以触发幸运一击。	Tornado can trigger Lucky Strike.
+龙卷风命中判断	Tornado Hit Check
