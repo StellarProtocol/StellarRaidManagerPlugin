@@ -113,6 +113,8 @@
   "rm.marks.newPlaceholder": "Nama preset baru (kosong = {0})",
   "rm.marks.next": "Berikutnya ›",
   "rm.marks.noMarks": "Tidak ada mark — pasang dulu (berfungsi di dungeon).",
+  "rm.marks.notInDungeon": "Tidak di dalam dungeon — mark hanya bisa dipasang di dalam dungeon.",
+  "rm.marks.placeFailed": "Game menolak mark — hanya ketua party yang bisa memasangnya.",
   "rm.marks.notice.activated": "{0} diaktifkan",
   "rm.marks.notice.deactivated": "{0} dinonaktifkan",
   "rm.marks.notice.noActive": "Tidak ada preset aktif — aktifkan salah satu dulu",

@@ -64,12 +64,12 @@ internal static class MarkPresetCode
 
     public const int MaxNameChars = 64;
     public const int MaxSteps = 64;
-    public const int MaxMarksPerStep = 6;
+    public const int MaxMarksPerStep = 10;   // S4 scene marks: markType 1..10, one of each
     public const int MaxCommentChars = 200;
-    public const int MinSlot = 1, MaxSlot = 6;
+    public const int MinSlot = 0, MaxSlot = 9;   // displayed digit 0..9 (markType = slot + 1); S3 codes used 1..6
 
     private const byte FlagDeflated = 0x01;
-    private const int MaxInflatedBytes = 64 * 1024;   // zip-bomb guard; a max-size preset body is ~15 KB
+    private const int MaxInflatedBytes = 64 * 1024;   // zip-bomb guard; a max-size body (64 steps × 10 marks + 200-char comments) is < 50 KB
     // |q| cap (1e9 cm = 10,000 km). Keeps every delta/zigzag far inside long range on both sides; real world
     // coords are a few thousand metres at most.
     private const long MaxAbsQ = 1_000_000_000L;

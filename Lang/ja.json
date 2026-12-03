@@ -113,6 +113,8 @@
   "rm.marks.newPlaceholder": "新しいプリセット名（空欄 = {0}）",
   "rm.marks.next": "次へ ›",
   "rm.marks.noMarks": "マークが見つかりません — まず設置してください（ダンジョンで機能します）。",
+  "rm.marks.notInDungeon": "ダンジョン外です — マークはダンジョン内でのみ設置できます。",
+  "rm.marks.placeFailed": "マークが受け付けられませんでした — 設置できるのはパーティーリーダーのみです。",
   "rm.marks.notice.activated": "「{0}」を有効化しました",
   "rm.marks.notice.deactivated": "「{0}」を無効化しました",
   "rm.marks.notice.noActive": "有効なプリセットがありません — 先に有効化してください",

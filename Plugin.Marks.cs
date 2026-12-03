@@ -22,14 +22,15 @@ namespace Stellar.RaidManager;
 // UI just says so). Runtime state = the active preset + a current-step cursor (0 = the blank Start anchor). Persisted:
 // the presets list AND the active preset's name; the step cursor is deliberately NOT persisted (resets to 0 on load).
 //
-// The IL2CPP place/read/clear plumbing is in Plugin.Marks.Interop.cs (reused verbatim); the window is in
+// The place/read/clear/count bridge (S4 server-side scene marks, via Lua) is in Plugin.Marks.Interop.cs; the window is in
 // Plugin.Marks.Ui.cs. Wired from Plugin.cs (InitMarks/DisposeMarks) and pumped from OnUpdate (TickMarks).
 //
 // All player-visible status text goes through _loc.T/_loc.TFormat("rm.marks.*") (Rule 10 — RaidManager is
 // localized across Lang/{en,ja,th,id,fil}.json); only the developer-facing _services.Log lines stay English.
 public sealed partial class Plugin
 {
-    // Persisted shapes (System.Text.Json — public props). MarkPos.Slot is the 1..6 marker slot.
+    // Persisted shapes (System.Text.Json — public props). MarkPos.Slot is the DISPLAYED digit 0..9 (S4 scene mark
+    // markType = Slot + 1). S3 saves used 1..6, which displayed digits 1..6 — same visuals, so no migration.
     private sealed class MarkPos
     {
         public int Slot { get; set; }
@@ -62,10 +63,15 @@ public sealed partial class Plugin
     private int _activeIndex = -1;
     private int _currentStep = -1;
 
-    // Load queue: one mark placed per frame (drained in TickMarks) to avoid same-frame multi-cast issues.
-    private readonly Queue<MarkPos> _loadQueue = new();
+    // In-flight apply: the scene-mark RPC runs in a Lua coroutine, so its result is parked in a global and polled here
+    // (≤4 Hz, only while one is pending) until it settles or times out. _applyStep = the step it was for (0 = clear).
+    private bool _applyPending;
+    private int _applyStep;
+    private float _applyPollTimer, _applyWaited;
+    private const float ApplyPollInterval = 0.25f, ApplyTimeout = 5f;
 
-    // Live placed-count readout (FlagSkillState popcount), refreshed on a throttle while in world. -1 = unknown.
+    // Live placed-count readout (GetSceneMarks count), refreshed on a throttle while in world AND the window is shown
+    // (only the window header displays it). -1 = unknown / not in a dungeon.
     private int _placedCount = -1;
     private double _placedPollTimer;
     private const double PlacedPollInterval = 0.5;
@@ -117,38 +123,64 @@ public sealed partial class Plugin
         _importWindow?.Remove();
         _exportWindow?.Remove();
     }
-    // Pumped from OnUpdate (Plugin.Logic.cs). Drains the load queue one mark per frame — Framework.Update runs on
-    // the main thread before LateUpdate, which is exactly the timing the indicatorPos_ write needs.
+    // Pumped from OnUpdate (Plugin.Logic.cs, main thread — the Lua stack is not thread-safe).
     private void TickMarks(float deltaTime)
     {
         TickMarksFooter();         // expire the ~3 s footer feedback line (Plugin.Marks.Edit.cs)
-        MkTickVerify(deltaTime);   // one-shot post-placement verification (Plugin.Marks.AutoCombo.cs)
+        if (_applyPending) TickApplyResult(deltaTime);
 
-        if (_loadQueue.Count > 0)
-        {
-            var m = _loadQueue.Dequeue();
-            var target = new UnityEngine.Vector3(m.X, m.Y, m.Z);
-            MkPlaceAt(m.Slot, target);
-            if (_loadQueue.Count == 0)
-            {
-                MkArmVerify();   // intended-vs-actual log ~0.5 s from now (Plugin.Marks.AutoCombo.cs)
-                SetMarksStatus(_loc.T("rm.marks.stepPlaced"));
-                _marksWindow?.MarkDirty();
-            }
-        }
-
-        // Throttled live placed-count poll (cheap Lua bitmask read) while in world.
-        if (_services.ClientState.Phase == GamePhase.World)
+        // Throttled live placed-count poll (one-line call into a pre-compiled Lua fn) — only while it is on screen.
+        if (_services.ClientState.Phase == GamePhase.World && _marksWindow != null && _marksWindow.IsShown)
         {
             _placedPollTimer += deltaTime;
             if (_placedPollTimer >= PlacedPollInterval)
             {
                 _placedPollTimer = 0;
-                long flag = MkReadFlagStateViaLua();
-                int c = flag > 0 ? MkPopCount(flag) : (flag == 0 ? 0 : -1);
-                if (c != _placedCount) { _placedCount = c; _marksWindow?.MarkDirty(); }
+                int c = MkReadPlacedCount();
+                if (c != _placedCount) { _placedCount = c; _marksWindow.MarkDirty(); }
             }
         }
+    }
+
+    // Poll the parked coroutine result of the last apply until it settles ("ok" / "fail" / "err:…") or times out.
+    private void TickApplyResult(float deltaTime)
+    {
+        _applyWaited += deltaTime;
+        _applyPollTimer += deltaTime;
+        if (_applyPollTimer < ApplyPollInterval) return;
+        _applyPollTimer = 0;
+        string res = MkReadApplyResult() ?? "";
+        if (res == "pending" && _applyWaited < ApplyTimeout) return;
+        FinishApply(res == "pending" ? "timeout" : res);
+    }
+
+    // Report a settled apply. "pending" just arms the poll; everything else is final.
+    private void FinishApply(string res)
+    {
+        if (res == "pending")
+        {
+            _applyPending = true; _applyPollTimer = 0; _applyWaited = 0;
+            return;
+        }
+        _applyPending = false;
+        _placedPollTimer = PlacedPollInterval;   // refresh the board count on the next tick
+        if (res == "ok")
+        {
+            // Step 0 already said "Cleared to Start" when it was sent; only a real step reports completion.
+            if (_applyStep > 0) SetMarksStatus(_loc.T("rm.marks.stepPlaced"));
+        }
+        else if (res == "nodungeon")
+        {
+            // Footer only: a hotkey nav shows its own step pop-tip right after this, which would replace an error tip.
+            SetMarksStatus(_loc.T("rm.marks.notInDungeon"), ok: false);
+        }
+        else
+        {
+            // "fail" = the server refused (the game shows its own tip, e.g. not the leader); anything else = bridge error.
+            SetMarksStatus(_loc.T("rm.marks.placeFailed"), ok: false);
+        }
+        _services.Log.Info($"[MarkPresets] apply step {_applyStep} → {res}");
+        _marksWindow?.MarkDirty();
     }
 
     // ── Preset-level operations ──────────────────────────────────────────────────
@@ -241,7 +273,7 @@ public sealed partial class Plugin
         var p = ActivePreset();
         if (p == null) return;
 
-        var marks = MkReadOwnMarks();
+        var marks = MkReadSceneMarks();
         if (marks.Count == 0)
         {
             SetMarksStatus(_loc.T("rm.marks.noMarks"), ok: false);
@@ -316,29 +348,29 @@ public sealed partial class Plugin
         _marksWindow?.MarkDirty();
     }
 
-    // Apply a step = clear the whole board, then queue this step's marks (one placed per frame — the validated path).
+    // Apply a step = make the board exactly this step: ONE Lua call removes every mark type not in the step and sends
+    // the step's marks as a single AsyncSetSceneMarks batch (the game's own applySceneMarkPlan flow). Step 0 is the
+    // blank anchor → an empty batch, i.e. remove everything.
     private void ApplyStep(int i)
     {
         var p = ActivePreset();
         if (p == null || i < 0 || i >= p.Steps.Count) return;
         var step = p.Steps[i];
 
-        // Applying always clears the board first. Step 0 is the blank anchor → clears and places nothing.
-        MkClearMarks();
-        _loadQueue.Clear();
-        MkVerifyReset();   // a new apply supersedes any pending verification
-        foreach (var m in step.Marks) _loadQueue.Enqueue(m);
-
         if (i == 0)
         {
             SetMarksStatus(_loc.T("rm.marks.clearedToStart"));
-            _marksWindow?.MarkDirty();
-            _services.Log.Info($"[MarkPresets] '{p.Name}' cleared to Start (step 0)");
-            return;
+            _services.Log.Info($"[MarkPresets] '{p.Name}' clearing to Start (step 0)");
         }
-
-        SetMarksStatus(_loc.TFormat("rm.marks.applying", i, step.Marks.Count));   // real step number == index
+        else
+        {
+            SetMarksStatus(_loc.TFormat("rm.marks.applying", i, step.Marks.Count));   // real step number == index
+            _services.Log.Info($"[MarkPresets] applying '{p.Name}' step {i} ({step.Marks.Count} marks)");
+        }
         _marksWindow?.MarkDirty();
-        _services.Log.Info($"[MarkPresets] applying '{p.Name}' step {i} ({step.Marks.Count} marks)");
+
+        // A new apply supersedes any in-flight result poll (the global is overwritten by this call anyway).
+        _applyStep = i;
+        FinishApply(i == 0 ? MkClearMarks() : MkApplyMarks(step.Marks));
     }
 }

@@ -113,6 +113,8 @@
   "rm.marks.newPlaceholder": "New preset name (blank = {0})",
   "rm.marks.next": "Next ›",
   "rm.marks.noMarks": "No marks found — place some first (works in dungeons).",
+  "rm.marks.notInDungeon": "Not in a dungeon — marks can only be placed inside one.",
+  "rm.marks.placeFailed": "The game didn't accept the marks — only the party leader can place them.",
   "rm.marks.notice.activated": "{0} activated",
   "rm.marks.notice.deactivated": "{0} deactivated",
   "rm.marks.notice.noActive": "No preset active — activate one first",

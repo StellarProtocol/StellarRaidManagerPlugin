@@ -113,6 +113,8 @@
   "rm.marks.newPlaceholder": "Pangalan ng bagong preset (blangko = {0})",
   "rm.marks.next": "Susunod ›",
   "rm.marks.noMarks": "Walang nakitang mark — maglagay muna (gumagana sa mga dungeon).",
+  "rm.marks.notInDungeon": "Wala ka sa dungeon — sa loob lang ng dungeon puwedeng maglagay ng mark.",
+  "rm.marks.placeFailed": "Hindi tinanggap ng laro ang mga mark — ang party leader lang ang puwedeng maglagay.",
   "rm.marks.notice.activated": "Na-activate ang {0}",
   "rm.marks.notice.deactivated": "Na-deactivate ang {0}",
   "rm.marks.notice.noActive": "Walang aktibong preset — mag-activate muna",

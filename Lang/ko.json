@@ -113,6 +113,8 @@
   "rm.marks.newPlaceholder": "새 프리셋 이름 (비우면 {0})",
   "rm.marks.next": "다음 ›",
   "rm.marks.noMarks": "표식 없음 — 먼저 배치하세요 (던전에서 동작합니다).",
+  "rm.marks.notInDungeon": "던전이 아닙니다 — 표식은 던전 안에서만 배치할 수 있습니다.",
+  "rm.marks.placeFailed": "게임이 표식을 받아들이지 않았습니다 — 파티장만 배치할 수 있습니다.",
   "rm.marks.notice.activated": "{0} 활성화됨",
   "rm.marks.notice.deactivated": "{0} 비활성화됨",
   "rm.marks.notice.noActive": "활성화된 프리셋 없음 — 먼저 하나를 활성화하세요",

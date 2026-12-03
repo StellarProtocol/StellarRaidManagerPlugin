@@ -113,6 +113,8 @@
   "rm.marks.newPlaceholder": "ชื่อพรีเซ็ตใหม่ (เว้นว่าง = {0})",
   "rm.marks.next": "ถัดไป ›",
   "rm.marks.noMarks": "ไม่พบมาร์ก — วางก่อน (ใช้ได้ในดันเจียน)",
+  "rm.marks.notInDungeon": "ไม่ได้อยู่ในดันเจียน — วางมาร์กได้เฉพาะในดันเจียนเท่านั้น",
+  "rm.marks.placeFailed": "เกมไม่รับมาร์ก — เฉพาะหัวหน้าทีมเท่านั้นที่วางได้",
   "rm.marks.notice.activated": "เปิดใช้ {0} แล้ว",
   "rm.marks.notice.deactivated": "ปิดใช้ {0} แล้ว",
   "rm.marks.notice.noActive": "ยังไม่ได้เลือกพรีเซ็ต — เปิดใช้งานสักตัวก่อน",
