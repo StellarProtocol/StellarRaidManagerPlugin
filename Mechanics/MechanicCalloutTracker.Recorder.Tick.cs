@@ -13,7 +13,7 @@ namespace Stellar.RaidManager;
 //   buff_add {u, bu, id, fire, layer, dur, create, fx?}   buff_change {u, bu, id, layer, dur, create}
 //   buff_fx {u, bu, id, fx}   buff_remove {u, bu, id}     — buffs on ALL recorded entities (bullets included)
 //   cast {u, base, skill, cu, p}   — monster/dummy current-skill edges within 80 m
-//   marker {slot, op: placed|moved|removed, p?}          user_mark {n, x, y, z}
+//   marker {slot (S4: digit 0..9), op: placed|moved|removed, p?}        user_mark {n, x, y, z}
 //   warn / warn_fb / tip — pushed from McWarnPatch's hooks, see Recorder.Warn.cs
 // Kinds: player / monster / dummy / bullet (EntBullet 6 + EntClientBullet 7) / type<N> (EEntityType).
 // `base` = ZEntity.BaseId (monster config id; for a bullet presumably its BulletTable id — name left empty, the
@@ -42,7 +42,7 @@ internal sealed partial class MechanicCalloutTracker
     private readonly HashSet<long> _recLive = new();
     private readonly List<long> _recGone = new();
     private readonly List<(long, int)> _recBuffGone = new();
-    private readonly List<(int Slot, Vector3 Pos)> _recMarkScratch = new();
+    private readonly List<(int Digit, Vector3 Pos)> _recMarkScratch = new();
 
     private void ResetRecorderState()
     {
@@ -235,7 +235,8 @@ internal sealed partial class MechanicCalloutTracker
         Emit(sb);
     }
 
-    // Party markers 1..6: placed / moved (> 0.5 m) / removed.
+    // Party markers: placed / moved (> 0.5 m) / removed. Since Season 4 the "slot" key carries the scene-mark DIGIT
+    // 0..9 (markType − 1, Markers.cs); S3 recordings hold slot 1..6. Key name kept so mechrec_analyze.py still reads it.
     private void RecMarkers()
     {
         WalkMarkers(_recMarkScratch);

@@ -173,7 +173,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
     private void ResetScene()
     {
         _names.Clear(); _rows.Clear(); _ents.Clear(); _buffs.Clear(); _firstSeen.Clear(); _keyCache.Clear();
-        ResetMonsterIds(); _mkSlotByKey.Clear(); _casts.Clear(); _castState.Clear(); _entColor.Clear(); _mapValid = false;
+        ResetMonsterIds(); _mkDict = null; _casts.Clear(); _castState.Clear(); _entColor.Clear(); _mapValid = false;
         ResetWide(); ResetOccurrences(); ResetPinballProbe(); ResetPinballBalls(); ResetExpiry(); ResetRing(); ResetFloor(); ResetCrystals(); ResetAimLines(); ResetSpinFan(); ResetMirror(); ResetMoonveil();
         ResetWarnDiag(); ResetCarrierMemory(); ResetDevScene();   // developer diagnostics (WarnDiag / Carriers / Readout)
         _raidArena = RaidArena.Kind.Unknown; ClearLocalDanger();

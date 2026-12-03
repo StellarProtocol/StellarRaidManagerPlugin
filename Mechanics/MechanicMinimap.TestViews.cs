@@ -31,6 +31,7 @@ internal static class MinimapTestViews
         v.Dots.Add(new MinimapDot { X = ox - 0.6f * spread, Z = oz - 0.35f * spread, Kind = MinimapDotKind.Teammate, Slot = -1, Dead = true });   // dead teammate → ×
         v.Markers.Add((1, ox + 0.7f * spread, oz + 0.6f * spread));
         v.Markers.Add((3, ox - 0.7f * spread, oz - 0.1f * spread));
+        v.Markers.Add((0, ox - 0.1f * spread, oz + 0.75f * spread));   // S4 digits 0..9: white "0" badge
         v.Markers.Add((5, ox + 3f * spread, oz));   // far off-canvas → drawn clamped to the edge
     }
 

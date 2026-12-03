@@ -59,29 +59,35 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     public int UserQuarters;
     private const float CamConeHalfDeg = 45f, CamConeRadiusPx = 70f, CamConeAlpha = 0.2f;
 
-    // Party markers 1..6 as BADGES ("pins", not text — so they can't be confused with the white "1F" tile labels):
-    // a filled disc (r 8 ≈ 16 px) in the marker colour (upstream markerColors m1..m6), dark outline, soft drop shadow,
-    // the number inside in black or white by contrast. A mark outside the canvas is CLAMPED to a 10 px inset edge so
+    // Party markers (Season 4 scene-mark DIGITS 0..9) as BADGES ("pins", not text — so they can't be confused with the
+    // white "1F" tile labels): a filled disc (r 8 ≈ 16 px) in the marker colour, dark outline, soft drop shadow, the
+    // digit inside in black or white by contrast. A mark outside the canvas is CLAMPED to a 10 px inset edge so
     // you still see which way it lies (upstream just lets it fall off-canvas).
     private static readonly ColorRgba[] MarkerC =
     {
+        // Indexed by digit. 1..6 keep the S3 colours exactly (upstream markerColors m1..m6) so nothing users know
+        // changes; 0 / 7 / 8 / 9 are the S4 additions (white, pink, teal, red).
+        Rgba(245, 245, 245, 1f),
         Rgba(250, 204, 21, 1f), Rgba(251, 146, 60, 1f), Rgba(74, 222, 128, 1f),
         Rgba(103, 232, 249, 1f), Rgba(192, 132, 252, 1f), Rgba(37, 99, 235, 1f),
+        Rgba(244, 114, 182, 1f), Rgba(45, 212, 191, 1f), Rgba(239, 68, 68, 1f),
     };
 
-    private void DrawMarker(int slot, float x, float z)
+    private static readonly string[] DigitText = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };   // no per-frame ToString
+
+    private void DrawMarker(int digit, float x, float z)
     {
-        if (slot < 1 || slot > 6) return;
+        if ((uint)digit >= (uint)MarkerC.Length) return;
         var (px, py) = P(x, z);
         float lo = K(10f), hi = _r.Size - K(10f);
         px = MathF.Min(hi, MathF.Max(lo, px)); py = MathF.Min(hi, MathF.Max(lo, py));
-        var c = MarkerC[slot - 1];
+        var c = MarkerC[digit];
         float R = K(8f);
         _r.FillCircle(px + K(1.5f), py + K(2f), R + K(0.5f), Rgba(0, 0, 0, 1f), 0.45f);       // drop shadow
         _r.FillCircle(px, py, R, c, 1f);
         _r.StrokeCircle(px, py, R, K(1.5f), Rgba(15, 15, 20, 1f), 0.95f);
         float luma = 0.299f * c.R + 0.587f * c.G + 0.114f * c.B;
-        _r.Text(slot.ToString(), px, py + K(0.5f), K(2f), luma > 0.55f ? Rgba(10, 10, 12, 1f) : White, outline: false);
+        _r.Text(DigitText[digit], px, py + K(0.5f), K(2f), luma > 0.55f ? Rgba(10, 10, 12, 1f) : White, outline: false);
     }
     public void Dispose() => _r.Dispose();
 
@@ -110,7 +116,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         // numbers sit, and a number hidden under a dot is useless (user 2026-10-09). Their dark rim keeps them readable
         // over a dot. Party markers stay last (player-placed). Other regions keep their place under the dots.
         foreach (var reg in v.Regions) if (reg.Kind == MinimapRegionKind.Text) DrawRegion(reg);
-        if (ShowMarkers) foreach (var m in v.Markers) DrawMarker(m.Slot, m.X, m.Z);
+        if (ShowMarkers) foreach (var m in v.Markers) DrawMarker(m.Digit, m.X, m.Z);
         _r.Upload();
     }
 

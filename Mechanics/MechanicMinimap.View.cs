@@ -22,8 +22,9 @@ internal sealed class MinimapView
     public readonly List<float> Squares = new();          // half-sizes around the origin
     public readonly List<MinimapRegion> Regions = new();
     public readonly List<MinimapDot>    Dots = new();
-    // Placed party markers 1..6 (punctuate field marks), world x/z; not spatially filtered (upstream drawMarkers).
-    public readonly List<(int Slot, float X, float Z)> Markers = new();
+    // Placed party markers as the Season 4 scene-mark DIGIT 0..9 (markType − 1), world x/z; not spatially filtered
+    // (upstream drawMarkers).
+    public readonly List<(int Digit, float X, float Z)> Markers = new();
     // > 0: dots and Icon regions farther than this (world m) from the origin are drawn ON this circle instead (Moonveil
     // boss-room wall — "anything outside clamps to the edge"); 0 = no clamp (every other arena).
     public float ClampR;
