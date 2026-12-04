@@ -25,6 +25,9 @@
     <EmbeddedResource Include="Lang/id.json" LogicalName="Stellar.RaidManager.Lang.id.json" />
     <EmbeddedResource Include="Lang/fil.json" LogicalName="Stellar.RaidManager.Lang.fil.json" />
     <EmbeddedResource Include="Lang/ko.json" LogicalName="Stellar.RaidManager.Lang.ko.json" />
+    <!-- Death Recap (Developer Mode): Chinese design name -> English (Plugin.DeathRecap.Translate.cs, loaded lazily on the
+         first death that needs one). Moved from StellarExperimentPlugin with the feature. -->
+    <EmbeddedResource Include="Data/DeathRecapDesignNames.en.tsv" LogicalName="Stellar.RaidManager.Data.DeathRecapDesignNames.en.tsv" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
     <!-- i18n P2: consumes IPluginServices.Localization (framework 2.1.0). 2.33.0: BubbleElement.OutlineWidth + the rounded

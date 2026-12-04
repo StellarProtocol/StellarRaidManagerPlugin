@@ -38,6 +38,7 @@ public sealed partial class Plugin
                     : _loc.T("rm.mech.ring.name")).ToUpperInvariant(),
                 Action = _loc.TFormat("rm.mech.ring.move", _mechTracker.LocalRingSafeName), Color = 3,
             };
+            if (McDiag.Logs) McDiag.Info($"[MechAlert] ring MOVE banner: wave #{wave} \"{_ringBanner.Action}\" | {_ringBanner.Caption}");
             if (starting && _alertSound && now - _dangerSoundAt > 3000) { _dangerSoundAt = now; PlayAlertSound(); }
         }
         return _ringBanner;

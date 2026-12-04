@@ -28,6 +28,7 @@ internal sealed partial class MechanicCalloutTracker
     private int MonsterIdOf(long uuid, object ent)
     {
         if (_monsterIds.TryGetValue(uuid, out int id)) return id;
+        if (McDiag.Readout) _monsterCandidates.Add(uuid);   // developer readout "Monster ids" (Readout.cs)
         long now = Environment.TickCount64;
         if (_monsterIdRetryAt.TryGetValue(uuid, out long at) && now < at) return 0;
 
@@ -35,6 +36,8 @@ internal sealed partial class MechanicCalloutTracker
         if (id == 0) { _monsterIdRetryAt[uuid] = now + 500; return 0; }
         _monsterIds[uuid] = id;
         _monsterIdRetryAt.Remove(uuid);
+        if (McDiag.Logs && _loggedIdTypes.Add((uuid >> 6) & 31))
+            McDiag.Info($"[MechCallout] monsterId: type={(uuid >> 6) & 31} uuid={uuid} id={id}");
         return id;
     }
 

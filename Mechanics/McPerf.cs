@@ -12,8 +12,8 @@ namespace Stellar.RaidManager;
 //  - A 10 s accumulator (calls / mean / max ms + managed bytes allocated by the step) → one [MechPerf] line every 10 s,
 //    for the STEADY cost a hitch line can't show. The alloc column matters most: in the 11-10 raid a managed gen-0 GC
 //    fell inside 139 of the 159 RaidManager frames over 10 ms — the tick's garbage, not its CPU, made the spikes.
-// Armed only by the framework diagnostics flag (HitchProbe.IsEnabled) — RaidManager has no diagnostics option of its
-// own (Experiment also arms it from "Diagnostics only"). Disarmed cost: one static bool read per section.
+// Armed by the framework diagnostics flag (HitchProbe.IsEnabled) or, in Developer Mode, by the Mechanic Developer
+// window's "Mechanic logs" switch (Armed). Disarmed cost: one static bool read per section.
 // Main thread only, except EndHook (Harmony prefixes — Interlocked, no HitchProbe).
 internal static class McPerf
 {
@@ -29,7 +29,9 @@ internal static class McPerf
         "rm:mech.minimap", "rm:mech.mapFrame", "rm:mech.mapPaint", "rm:mech.buffHook", "rm:mech.hud",
     };
 
-    public static bool On => HitchProbe.IsEnabled;
+    /// <summary>Plugin-side arm: Developer Mode + "Mechanic logs" (McDiag.Logs). The framework diagnostics flag arms it too.</summary>
+    public static bool Armed;
+    public static bool On => Armed || HitchProbe.IsEnabled;
 
     private static readonly long[] _ticks = new long[SlotCount], _max = new long[SlotCount], _bytes = new long[SlotCount];
     private static readonly int[]  _calls = new int[SlotCount];

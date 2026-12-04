@@ -119,7 +119,7 @@ public sealed partial class Plugin
 
     private void OnUpdate(float deltaTime)
     {
-        // Punctuate Mark Presets: drain the load queue (one mark/frame) + poll the live placed-count.
+        // Mark Presets: poll an in-flight scene-mark apply + the live placed-count (both throttled).
         TickMarks(deltaTime);
         TickHelp();   // help popover: first-open re-anchor + close with its window (Plugin.Help.cs)
         TickGameCountdown(deltaTime);   // game leader countdown: install hooks + poll ≤10 Hz (Plugin.GameCountdown.cs)

@@ -72,7 +72,8 @@ internal sealed partial class MechanicCalloutTracker
     private void RingDangerTick(long now)
     {
         if (_rdWave == 0) return;
-        if (now - _rdStart >= _rdDelay) { RingDangerEnd(); return; }
+        if (now - _rdStart >= _rdDelay) { if (McDiag.Logs) LogRingDangerTick(now, exploded: true); RingDangerEnd(); return; }
+        if (McDiag.Logs) LogRingDangerTick(now, exploded: false);   // enter / leave edges (Rules.Ring.Diag.cs)
 
         if (RingLocalInDanger())
         {

@@ -36,7 +36,22 @@ public sealed partial class Plugin
         public int  Color;                 // MechanicCalloutData slot of the caption + ring
         public bool DangerTile;            // MOVE OFF: Danger caption + ring, never a timer
         public bool Sample;                // layout-edit sample: fixed "8.0s"
+        // Moonveil Hide and Seek card (Plugin.MechanicAlerts.Moonveil.cs): caption colour override (the prop colour), ring
+        // mode (0 = mechanic colour as usual, 1 = theme Danger, 2 = theme Success — the game's verdict, theme-live) and the
+        // optional THIRD line (rich text, "" = none → the normal two-line card).
+        public bool HasCapColor;
+        public ColorRgba CapColor;
+        public int  RingMode;
+        public string Rule = "";
         public string ActionNow => ActionP1.Length > 0 && Occ.Row.IsPhased ? (Occ.Row.InFirstPhase ? ActionP1 : ActionP2) : Action;
+        // Phase-2 caption (Moonveil Clone Arrow: "FIRED" once the arrow has fired); "" = the caption never changes.
+        public string CaptionP2 = "";
+        public bool Reminder;              // a reminder (Moonveil GET IN): ring / timer never take the caution / danger steps
+        // Shrink-to-fit cache for the big action line (Banner.Card.cs AlertFitStep): text + Banner size it was chosen for.
+        public string? FitText;
+        public float FitScale;
+        public int  FitStep;
+        public string CaptionNow => CaptionP2.Length > 0 && Occ.Row.IsPhased && !Occ.Row.InFirstPhase ? CaptionP2 : Caption;
     }
     private readonly List<Banner> _banners = new();
 
@@ -47,15 +62,23 @@ public sealed partial class Plugin
     {
         var (head, detail) = BannerText(o.Group ?? "", o.Label ?? "", o.Key ?? "");
         string action = detail.Length > 0 ? detail : head;
+        string caption = _loc.TFormat("rm.mech.alert.onYou", head).ToUpperInvariant();
+        // Mirror Judgment target rows: "<name> — YOU" + the spec's detail line (Plugin.MechanicAlerts.Mirror.cs).
+        // Moonveil target rows: the same "<name> — YOU" treatment (Plugin.MechanicAlerts.Moonveil.cs).
+        bool mj = MirrorOnMeText(o, out var mjCaption, out var mjAction) || MoonveilOnMeText(o, out mjCaption, out mjAction);
+        if (mj) { caption = mjCaption; action = mjAction; }
         var b = new Banner
         {
             Occ = o, TestUntil = testMs > 0 ? Environment.TickCount64 + testMs : 0,
             // Untimed mechanic (no duration — e.g. Reef Duet colour): banner for AlertUntimedMs only, else it would
             // stay as long as the row (forever). A fresh occurrence (new instance) shows again.
             UntimedUntil = testMs <= 0 && !o.Row.HasTimer ? Environment.TickCount64 + AlertUntimedMs : 0,
-            Caption = _loc.TFormat("rm.mech.alert.onYou", head).ToUpperInvariant(), Action = action, Color = o.Color,
+            Caption = caption, Action = action, Color = o.Color,
         };
-        if (o.Row.IsPhased)
+        if (McDiag.Logs && testMs <= 0)
+            McDiag.Info($"[MechAlert] on-me banner: group=\"{o.Group}\" label=\"{o.Label}\" text=\"{b.Caption} | {b.Action}\"");
+        b.CaptionP2 = MoonveilCaptionP2(o);                     // Clone Arrow "FIRED" phase (Plugin.MechanicAlerts.Moonveil.cs)
+        if (o.Row.IsPhased && !mj)
         {
             b.ActionP1 = action + " · " + MechPhaseWord(o.Row.Phase1);
             b.ActionP2 = action + " · " + MechPhaseWord(o.Row.Phase2);
@@ -113,8 +136,9 @@ public sealed partial class Plugin
 
     private bool AnyBanner()
     {
-        if (DangerBanner() != null || RingBanner() != null || SpinBanner() != null) return true;
-        foreach (var b in _banners) if (BannerLive(b)) return true;
+        if (DangerBanner() != null || RingBanner() != null || SpinBanner() != null || MirrorBanner() != null
+            || MoonveilBanner() != null || HideSeekBanner() != null) return true;
+        foreach (var b in _banners) if (BannerLive(b) && !MvHideOnMe(b)) return true;
         return false;
     }
 
@@ -127,9 +151,15 @@ public sealed partial class Plugin
         if (r != null) { if (i == 0) return r; i--; }
         var sp = SpinBanner();                                  // Spin Fan MOVE banner next (Plugin.MechanicAlerts.Spin.cs)
         if (sp != null) { if (i == 0) return sp; i--; }
+        var mj = MirrorBanner();                                // Mirror Judgment MOVE / MOVE OUT next (Plugin.MechanicAlerts.Mirror.cs)
+        if (mj != null) { if (i == 0) return mj; i--; }
+        var mv = MoonveilBanner();                              // Moonveil MOVE / GET IN / JUMP next (Plugin.MechanicAlerts.Moonveil.cs)
+        if (mv != null) { if (i == 0) return mv; i--; }
+        var hs = HideSeekBanner();                              // Moonveil Hide and Seek phase card next
+        if (hs != null) { if (i == 0) return hs; i--; }
         int k = 0;
         foreach (var b in _banners)
-            if (BannerLive(b) && k++ == i) return b;
+            if (BannerLive(b) && !MvHideOnMe(b) && k++ == i) return b;
         return null;
     }
 
@@ -157,6 +187,7 @@ public sealed partial class Plugin
                 Caption = McText.T(_mechTracker.LocalDangerName).ToUpperInvariant(), Action = _loc.T("rm.mech.alert.moveOff"),
                 Color = 3, DangerTile = true,
             };
+            if (McDiag.Logs) McDiag.Info($"[MechAlert] MOVE OFF banner: \"{_dangerBanner.Caption}\" | {cell}");
             long now = Environment.TickCount64;
             if (starting && _alertSound && now - _dangerSoundAt > 3000) { _dangerSoundAt = now; PlayAlertSound(); }
         }

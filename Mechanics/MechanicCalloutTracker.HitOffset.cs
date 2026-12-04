@@ -14,12 +14,13 @@ namespace Stellar.RaidManager;
 //     mechanic, not per group:
 //       key = "b<baseId>" for buff rows (row key starts with the buff id), "g_<group slug>" for rule rows.
 //     Shown countdown = remain − offset (≥ 0); the row still lives as long as the buff, and shows "NOW" while the
-//     offset window runs (McRow.IsHitNow). In RaidManager the offsets are HARDCODED (HitOffsets below) — no user
-//     adjustment, no config; tuning happens in the Experiment plugin's Hit Offsets window.
+//     offset window runs (McRow.IsHitNow). The offsets are HARDCODED (HitOffsets below) — no user adjustment for
+//     normal players; in Developer Mode the Mechanic Developer window can override them per mechanic for tuning
+//     (HitOffset.Dev.cs, config mechhit_<key>), and approved values are baked back into this table.
 internal sealed partial class MechanicCalloutTracker
 {
     // ⭐ THE hit-offset table (seconds before debuff expiry that the mechanic actually lands). Values are tuned in the
-    // StellarExperimentPlugin (Hit Offsets window, by eye in real raids) and COPIED here — change them there first.
+    // Developer Mode Hit Offsets window (by eye in real raids, HitOffset.Dev.cs) and baked in here after approval.
     // Keys: "b<buff base id>" for buff rows, "g_<group slug>" (GroupHitKey) for rule rows. Missing key = 0 (no offset).
     private static readonly Dictionary<string, float> HitOffsets = new()
     {
@@ -39,14 +40,14 @@ internal sealed partial class MechanicCalloutTracker
     private readonly List<long> _biasSamples = new();
     public long ClockBiasMs { get; private set; }
 
-    private static string HitSlug(string s)
+    internal static string HitSlug(string s)
     {
         var sb = new StringBuilder();
         foreach (char ch in s.ToLowerInvariant()) sb.Append(char.IsLetterOrDigit(ch) ? ch : '_');
         return sb.ToString();
     }
 
-    private static string GroupHitKey(string group) => "g_" + HitSlug(group);
+    internal static string GroupHitKey(string group) => "g_" + HitSlug(group);
 
     // Mechanic key of a live row: buff rows → b<baseId>; rule rows → g_<group> (English group, language-independent).
     private static string MechKey(McRow r)
@@ -55,8 +56,6 @@ internal sealed partial class MechanicCalloutTracker
         while (n < r.Key.Length && char.IsDigit(r.Key[n])) n++;
         return n > 0 ? "b" + r.Key.Substring(0, n) : GroupHitKey(r.Group);
     }
-
-    private static float RowHitOffset(McRow r) => HitOffsets.TryGetValue(MechKey(r), out float s) ? s : 0f;
 
     // First sight of a buff row: (create − serverNow) if it was created within ~1 s → bias sample.
     private void SampleClockBias(long createMs)

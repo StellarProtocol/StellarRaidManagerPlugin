@@ -15,6 +15,12 @@ internal sealed class MinimapArenaSpec
     public int    Rot;                     // rotationQuarters
     public float  YRange = 18f;            // |y − Cy| ≤ YRange ⇒ on this arena's floor
     public float  Margin = 4f;             // inBossArea margin beyond the half-extents
+    // Per-arena opt-in (new dungeons only, user 2026-11-24): the minimap WINDOW renders only while the LOCAL player is
+    // inside the arena gate — |x−Cx|, |z−Cz| ≤ GateHalf (or, with GateR > 0, within GateR of the centre) and
+    // |y−Cy| ≤ YRange. Existing arenas leave it false (unchanged).
+    public bool   HideOutside;
+    public float  GateHalf;
+    public float  GateR;                   // > 0: circular gate (Moonveil's round room) instead of the square
     public readonly List<(float X1, float Z1, float X2, float Z2)> Lines = new();
     public readonly List<float> Circles = new();
     public readonly List<float> Squares = new();
@@ -23,6 +29,10 @@ internal sealed class MinimapArenaSpec
 
     public bool InBossArea(float x, float z) =>
         MathF.Abs(x - Cx) <= HalfX + Margin && MathF.Abs(z - Cz) <= HalfZ + Margin;
+
+    public bool InGate(float x, float y, float z) =>
+        (GateR > 0f ? (x - Cx) * (x - Cx) + (z - Cz) * (z - Cz) <= GateR * GateR
+                    : MathF.Abs(x - Cx) <= GateHalf && MathF.Abs(z - Cz) <= GateHalf) && YIn(y);
 
     public void Apply(MinimapView v)
     {
@@ -97,5 +107,30 @@ internal static class MinimapArenas
     { Key = "giant", Cx = -187.5f, Cy = 89f, Cz = -385f, HalfX = 28f, HalfZ = 28f, Rot = 3, YRange = 22f, Margin = 4f }
         .Rect(28f, 28f);
 
-    static MinimapArenas() { ReefMatrix.Circles.Add(16f); Tina.Circles.Add(16f); Giant.Circles.Add(20f); }
+    // ── S4 Mirror Judgment boss room (spec SPEC_mirror_judgment.md, geometry measured from the recordings): floating disc
+    // centre (190.3, 93.0, −0.1), outline circle r 21.4, floor y ≈ 92.98, Y band ±8; view half-extent 28 so the
+    // off-platform mirror slots (r ≈ 25) fit; rotation 0. Window only while the local player is on the disc
+    // (HideOutside, gate = r + 4 m margin). Margin 0: dots are filtered by the 28 m view box.
+    public static readonly MinimapArenaSpec Mirror = new MinimapArenaSpec
+    { Key = "mirror", Cx = 190.3f, Cy = 93.0f, Cz = -0.1f, HalfX = 28f, HalfZ = 28f, Rot = 0, YRange = 8f, Margin = 0f,
+      HideOutside = true, GateHalf = MechanicCalloutTracker.MjArenaR + 4f };
+
+    // ── S4 Illusory Moonveil Wilds boss room (spec SPEC_moonveil.md "Minimap"). The playable room is bounded by an
+    // invisible CIRCULAR wall — measured from the user's edge walk 2026-11-30, test 2 (least-squares fit of 157 edge
+    // points, mechrec_1722_20261130_144641.jsonl: centre (−54.76, −578.71), walked r 27.0, max 27.58; the boss spawn is
+    // 0.7 m off centre). Replaces both the 22 m fight circle (spec choice B) and the ≈73 m geometry square (test 1).
+    // Outline = circle r 27.5 (walked radius + ≈0.5 m body) around (−54.8, −578.7); view half-extent 29.5; dots / prop
+    // icons beyond the wall are drawn ON it (MinimapView.ClampR); the window shows only while the local player is
+    // within the wall + 4 m (HideOutside, GateR). Y band ±8, rotation 0. Guitar Rings (r 20) and the Cyclone fit inside.
+    public static readonly MinimapArenaSpec Moonveil = new MinimapArenaSpec
+    { Key = "moonveil", Cx = MechanicCalloutTracker.MvRoomCx, Cy = 86.0f, Cz = MechanicCalloutTracker.MvRoomCz,
+      HalfX = MechanicCalloutTracker.MvViewHalf, HalfZ = MechanicCalloutTracker.MvViewHalf, Rot = 0, YRange = 8f, Margin = 2f,
+      HideOutside = true, GateR = MechanicCalloutTracker.MvRoomR + 4f };
+
+    static MinimapArenas()
+    {
+        ReefMatrix.Circles.Add(16f); Tina.Circles.Add(16f); Giant.Circles.Add(20f);
+        Mirror.Circles.Add(MechanicCalloutTracker.MjArenaR);
+        Moonveil.Circles.Add(MechanicCalloutTracker.MvRoomR);
+    }
 }

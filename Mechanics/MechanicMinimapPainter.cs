@@ -59,29 +59,35 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     public int UserQuarters;
     private const float CamConeHalfDeg = 45f, CamConeRadiusPx = 70f, CamConeAlpha = 0.2f;
 
-    // Party markers 1..6 as BADGES ("pins", not text — so they can't be confused with the white "1F" tile labels):
-    // a filled disc (r 8 ≈ 16 px) in the marker colour (upstream markerColors m1..m6), dark outline, soft drop shadow,
-    // the number inside in black or white by contrast. A mark outside the canvas is CLAMPED to a 10 px inset edge so
+    // Party markers (Season 4 scene-mark DIGITS 0..9) as BADGES ("pins", not text — so they can't be confused with the
+    // white "1F" tile labels): a filled disc (r 8 ≈ 16 px) in the marker colour, dark outline, soft drop shadow, the
+    // digit inside in black or white by contrast. A mark outside the canvas is CLAMPED to a 10 px inset edge so
     // you still see which way it lies (upstream just lets it fall off-canvas).
     private static readonly ColorRgba[] MarkerC =
     {
+        // Indexed by digit. 1..6 keep the S3 colours exactly (upstream markerColors m1..m6) so nothing users know
+        // changes; 0 / 7 / 8 / 9 are the S4 additions (white, pink, teal, red).
+        Rgba(245, 245, 245, 1f),
         Rgba(250, 204, 21, 1f), Rgba(251, 146, 60, 1f), Rgba(74, 222, 128, 1f),
         Rgba(103, 232, 249, 1f), Rgba(192, 132, 252, 1f), Rgba(37, 99, 235, 1f),
+        Rgba(244, 114, 182, 1f), Rgba(45, 212, 191, 1f), Rgba(239, 68, 68, 1f),
     };
 
-    private void DrawMarker(int slot, float x, float z)
+    private static readonly string[] DigitText = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };   // no per-frame ToString
+
+    private void DrawMarker(int digit, float x, float z)
     {
-        if (slot < 1 || slot > 6) return;
+        if ((uint)digit >= (uint)MarkerC.Length) return;
         var (px, py) = P(x, z);
         float lo = K(10f), hi = _r.Size - K(10f);
         px = MathF.Min(hi, MathF.Max(lo, px)); py = MathF.Min(hi, MathF.Max(lo, py));
-        var c = MarkerC[slot - 1];
+        var c = MarkerC[digit];
         float R = K(8f);
         _r.FillCircle(px + K(1.5f), py + K(2f), R + K(0.5f), Rgba(0, 0, 0, 1f), 0.45f);       // drop shadow
         _r.FillCircle(px, py, R, c, 1f);
         _r.StrokeCircle(px, py, R, K(1.5f), Rgba(15, 15, 20, 1f), 0.95f);
         float luma = 0.299f * c.R + 0.587f * c.G + 0.114f * c.B;
-        _r.Text(slot.ToString(), px, py + K(0.5f), K(2f), luma > 0.55f ? Rgba(10, 10, 12, 1f) : White, outline: false);
+        _r.Text(DigitText[digit], px, py + K(0.5f), K(2f), luma > 0.55f ? Rgba(10, 10, 12, 1f) : White, outline: false);
     }
     public void Dispose() => _r.Dispose();
 
@@ -90,6 +96,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     public void Paint(MinimapView v)
     {
         SetProjector(v);
+        _clampR = v.ClampR;                       // Moonveil wall-circle clamp for dots / icons (.Moonveil.cs)
         // The game-map layer is world-anchored (origin) and changes with the art load; the background opacity is baked
         // into the same layer → all three are in the key.
         string key = $"{v.LayoutKey}|{v.RotationQuarters + UserQuarters}|{v.HalfX}|{v.HalfZ}|{v.OriginX}|{v.OriginZ}|art{Art?.Version ?? 0}|bg{BgOpacity}";
@@ -109,7 +116,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         // numbers sit, and a number hidden under a dot is useless (user 2026-10-09). Their dark rim keeps them readable
         // over a dot. Party markers stay last (player-placed). Other regions keep their place under the dots.
         foreach (var reg in v.Regions) if (reg.Kind == MinimapRegionKind.Text) DrawRegion(reg);
-        if (ShowMarkers) foreach (var m in v.Markers) DrawMarker(m.Slot, m.X, m.Z);
+        if (ShowMarkers) foreach (var m in v.Markers) DrawMarker(m.Digit, m.X, m.Z);
         _r.Upload();
     }
 
@@ -151,6 +158,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         if (reg.Kind == MinimapRegionKind.Ring)
         {
             var (ox, oy) = L(0, 0);
+            if (reg.Style == 4) { DrawClippedAnnulus(reg); return; }   // Mirror Ring danger area (.Mirror.cs)
             float ri = reg.RInner * _scale, ro = reg.ROuter * _scale;
             if (reg.Style == 3)
             {
@@ -176,6 +184,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         if (reg.Kind == MinimapRegionKind.Polygon) { DrawPolygon(reg, c); return; }
         if (reg.Kind == MinimapRegionKind.Line)    { DrawLineRegion(reg, c); return; }
         if (reg.Kind == MinimapRegionKind.Crystal) { DrawCrystal(reg); return; }
+        if (reg.Kind == MinimapRegionKind.Icon)    { DrawPropIcon(reg); return; }   // Moonveil prop pictogram (.Moonveil.cs)
         if (reg.Kind == MinimapRegionKind.Text)
         {
             // Arena-local label (raid ring step numbers): white, dark-outlined, same size as the tile labels. Purge step
@@ -188,6 +197,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         }
         var (ax, ay) = P(reg.X - reg.HalfX, reg.Z - reg.HalfZ);
         var (bx, by) = P(reg.X + reg.HalfX, reg.Z + reg.HalfZ);
+        if (reg.Style >= 5) { DrawMirrorRect(reg.Style, ax, ay, bx, by, c); return; }   // wall block / outline (.Mirror.cs)
         if (reg.Style != 0) { DrawFloorCell(reg.Style, ax, ay, bx, by, reg.Label); return; }
         _r.FillRect(ax, ay, bx, by, c, 0.22f);
         _r.StrokeRect(MathF.Min(ax, bx), MathF.Min(ay, by), MathF.Max(ax, bx), MathF.Max(ay, by), K(1.5f), c, 0.9f);
@@ -320,6 +330,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     // Style 3 = DANGER ZONE wedge (raid Spin Fan, approved option B): fill only at 0.45 in the region colour, no outline.
     private void DrawSector(in MinimapRegion reg, ColorRgba c)
     {
+        if (reg.Style >= 4) { DrawMirrorDisc(reg, c); return; }   // hatched / dashed / outline discs (.Mirror.cs)
         int n = SectorPoly(reg.X, reg.Z, reg.ROuter, reg.StartDeg, reg.EndDeg);
         if (reg.Style == 3) _r.FillPolygon(_poly, n, c, 0.45f);
         else FillStroke(n, c, 0.24f, 0.92f);
@@ -358,6 +369,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         for (int i = 0; i < n; i++) (_poly[2 * i], _poly[2 * i + 1]) = P(pts[2 * i], pts[2 * i + 1]);
         // Style 3 = danger corridor (Golem Line, approved prototype B): translucent red fill only, like the danger tiles.
         if (reg.Style == 3) { _r.FillPolygon(_poly, n, MechanicCalloutData.SlotColor(3), 0.35f); return; }
+        if (reg.Style >= 4) { DrawMirrorPolygon(n, reg.Style, c); return; }   // hatched strip / outline (.Mirror.cs)
         FillStroke(n, c, 0.24f, 0.92f);
     }
 
@@ -372,6 +384,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     private void DrawLineRegion(in MinimapRegion reg, ColorRgba c)
     {
         var (sx, sy) = P(reg.X, reg.Z); var (ex, ey) = P(reg.X2, reg.Z2);
+        if (reg.Style == 1) { DrawDashedLine(sx, sy, ex, ey, K(reg.WidthPx > 0 ? reg.WidthPx : 2f), c); return; }
         _r.Line(sx, sy, ex, ey, K(reg.WidthPx > 0 ? reg.WidthPx : 2f), c, 0.5f);
     }
 
@@ -381,7 +394,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     private void DrawDot(in MinimapDot d)
     {
         if (d.Hidden) return;
-        var (x, y) = P(d.X, d.Z);
+        var (x, y) = PDot(d.X, d.Z);             // = P() unless the view clamps (Moonveil, .Moonveil.cs)
         if (d.Dead && d.Kind != MinimapDotKind.Monster) { DrawDead(x, y, d); return; }
         bool mech = d.Slot >= 0;
         var c = mech ? MechanicCalloutData.SlotColor(d.Slot)
@@ -397,6 +410,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
                 _r.StrokeCircle(x, y, br, K(1.5f), Rgba(15, 15, 20, 1f), 0.95f);   // dark rim — reads on any tile
                 return;
             }
+            if (d.Small) { DrawSmallEnemy(x, y, r * 0.6f, c); return; }   // minor enemy marker (.Moonveil.cs)
             if (mech) _r.FillCircle(x, y, r + K(3f), c, 0.3f);
             _r.FillTriangle(x, y - r, x + r * 0.866f, y + r * 0.5f, x - r * 0.866f, y + r * 0.5f, c, 1f);
             return;
@@ -455,4 +469,15 @@ internal readonly struct MinimapProjector
         return (x + Ox, z + Oz);
     }
 
+    // A rect region's projected pixel box + where it sits relative to the canvas: 0 = fully inside, 1 = partly
+    // clipped, 2 = entirely off-canvas (it rasterises to nothing) — the developer "Regions" readout (Minimap.Diag.cs).
+    public (float X, float Y, float W, float H, int Clip) RectPx(in MinimapRegion r)
+    {
+        var (ax, ay) = Project(r.X - r.HalfX, r.Z - r.HalfZ);
+        var (bx, by) = Project(r.X + r.HalfX, r.Z + r.HalfZ);
+        float x0 = MathF.Min(ax, bx), y0 = MathF.Min(ay, by), x1 = MathF.Max(ax, bx), y1 = MathF.Max(ay, by);
+        int clip = x1 <= 0 || y1 <= 0 || x0 >= Size || y0 >= Size ? 2
+                 : x0 < 0 || y0 < 0 || x1 > Size || y1 > Size ? 1 : 0;
+        return (x0, y0, x1 - x0, y1 - y0, clip);
+    }
 }

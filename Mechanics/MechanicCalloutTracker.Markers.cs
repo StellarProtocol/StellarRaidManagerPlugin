@@ -6,40 +6,54 @@ using UnityEngine;
 
 namespace Stellar.RaidManager;
 
-// Party markers 1..6 for the minimap. Marks are punctuate SKILLS (1101-1106) whose world VFX are server-broadcast
-// effects, so placed positions live in the effect registry (Marker-and-Raid-Coordination.md, validated; read code
-// mirrors Plugin.Marks.Interop.cs): Panda.ZEffect.ZEffectManager (ZSingleton) → EffectDict
-// (ZDictionary<long, ZEffect>, Keys + Item walk) → effects whose GameObject name contains "dungeonsmask" (slot = the
-// digits after it) → ZEffect.Context.Position. ALL placers' marks (teammates' included), like upstream.
+// Party markers (digits 0..9) for the minimap. SEASON 4 (release_4.7) replaced the S3 punctuate-skill marks with
+// server-synced "scene marks" (Marker-and-Raid-Coordination.md, top section): Lua SceneMarkService draws every placed
+// party mark (all placers, teammates' included) via ZIndicatorMgr.SetSceneMarkEffect(markType, …) and removes them via
+// RemoveSceneMarkEffect / ClearSceneMarkEffects. The C# side keeps them in
+//   ZIndicatorMgr (ZSingleton, global namespace) → private readonly Dictionary<int markType, SceneMarkEffectInfo>
+//   sceneMarkEffects_, SceneMarkEffectInfo { long EffectUid; GameObject Root }.
+// markType 1..10 shows digit markType−1 (tables/SceneMarkType.json: icon num0..num9, effect p_fx_dungeonsmask0(N−1)),
+// so everything downstream (MinimapView.Markers, the recorder) carries the DIGIT 0..9. Position = Root.transform.position.
+// No Lua. The old S3 path (ZEffectManager.EffectDict GameObjects named "dungeonsmask0N") is gone — the effect names no
+// longer map to the S3 slot and EffectDict BelongUuid no longer identifies anything useful.
 //
-// The KB warns against enumerating EffectDict per frame (a dungeon has many effects). This runs at the scan cadence
-// (~200 ms), only while the minimap + "Show party markers" are on in a supported scene, and caches per effect KEY:
-// a key's GameObject name is read once (non-marks are remembered as -1 and skipped), so a poll is a Keys walk plus a
-// Context.Position read for at most six mark effects.
+// Cost: runs at the scan cadence (~200 ms), only while the minimap + "Show party markers" are on in a supported scene.
+// Type / field / dictionary methods resolve once; the dictionary wrapper is cached per scene (the field is readonly).
+// A poll is one Count read (no marks placed → done) plus ContainsKey/get_Item probes over the 10 mark types with
+// pre-boxed key args — no enumerator, no LINQ, no strings.
 internal sealed partial class MechanicCalloutTracker
 {
     public bool ShowMarkers { get; set; } = true;
 
+    private const int MarkTypeCount = 10;                 // SceneMarkType.json markType 1..10 → digits 0..9
+
     private bool          _mkResolved;
-    private Type?         _mkEffMgrType;
-    private PropertyInfo? _mkEffectDict, _mkDictItem, _mkDictKeys;
-    private readonly Dictionary<long, int> _mkSlotByKey = new();     // effect key → slot 1..6, or -1 (not a mark)
-    private readonly HashSet<long> _mkLive = new();
-    private readonly List<long> _mkStale = new();
-    private readonly object[] _mkKeyArg = new object[1];
+    private Type?         _mkMgrType;
+    private PropertyInfo? _mkIsCreated, _mkEffectsField, _mkDictCount, _mkInfoRoot;
+    private MethodInfo?   _mkContainsKey, _mkGetItem;
+    private object?       _mkDict;                        // cached sceneMarkEffects_ wrapper; dropped on ResetScene
+    private readonly object[][] _mkKeyArgs = BuildMarkKeyArgs();
+
+    private static object[][] BuildMarkKeyArgs()
+    {
+        var a = new object[MarkTypeCount + 1][];
+        for (int t = 1; t <= MarkTypeCount; t++) a[t] = new object[] { t };   // boxed once, reused every poll
+        return a;
+    }
 
     private void ReadMarkers()
     {
         _map.Markers.Clear();
         if (!ShowMarkers) return;
         WalkMarkers(_markerScratch);
-        foreach (var m in _markerScratch) _map.Markers.Add((m.Slot, m.Pos.x, m.Pos.z));
+        MarkersFound = _markerScratch.Count;    // developer readout (Readout.cs)
+        foreach (var m in _markerScratch) _map.Markers.Add((m.Digit, m.Pos.x, m.Pos.z));
     }
 
-    // The cached EffectDict walk: every placed mark as (slot, world position).
-    private readonly List<(int Slot, Vector3 Pos)> _markerScratch = new();
+    private readonly List<(int Digit, Vector3 Pos)> _markerScratch = new();
 
-    private void WalkMarkers(List<(int Slot, Vector3 Pos)> outList)
+    // Every placed scene mark as (digit 0..9, world position). Unresolvable → logs once (McDiag) and yields nothing.
+    private void WalkMarkers(List<(int Digit, Vector3 Pos)> outList)
     {
         outList.Clear();
         try
@@ -47,75 +61,52 @@ internal sealed partial class MechanicCalloutTracker
             if (!_mkResolved)
             {
                 _mkResolved = true;
-                _mkEffMgrType = StellarInterop.FindType("Panda.ZEffect.ZEffectManager");   // Panda.ZEffect, not ZGame
-                if (_mkEffMgrType != null) _mkEffectDict = StellarInterop.FindPropertyUp(_mkEffMgrType, "EffectDict");
-            }
-            if (_mkEffMgrType == null || _mkEffectDict == null) return;
-            var mgr = StellarInterop.GetSingleton(_mkEffMgrType);
-            var dict = mgr != null ? _mkEffectDict.GetValue(mgr) : null;
-            if (dict == null) return;
-            var dt = dict.GetType();
-            _mkDictKeys ??= dt.GetProperty("Keys");
-            _mkDictItem ??= dt.GetProperty("Item");
-            var keys = _mkDictKeys?.GetValue(dict);
-            if (keys == null || _mkDictItem == null) return;
-
-            _mkLive.Clear();
-            foreach (var k in WalkIl2Cpp(keys))
-            {
-                long key = Convert.ToInt64(k);
-                _mkLive.Add(key);
-                if (_mkSlotByKey.TryGetValue(key, out int slot) && slot < 0) continue;   // known non-mark
-                _mkKeyArg[0] = k;
-                var effect = _mkDictItem.GetValue(dict, _mkKeyArg);
-                if (effect == null) continue;
-                if (!_mkSlotByKey.ContainsKey(key))
+                _mkMgrType = StellarInterop.FindType("ZIndicatorMgr");
+                if (_mkMgrType != null)
                 {
-                    string nm = EffectGoName(effect);
-                    if (nm.Length == 0) continue;                      // GO not bound yet — retry next poll
-                    _mkSlotByKey[key] = slot = MarkSlot(nm);
+                    // ZSingleton<T>.IsCreated is a static on the generic base → FlattenHierarchy. GetSingleton's Instance
+                    // getter LAZILY CREATES T, so never call it before the game has made its own (Interop-Foundation §1).
+                    _mkIsCreated = _mkMgrType.GetProperty("IsCreated",
+                        BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
+                    _mkEffectsField = StellarInterop.FindPropertyUp(_mkMgrType, "sceneMarkEffects_");   // IL2CPP field = property
                 }
-                if (slot < 1 || slot > 6) continue;
-                var ctx = Member(effect, "Context");
-                if (ctx != null && Member(ctx, "Position") is Vector3 p) outList.Add((slot, p));
+                if (McDiag.Logs) McDiag.Info($"[MechMinimap] markers: ZIndicatorMgr={_mkMgrType != null} isCreated={_mkIsCreated != null} sceneMarkEffects_={_mkEffectsField != null}");
             }
-            _mkStale.Clear();
-            foreach (var k in _mkSlotByKey.Keys) if (!_mkLive.Contains(k)) _mkStale.Add(k);
-            foreach (var k in _mkStale) _mkSlotByKey.Remove(k);
+            if (_mkMgrType == null || _mkEffectsField == null) return;
+
+            if (_mkDict == null)
+            {
+                if (_mkIsCreated != null && _mkIsCreated.GetValue(null) is bool created && !created) return;
+                var mgr = StellarInterop.GetSingleton(_mkMgrType);
+                var dict = mgr != null ? _mkEffectsField.GetValue(mgr) : null;
+                if (dict == null) return;
+                if (_mkContainsKey == null)
+                {
+                    var dt = dict.GetType();
+                    _mkDictCount = dt.GetProperty("Count");
+                    _mkGetItem = dt.GetProperty("Item")?.GetGetMethod();
+                    foreach (var m in dt.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+                        if (m.Name == "ContainsKey" && m.GetParameters().Length == 1) { _mkContainsKey = m; break; }
+                    if (McDiag.Logs) McDiag.Info($"[MechMinimap] markers dict: count={_mkDictCount != null} containsKey={_mkContainsKey != null} item={_mkGetItem != null}");
+                }
+                _mkDict = dict;
+            }
+            if (_mkDictCount == null || _mkContainsKey == null || _mkGetItem == null) return;
+
+            int count = _mkDictCount.GetValue(_mkDict) is int c ? c : 0;
+            if (count <= 0) return;                                             // common case: nothing placed
+            for (int t = 1; t <= MarkTypeCount && outList.Count < count; t++)
+            {
+                var arg = _mkKeyArgs[t];
+                if (!(_mkContainsKey.Invoke(_mkDict, arg) is bool has && has)) continue;
+                var info = _mkGetItem.Invoke(_mkDict, arg);
+                if (info == null) continue;
+                _mkInfoRoot ??= StellarInterop.FindPropertyUp(info.GetType(), "Root");
+                // Unity null check: the effect root can be destroyed (scene unload / effect recycle) before the dict entry goes.
+                if (_mkInfoRoot?.GetValue(info) is GameObject root && root != null)
+                    outList.Add((t - 1, root.transform.position));
+            }
         }
         catch (Exception ex) { LogErrOnce("markers: " + (ex.InnerException?.Message ?? ex.Message)); }
-    }
-
-    // effectObj_.name (private GameObject), GetGo() fallback — as Plugin.Marks.Interop.cs's MkEffectGoName. "" on a miss (not cached;
-    // the key is retried next poll).
-    private static string EffectGoName(object ze)
-    {
-        try { if (Member(ze, "effectObj_") is GameObject go && go != null) return go.name; } catch { }
-        try
-        {
-            var m = ze.GetType().GetMethod("GetGo", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, Type.EmptyTypes, null);
-            if (m?.Invoke(ze, null) is GameObject go2 && go2 != null) return go2.name;
-        }
-        catch { }
-        return "";
-    }
-
-    // "p_fx_dungeonsmask0N(Clone)" → N; -1 when the name isn't a mark.
-    private static int MarkSlot(string name)
-    {
-        int idx = name.IndexOf("dungeonsmask", StringComparison.OrdinalIgnoreCase);
-        if (idx < 0) return -1;
-        int v = 0; bool any = false;
-        for (int i = idx + "dungeonsmask".Length; i < name.Length && char.IsDigit(name[i]); i++) { v = v * 10 + (name[i] - '0'); any = true; }
-        return any ? v : -1;
-    }
-
-    private static object? Member(object obj, string name)
-    {
-        const BindingFlags f = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
-        var t = obj.GetType();
-        try { var p = t.GetProperty(name, f); if (p != null) return p.GetValue(obj); } catch { }
-        try { var fi = t.GetField(name, f); if (fi != null) return fi.GetValue(obj); } catch { }
-        return null;
     }
 }

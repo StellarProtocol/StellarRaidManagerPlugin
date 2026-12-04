@@ -20,11 +20,16 @@ internal sealed partial class MechanicCalloutTracker
     {
         ClearMap();
         bool matrix = false, known = true;
-        if (AnyMonster(ReefMatrixMonster)) matrix = true;
-        else if (AnyMonster(ReefBoss)) { }
+        string via;                                // developer readout "Arena" (Minimap.Diag.cs)
+        if (AnyMonster(ReefMatrixMonster)) { matrix = true; via = "monster 4639"; }
+        else if (AnyMonster(ReefBoss)) via = "monster 4601";
         else if (_hasLocalPos)
+        {
             matrix = MathF.Abs(_localPos.y - MinimapArenas.ReefMatrix.Cy) <= MathF.Abs(_localPos.y - MinimapArenas.ReefBoss.Cy);
-        else known = false;
+            via = "Y";
+        }
+        else { known = false; via = "no position"; }
+        _reefVia = known ? (matrix ? "matrix via " : "boss via ") + via : "unknown";
         var spec = matrix ? MinimapArenas.ReefMatrix : MinimapArenas.ReefBoss;
         spec.Apply(_map);
         if (!known) _map.RotationQuarters = 0;

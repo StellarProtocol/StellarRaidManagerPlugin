@@ -30,7 +30,8 @@ internal sealed class MechMapArtSource : IDisposable
     private const long CheckEveryMs = 1000, RescanEveryMs = 3000;
 
     private readonly Action<string> _warn;
-    private readonly Action<string>? _diag;   // diagnostics sink; null = silent (RaidManager)
+    private readonly Action<string>? _diag;   // [MechMapBg] sink — written only with Developer Mode + "Mechanic logs" (McDiag.Logs)
+    private bool DiagOn => _diag != null && McDiag.Logs;
     public MechMapArtSource(Action<string> warn, Action<string>? diag) { _warn = warn; _diag = diag; }
 
     public MinimapArt? Art { get; private set; }
@@ -85,12 +86,12 @@ internal sealed class MechMapArtSource : IDisposable
             || !Mapping(ox, oz, w, h, out var m))
         {
             _failedKey = key;
-            _diag?.Invoke($"[MechMapBg] load FAILED scene={sceneId} tex={tex.name} {tex.width}x{tex.height} layer={layer} (see warnings)");
+            if (DiagOn) _diag!($"[MechMapBg] load FAILED scene={sceneId} tex={tex.name} {tex.width}x{tex.height} layer={layer} (see warnings)");
             return;
         }
         Art = new MinimapArt(buf, w, h, sceneId, ox, oz, m);
         _key = key; _failedKey = null; _missingLogged = null;
-        if (_diag != null) LogLoad(tex, img, layer, sceneId);
+        if (DiagOn) LogLoad(tex, img, layer, sceneId);
     }
 
     // World → art pixel is affine (GetImgPos = (world − BL)/RegionSize × size on X/Z): sample it at the arena origin
@@ -272,15 +273,15 @@ internal sealed class MechMapArtSource : IDisposable
         }
     }
 
-    // ---- diagnostics (Experiment passes a sink, RaidManager null; one line per load / per "missing" reason per scene — never per frame) ----
+    // ---- developer diagnostics (Mechanic logs only; one line per load / per "missing" reason per scene — never per frame) ----
 
     private void Missing(int sceneId, string why)
     {
-        if (_diag == null) return;
+        if (!DiagOn) return;
         string k = $"{sceneId}|{why}";
         if (_missingLogged == k) return;
         _missingLogged = k;
-        _diag($"[MechMapBg] no game map for scene {sceneId}: {why}{(Art != null ? " (keeping the loaded art)" : "")}");
+        _diag!($"[MechMapBg] no game map for scene {sceneId}: {why}{(Art != null ? " (keeping the loaded art)" : "")}");
     }
 
     private void LogLoad(Texture tex, RawImage? img, int layer, int sceneId)

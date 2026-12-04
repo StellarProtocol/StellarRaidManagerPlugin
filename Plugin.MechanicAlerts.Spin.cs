@@ -22,6 +22,7 @@ public sealed partial class Plugin
                 Occ = new McOccurrence { Key = MechanicCalloutTracker.SpinFanKey, Color = 3, Row = row },
                 Caption = McText.T("Spin Fan").ToUpperInvariant(), Action = _loc.T("rm.mech.alert.move"), Color = row.Color,
             };
+            if (McDiag.Logs) McDiag.Info($"[MechAlert] spin MOVE banner: \"{_spinBanner.Caption} | {_spinBanner.Action}\" | {row.PhaseText}");
             if (entering && _alertSound) PlayAlertSound();
         }
         return _spinBanner;

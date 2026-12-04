@@ -5,7 +5,7 @@ using static Stellar.RaidManager.MechanicCalloutData;
 namespace Stellar.RaidManager;
 
 // Local position + raid arena selection (the behaviour half of Experiment's MechanicCalloutTracker.Minimap.Diag.cs;
-// its readout/log half stays in Experiment).
+// the developer readout/log half is Minimap.Diag.cs).
 //
 // ARENA: upstream picks ring/grid purely by the local player's world Y (~150 vs ~400). Our Y comes from the client
 // model position, whose scale/offset vs upstream's server coordinates was unverified (first in-game report: grid
@@ -42,21 +42,23 @@ internal sealed partial class MechanicCalloutTracker
 
     private void UpdateRaidArena()
     {
+        if (McDiag.Logs) LogRaidEntry();         // once per raid scene (Minimap.Diag.cs)
         foreach (var b in _buffs)
-            if (RaidGridSignals.Contains(b.BaseId)) { SetArena(RaidArena.Kind.Grid, true); return; }
+            if (RaidGridSignals.Contains(b.BaseId)) { SetArena(RaidArena.Kind.Grid, true, b.BaseId, "buff "); return; }
         foreach (var e in _ents.Values)
             foreach (int id in RaidRingBodyIds)
-                if (e.MonsterId == id) { SetArena(RaidArena.Kind.Ring, true); return; }
+                if (e.MonsterId == id) { SetArena(RaidArena.Kind.Ring, true, id, "monster "); return; }
         long now = System.Environment.TickCount64;
         foreach (var c in _casts)
             foreach (int id in RaidRingBodyIds)
-                if (c.SkillId == id && now - c.Tick <= 30_000) { SetArena(RaidArena.Kind.Ring, true); return; }
-        SetArena(RaidArena.ByY(_hasLocalPos ? _localPos.y : null), false);
+                if (c.SkillId == id && now - c.Tick <= 30_000) { SetArena(RaidArena.Kind.Ring, true, id, "cast "); return; }
+        SetArena(RaidArena.ByY(_hasLocalPos ? _localPos.y : null), false, 0, _hasLocalPos ? "Y" : "no position");
     }
 
-    private void SetArena(RaidArena.Kind kind, bool confident)
+    // via = how the verdict was reached (developer "Arena" readout) — kept as (prefix, id) so no string is built per scan.
+    private void SetArena(RaidArena.Kind kind, bool confident, int viaId, string viaKind)
     {
-        _raidArena = kind; _arenaConfident = confident;
+        _raidArena = kind; _arenaConfident = confident; _arenaViaId = viaId; _arenaViaKind = viaKind;
     }
 
     // Dot visibility: same floor as the local player (|ΔY| ≤ 50) — scale-independent, unlike upstream's absolute

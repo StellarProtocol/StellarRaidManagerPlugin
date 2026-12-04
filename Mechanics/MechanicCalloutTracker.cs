@@ -19,6 +19,7 @@ internal sealed class McRow
     public long   StartTick;                     // local-event rows (first-seen / skill cast): TickCount64 start
     public long   SnapTick;                      // Environment.TickCount64 at the last (re)snap
     public long   Arrival;                       // arrival sequence (Order.cs) — set once when the row first appears
+    public long   SeenTick;                      // TickCount64 when this row object was created (developer [MechTimer] untimed log)
     public float  SnapRemain = -1f;              // seconds at SnapTick; -1 = no timer
     public string LocalName = "", OtherNames = "";
     // Just the suffix of LocalName after the player name (" ×2", " <color=…>(out)</color>"; "" = none): the list card
@@ -92,7 +93,8 @@ internal readonly struct McBuff
 }
 
 /// <summary>
-/// "Mechanic Callouts" poller (ported from StellarExperimentPlugin, minus its diagnostics/recorder). ONLY while enabled
+/// "Mechanic Callouts" poller (ported from StellarExperimentPlugin; its diagnostics + Mechanic Recorder are Developer Mode
+/// only — McDiag, Recorder*.cs, WarnDiag.cs, TimerDiag.cs, Readout.cs). ONLY while enabled
 /// + in-world + in a scene listed in <see cref="MechanicCalloutData.Scenes"/>: walks the AOI entities
 /// (ZEntityMgr.entityDict_) — players plus the scene's relevant monsters/dummies — reads each one's FULL unfiltered
 /// server buff list (pBuffList_/buffList_; mechanic debuffs are hidden/NotShow — Buff-Tracking.md §2), keeps the
@@ -124,7 +126,11 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
     private readonly Dictionary<long, long>   _firstSeen = new();    // uuid → TickCount64 first seen (kept while in scene)
     private readonly Dictionary<long, string> _names = new();        // uuid → resolved name
 
-    public MechanicCalloutTracker(IPluginServices services) => _services = services;
+    public MechanicCalloutTracker(IPluginServices services)
+    {
+        _services = services;
+        McDiag.Bind(services.Log.Info);   // developer diagnostics sink (McDiag.cs) — lines only while a switch is on
+    }
 
     public void SetEnabled(bool on)
     {
@@ -138,30 +144,38 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
             _tick?.Dispose(); _tick = null;
             ClearOutput();
         }
-        McBuffEffectPatch.Active = false;   // re-armed by the next poll in a supported scene
+        McBuffEffectPatch.Active = Recording;   // re-armed by the next poll in a supported scene (or kept for a recording)
     }
 
     public void Dispose()
     {
         _tick?.Dispose(); _tick = null;
+        StopRecording("dispose");
+        StopSizeTick();                          // [MechSize] any-scene tick (SizeDiag.cs)
+        McWarnPatch.Active = false;
+        McWarnPatch.Live = null; McWarnPatch.LiveShows = null;   // Mirror Judgment / Moonveil warn feed (Rules.Mirror.Warns.cs)
         McBuffEffectPatch.Active = false;
         McBuffEffectPatch.Clear();
+        McDiag.Bind(null);
         ClearOutput();
     }
 
     private void ClearOutput()
     {
-        _rows.Clear(); _lines.Clear(); RowCount = 0;
+        _rows.Clear(); _lines.Clear(); RowCount = 0; MatchedBuffs = 0; EntitiesScanned = 0; MonstersScanned = 0;
         _mapValid = false;
         ClearLocalDanger();                  // left the raid / loading: no stale MOVE OFF banner
         ClearRingDanger();                   // … nor a stale ring MOVE banner
+        ClearMirrorMove();                   // … nor a stale Mirror Judgment MOVE card (Rules.Mirror.cs)
+        ClearMoonveilOutput();               // … nor a stale Moonveil MOVE / GET IN / JUMP / Hide and Seek card (Rules.Moonveil.cs)
     }
 
     private void ResetScene()
     {
         _names.Clear(); _rows.Clear(); _ents.Clear(); _buffs.Clear(); _firstSeen.Clear(); _keyCache.Clear();
-        ResetMonsterIds(); _mkSlotByKey.Clear(); _casts.Clear(); _castState.Clear(); _entColor.Clear(); _mapValid = false;
-        ResetWide(); ResetOccurrences(); ResetPinballProbe(); ResetPinballBalls(); ResetExpiry(); ResetRing(); ResetFloor(); ResetCrystals(); ResetAimLines(); ResetSpinFan();
+        ResetMonsterIds(); _mkDict = null; _casts.Clear(); _castState.Clear(); _entColor.Clear(); _mapValid = false;
+        ResetWide(); ResetOccurrences(); ResetPinballProbe(); ResetPinballBalls(); ResetExpiry(); ResetRing(); ResetFloor(); ResetCrystals(); ResetAimLines(); ResetSpinFan(); ResetMirror(); ResetMoonveil();
+        ResetWarnDiag(); ResetCarrierMemory(); ResetDevScene();   // developer diagnostics (WarnDiag / Carriers / Readout)
         _raidArena = RaidArena.Kind.Unknown; ClearLocalDanger();
         McBuffEffectPatch.Clear();          // buff uuids are recycled across scenes (Buff-Tracking.md §8)
     }
@@ -172,12 +186,18 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
     {
         if (McBuffEffectPatch.Installed) return;
         McBuffEffectPatch.Install(_services.Harmony.Create("mechcallouts"), _services.Log.Warning);
+        // (host, buffUuid) → base id from the latest scan, for the developer capture log (effects without a base id).
+        McBuffEffectPatch.BaseIdOf = (host, buff) =>
+        {
+            foreach (var b in _buffs) if (b.BuffUuid == buff && (b.Target >> 16) == (host >> 16)) return b.BaseId;
+            return 0;
+        };
     }
 
     // ── Poll ─────────────────────────────────────────────────────────────────────────────────────────────────
     private void Poll()
     {
-        McPerf.MaybeFlush(_services.Log.Info);   // [MechPerf] line every 10 s while framework diagnostics are on (McPerf.cs)
+        McPerf.MaybeFlush(_services.Log.Info);   // [MechPerf] line every 10 s while armed (framework diagnostics / Mechanic logs)
         var pm = McPerf.Begin();
         _pollSeq++;                              // new poll → EntMgr() re-reads the singleton (FastReflection.cs)
         PollCore();
@@ -190,22 +210,26 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
         {
             if (_services.ClientState.Phase != GamePhase.World
                 || (_services.ClientState.UiState & GameUIState.Loading) != 0)
-            { McBuffEffectPatch.Active = false; ClearOutput(); return; }
+            { McBuffEffectPatch.Active = Recording; McWarnPatch.Active = false; ClearOutput(); return; }
 
             int scene = ReadSceneId();
             if (scene != SceneId) { SceneId = scene; ResetScene(); }
             if (!Scenes.TryGetValue(scene, out var def))
             {
-                _scene = null;
-                McBuffEffectPatch.Active = false;
+                _scene = null; SceneSupported = false; SceneLabel = "";
+                McBuffEffectPatch.Active = Recording;   // the recorder captures ids in any scene
+                McWarnPatch.Active = false;             // telegraph diag: raid only
+                MirrorWarnGate(null);                   // Mirror Judgment / Moonveil warn feed off (Rules.Mirror.Warns.cs)
                 ClearOutput();
                 return;                         // unsupported scene: no entity/buff work at all
             }
-            _scene = def;
-            if (!EnsureApi()) { ClearOutput(); return; }
+            _scene = def; SceneSupported = true; SceneLabel = def.Name;
+            if (!EnsureApi()) { LastError = "api not ready"; ClearOutput(); return; }
             ResolveFastPaths();                 // once: typed delegates over the hot reflection reads
             EnsureEffectPatch();
             McBuffEffectPatch.Active = true;    // record PlayEffect ids only while in a supported scene
+            WarnDiagGate(def);                  // developer telegraph hook, raid only (WarnDiag.cs)
+            MirrorWarnGate(def);                // Mirror Judgment / Moonveil warn-start feed (Rules.Mirror.Warns.cs)
 
             bool full = (_tickCount++ & 1) == 0 || _ents.Count == 0;
             var m = McPerf.Begin();
@@ -213,10 +237,12 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
             SampleCasts();
             McPerf.End(McPerf.Casts, m);
             if (full) { m = McPerf.Begin(); BuildRows(def); McPerf.End(McPerf.Rows, m); }
+            LastError = "";
         }
         catch (Exception ex)
         {
-            LogErrOnce(ex.InnerException?.Message ?? ex.Message);
+            LastError = ex.InnerException?.Message ?? ex.Message;
+            LogErrOnce(LastError);
         }
     }
 

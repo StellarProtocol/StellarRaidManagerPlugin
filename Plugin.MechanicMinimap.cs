@@ -59,6 +59,7 @@ public sealed partial class Plugin
     {
         _mechMapPainter?.Dispose();
         _mechMapBuiltPx = MechMapPx;
+        _mechTracker.MapPx = _mechMapBuiltPx;   // developer "Regions" readout projects at the painter size
         _mechMapPainter = new MechanicMinimapPainter(_mechMapBuiltPx);
         ApplyMechMapOptions();                  // carries the display options over + forces a repaint
     }
@@ -121,6 +122,7 @@ public sealed partial class Plugin
         _mechTracker.ShowFloor = _mechMapFloor;
         _mechMapPainter.BgOpacity = _mechMapBgOpacity;
         _mechMapPainter.UserQuarters = MechMapUserQuarters;
+        _mechTracker.MapUserQuarters = MechMapUserQuarters;
         _mechMapPaintedVersion = int.MinValue;
     }
 
@@ -189,10 +191,33 @@ public sealed partial class Plugin
     private void PaintMechMap(MinimapView v, int version)
     {
         var pm = McPerf.Begin();
+        long t0 = McDiag.Readout ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         _mechMapPainter.Paint(v);
         McPerf.End(McPerf.MapPaint, pm);
         _mechMapPaintedVersion = version;
+        if (McDiag.Readout) CountMapPaint(t0);   // developer "Map fps" readout
     }
+
+    // Paint + cost accounting for the developer "Map fps" readout (paints per second, mean paint+upload ms over that
+    // second). Developer Mode only — normal players skip both timestamps.
+    private int _mechMapPaints, _mechMapFps;
+    private long _mechMapPaintTicks, _mechMapStatsStart;
+    private double _mechMapPaintMs;
+
+    private void CountMapPaint(long t0)
+    {
+        _mechMapPaintTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+        _mechMapPaints++;
+        long now = Environment.TickCount64;
+        if (now - _mechMapStatsStart < 1000) return;
+        _mechMapFps = (int)(_mechMapPaints * 1000 / Math.Max(1, now - _mechMapStatsStart));
+        _mechMapPaintMs = _mechMapPaints > 0 ? _mechMapPaintTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / _mechMapPaints : 0;
+        _mechMapPaints = 0; _mechMapPaintTicks = 0; _mechMapStatsStart = now;
+    }
+
+    private string MechMapFpsText => Environment.TickCount64 - _mechMapShownAt > 1000
+        ? "map not on screen"
+        : $"{_mechMapFps} (paint ms avg {_mechMapPaintMs.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)})";
 
     private bool _mechMapErrLogged;
     private void LogMapErrOnce(Exception ex)
@@ -202,6 +227,7 @@ public sealed partial class Plugin
         _services.Log.Warning($"[MechMap] paint failed: {ex.InnerException?.Message ?? ex.Message}");
     }
 
-    // Layout-edit preview (no live view): always the raid grid-arena sample.
-    private static MinimapView MechMapTestView() => MinimapTestViews.Raid();
+    // Layout-edit preview (no live view): the raid grid-arena sample; in Developer Mode the view picked with the
+    // Mechanic Developer window's "Test map" pill (Plugin.MechanicDev.cs).
+    private MinimapView MechMapTestView() => MinimapTestViews.All[_devMode ? _devTestIdx : 0].Build();
 }

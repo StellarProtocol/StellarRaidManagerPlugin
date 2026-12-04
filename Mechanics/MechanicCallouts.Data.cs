@@ -181,7 +181,17 @@ internal static class MechanicCalloutData
         (884616, new("Wheels", "Despair Wheel",       2) { Key = KeyMode.PerTarget }),
     };
 
-    internal enum SceneKind { CursedTomb, SeaReef, Raid, GiantTower, Tina, WastelandCourt }
+    // ── S4 Mirror Judgment (6591-6594) — spec _scratch/s4dungeons/SPEC_mirror_judgment.md ────────────────────
+    // EVERY row is a rule (MechanicCalloutTracker.Rules.Mirror*.cs): the countdowns run to the drop/warn, not to the
+    // buff end (Blame 3 s of a 5 s buff, Clone Strike 3 s of 10 s, Blizzard 6 s of 20 s), most mechanics are dummies /
+    // casts / monster buffs, and the on-me text is custom. So no table rows here.
+    private static readonly (int Id, CalloutDef Def)[] MirrorJudgment = { };
+
+    // ── S4 Illusory Moonveil Wilds (boss Nappo) — spec _scratch/s4dungeons/moonveil/SPEC_moonveil.md ───────────
+    // Same as Mirror Judgment: every row is a rule (MechanicCalloutTracker.Rules.Moonveil*.cs) timed from warn starts.
+    private static readonly (int Id, CalloutDef Def)[] Moonveil = { };
+
+    internal enum SceneKind { CursedTomb, SeaReef, Raid, GiantTower, Tina, WastelandCourt, MirrorJudgment, Moonveil }
 
     // A supported scene: its table rows plus the upstream backend filters (src-tauri .../minimap/scenes/*.rs):
     // `MechanicBuffs` = every buff id worth reading (table ids ∪ upstream mechanic_buff_ids — rules need e.g. the
@@ -256,6 +266,34 @@ internal static class MechanicCalloutData
         Add("Wasteland Court", SceneKind.WastelandCourt, new[] { 6615 }, WastelandCourt,
             new[] { 884609, 884610, 884614, 884615, 884616, 884641, 884659, 884660, 884661, 884664 },
             new[] { 4701, 4711, 4702, 470131, 884606, 884607, 884640, 884642, 884668, 884669, 884670, 884671 }, new[] { 4701, 4711 });
+        // Mirror Judgment: 6591 normal, 6592 Unstable, 6593 Hard, 6594 Master/Chaotic (one SceneKind). Buffs ride players
+        // (marks), monsters (mirror lit 884827, circle / fire casters) and dummies → wide scan as everywhere.
+        Add("Mirror Judgment", SceneKind.MirrorJudgment, new[] { 6591, 6592, 6593, 6594 }, MirrorJudgment,
+            new[] { 884852,                                   // mobbing: Blame Mark (player, fire = Blame 34018)
+                    884807, 884800, 884841, 884804, 884857, 884840,   // Spread / Tank Buster / Clone Strike ×2 / Blizzard / Ice Tether
+                    884827,                                   // mirror LIT (on 34007 / 34008 / 34030)
+                    884831, 884843,                           // big floor circle casters 34005 / ground fire casters 34014
+                    884810, 884809,                           // tornado mark / ice-wall mark (dummies)
+                    884801, 884803, 884805, 884828 },         // clone marks (star-track / beam+strike / strike tether / tether clone)
+            new[] { 34000, 34001, 34002, 34013, 34003, 34031, 34007, 34008, 34030, 34005, 34014, 34006, 34036, 34035,
+                    34016, 34017, 34018, 34019,                // mobbing: story Boyce + Reminiscence Guilt / Blame / Worthiness
+                    3400001, 3400002, 3400005, 3400007, 3400008, 3400009, 3400011, 3400012, 3400013, 3400014, 3400019 },
+            new[] { 34000 });                                 // Anti-Imagine Boyce (MonsterType 2)
+        // Illusory Moonveil Wilds: every difficulty shares map dng_main_1401_ponponcrystal (recorded on Chaotic 1722
+        // only — the others may lack some mechanics; everything is id-triggered, so that is harmless). Buffs ride
+        // players (marks, props), the boss (Valor Cyclone), decoy props (prop buffs) and the gift pickups (type-3
+        // objects, found by the wide scan) → wide scan as everywhere.
+        Add("Illusory Moonveil Wilds", SceneKind.Moonveil,
+            new[] { 1401, 1402, 1403, 1411, 1412, 1421, 1422, 1423, 1711, 1712, 1722, 1723 }, Moonveil,
+            new[] { 833048, 833036,                           // mobbing: Moonblade Drop mark / Sonic Wave spread mark
+                    881950, 881919, 881951,                   // Valor Cyclone (boss) / Piercing Arrow / Illusion Clone lock
+                    881910, 881900, 881901, 881902, 881903, 881904, 881905,   // Hide and Seek phase + the 6 prop buffs
+                    881961, 881962 },                         // Silver / Guardian Gift pickup (on the type-3 pickup itself)
+            new[] { 33420, 33421, 33422, 33424, 33425, 33412,   // Nappo, helpers, arrow clones
+                    33406, 33407, 33408, 33409, 33410, 33411,   // Hide and Seek decoy props
+                    1955, 1956, 1957,                           // mobbing Katana / Archer / Guitar Soul
+                    190502, 190506, 3340180, 3340181, 3340182 },// dummies: Moonblade drop, Sonic spread, Guitar Rings
+            new[] { 33420 });                                 // Plague Nappo
         return map;
     }
 }

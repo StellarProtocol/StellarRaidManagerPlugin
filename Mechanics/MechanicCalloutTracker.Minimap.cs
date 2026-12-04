@@ -60,9 +60,13 @@ internal sealed partial class MechanicCalloutTracker
             case SceneKind.CursedTomb: BuildTombMap(); break;
             case SceneKind.WastelandCourt: BuildWastelandMap(); break;
             case SceneKind.GiantTower: BuildGiantMap(); break;
+            // Boss-room-only map: no view (window hidden) while the local player is outside the arena (HideOutside).
+            case SceneKind.MirrorJudgment: if (!BuildMirrorMap()) return; break;
+            case SceneKind.Moonveil:       if (!BuildMoonveilMap()) return; break;   // Minimap.Moonveil.cs
             default: return;                     // no minimap for this scene yet
         }
         if (MapEnabled) ReadMarkers();         // party markers (Markers.cs) — only while the map is on
+        if (McDiag.Readout) DescribeMap();        // developer readout + change-gated log line (Minimap.Diag.cs)
         _mapValid = true;
         MapVersion++;
     }
@@ -123,7 +127,7 @@ internal sealed partial class MechanicCalloutTracker
     // triangle unless a mechanic coloured them. Colour precedence: the scene's explicit slot (monsterSlot /
     // playerSlot, e.g. tower state, rune, safe-zone status) → the last mechanic row the entity was a target of.
     private void AddDots(System.Func<McEnt, bool> inArea, System.Func<McEnt, int>? monsterSlot = null,
-                         System.Func<McEnt, int>? playerSlot = null)
+                         System.Func<McEnt, int>? playerSlot = null, System.Func<McEnt, bool>? smallMonster = null)
     {
         long local = _services.CombatSnapshot.LocalEntityId.Value;
         foreach (var e in _ents.Values)
@@ -155,7 +159,7 @@ internal sealed partial class MechanicCalloutTracker
                 if (slot < 0 && !_scene!.Bosses.Contains(e.MonsterId)) continue;
                 _mapDotGo.Add(e.GoComp);
                 _map.Dots.Add(new MinimapDot { X = e.Pos.x, Z = e.Pos.z, Slot = slot, Kind = MinimapDotKind.Monster,
-                                           Ball = e.MonsterId == PinballBallId });
+                                           Ball = e.MonsterId == PinballBallId, Small = smallMonster?.Invoke(e) ?? false });
             }
         }
     }

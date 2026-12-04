@@ -42,8 +42,9 @@ internal sealed partial class MechanicCalloutTracker
     {
         RingPurgeSync();
         // The armed step's explosion first, so the next step can arm in this same scan.
-        if (_rdWave != 0 && now - _rdStart >= _rdDelay) RingDangerEnd();
+        if (_rdWave != 0 && now - _rdStart >= _rdDelay) { if (McDiag.Logs) LogRingDangerTick(now, exploded: true); RingDangerEnd(); }
         _rpCur = _rpSteps.FindIndex(s => now - s.StartTick < RingPurgeExplodeMs);
+        if (McDiag.Logs) LogPurgeStep(now);                         // developer log (Rules.Ring.Diag.cs)
         if (_rpCur < 0 && _rpSteps.Count > 0 && RingPurgeNoMoreWaves(now)) RingPurgeEnd();
 
         if (!arena) { if (_rdWave != 0) RingDangerEnd(); return; }
@@ -111,6 +112,7 @@ internal sealed partial class MechanicCalloutTracker
     // new-preview resets stay as fallbacks.
     private void RingPurgeEnd()
     {
+        if (McDiag.Logs) LogPurgeEnd();
         _ringWaves.Clear();
         _rpSteps.Clear(); _rpCur = -1;
     }

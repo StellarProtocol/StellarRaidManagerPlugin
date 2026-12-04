@@ -22,18 +22,24 @@ internal sealed class MinimapView
     public readonly List<float> Squares = new();          // half-sizes around the origin
     public readonly List<MinimapRegion> Regions = new();
     public readonly List<MinimapDot>    Dots = new();
-    // Placed party markers 1..6 (punctuate field marks), world x/z; not spatially filtered (upstream drawMarkers).
-    public readonly List<(int Slot, float X, float Z)> Markers = new();
+    // Placed party markers as the Season 4 scene-mark DIGIT 0..9 (markType − 1), world x/z; not spatially filtered
+    // (upstream drawMarkers).
+    public readonly List<(int Digit, float X, float Z)> Markers = new();
+    // > 0: dots and Icon regions farther than this (world m) from the origin are drawn ON this circle instead (Moonveil
+    // boss-room wall — "anything outside clamps to the edge"); 0 = no clamp (every other arena).
+    public float ClampR;
 
     public void Clear()
     {
         Lines.Clear(); Circles.Clear(); Squares.Clear(); Regions.Clear(); Dots.Clear(); Markers.Clear();
-        RotationQuarters = 0; LayoutKey = ""; OriginX = OriginZ = 0f;
+        RotationQuarters = 0; LayoutKey = ""; OriginX = OriginZ = 0f; ClampR = 0f;
     }
 }
 
 // Upstream MechanicRegion kinds: rect / ring / sector / polygon / line.
-internal enum MinimapRegionKind { Rect, Ring, Sector, Polygon, Line, Crystal, Text }   // Crystal = raid Preset Return crystal glyph (point); Text = label at an ARENA-LOCAL point
+// Icon = a pre-drawn pictogram sprite at a WORLD point (Moonveil Hide and Seek props, MechanicMinimapPainter.Moonveil.cs):
+// Style = prop index 0..5 (MinimapPropIcons order), HalfX > 0 = a teammate's prop (sky-blue ring + slightly smaller icon).
+internal enum MinimapRegionKind { Rect, Ring, Sector, Polygon, Line, Crystal, Text, Icon }   // Crystal = raid Preset Return crystal glyph (point); Text = label at an ARENA-LOCAL point
 
 internal struct MinimapRegion
 {
@@ -43,6 +49,7 @@ internal struct MinimapRegion
     public float StartDeg, EndDeg;     // Sector (world yaw degrees; point = (x + sin·r, z + cos·r))
     public float X2, Z2, WidthPx;      // Line end + stroke width in px (0 → 2)
     public float[]? Points;            // Polygon: world x,z pairs
+    public float ClipR;                // Ring Style 4: clip circle radius around the ARENA origin (world m)
     public int   Color;                // palette slot (MechanicCalloutData.SlotColor)
     public string? Label;              // digits + 'F' / '?' / '#' only (the painter's bitmap font), e.g. "2F"; Style 4 = press order "N"
     public int   Style;                // Rect: 0 = mechanic cell, 1 = cracked floor (hatched), 2 = destroyed floor (dark + X),
@@ -53,6 +60,13 @@ internal struct MinimapRegion
                                        // Ring:    3 = raid ring DANGER band (red fill + heavy edges), 1 = SAFE band (calm outline only)
                                        // Polygon: 3 = DANGER corridor (red fill 0.35, no outline; raid Golem Line)
                                        // Sector:  3 = DANGER ZONE wedge (fill 0.45 in the region colour, no outline; raid Spin Fan)
+                                       // Mirror Judgment additions (MechanicMinimapPainter.Mirror.cs):
+                                       // Sector:  4 = HATCHED danger disc (red fill + stripes + outline), 5 = DASHED outline
+                                       //          (tornado, region colour), 6 = OUTLINE-only ring (Mirror Ring plan marker)
+                                       // Rect:    5 = ice-wall BLOCK (slate), 6 = OUTLINE only in the region colour
+                                       // Polygon: 4 = HATCHED danger strip (red fill + stripes + outline), 5 = OUTLINE only
+                                       // Line:    1 = DASHED (hint line)
+                                       // Ring:    4 = DANGER annulus centred at X/Z (NOT the origin), hatched, clipped to ClipR
 
     public static MinimapRegion Ring(float rInner, float rOuter, int color) =>
         new() { Kind = MinimapRegionKind.Ring, RInner = rInner, ROuter = rOuter, Color = color };
@@ -75,6 +89,10 @@ internal struct MinimapRegion
 
     // A painter-font label (digits / 'F' / '?') at an ARENA-LOCAL x/z (around the origin, like Ring) — e.g. the raid
     // ring step numbers drawn inside each preview wave's safe band.
+    // Moonveil Hide and Seek prop pictogram at world x/z (see MinimapRegionKind.Icon).
+    public static MinimapRegion Icon(float x, float z, int prop, bool teammate) =>
+        new() { Kind = MinimapRegionKind.Icon, X = x, Z = z, Style = prop, HalfX = teammate ? 1f : 0f };
+
     public static MinimapRegion Text(float localX, float localZ, string label) =>
         new() { Kind = MinimapRegionKind.Text, X = localX, Z = localZ, Label = label };
 }
@@ -93,6 +111,7 @@ internal struct MinimapDot
     public bool  HasCamYaw;
     public bool  Dead;                 // team member dead → dimmed × (overrides mechanic colour)
     public bool  Ball;                 // raid pinball ball (Monster kind) → drawn as a large circle, not a triangle
+    public bool  Small;                // minor enemy (Monster kind, e.g. Moonveil clones): 0.6× the boss triangle, dark outline, no halo
 }
 
 // ── S3 raid "Forgotten Dreamwild" arena (port of scenes/s3-raid/arena.ts) ────────────────────────────────────
