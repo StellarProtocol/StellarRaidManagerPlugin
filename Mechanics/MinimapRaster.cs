@@ -188,7 +188,7 @@ internal sealed class MinimapRaster : IDisposable
         }
     }
 
-    // ── Tiny 3×5 bitmap font: digits plus 'F' and '?' (region labels "1F".."3F", markers 1..6). Scaled (float, so
+    // ── Tiny 3×5 bitmap font: digits, A–Z, '?' / '#' (region labels "1F".."3F", markers 1..6, map words). Scaled (float, so
     // the "Minimap size" factor carries through — glyph cells are AA rects, fractional is fine); with `outline` a dark
     // rim (scale/4, ≥ 1 px — 1 px at the base label scale 4) is drawn first so light text stays legible on any fill. ─
     private static readonly string[] Glyphs =
@@ -198,8 +198,30 @@ internal sealed class MinimapRaster : IDisposable
     };
     private const string GlyphF = "111100110100100", GlyphQ = "111001011000010", GlyphHash = "101111101111101";  // '#' = raid crystal press order "#N"
 
+    // Capital letters A–Z (Twilight's Edge map words: "BREACH", "SAFE", ring names, the Rune Wheel dial). Lower case draws
+    // as upper case (like 'f' always did); space = a blank cell. Latin only: a localized label in a script the font lacks
+    // falls back to its English text (CanDraw).
+    private static readonly string[] Letters =
+    {
+        "010101111101101", "110101110101110", "011100100100011", "110101101101110", "111100110100111",   // A B C D E
+        GlyphF,            "011100101101011", "101101111101101", "111010010010111", "001001001101010",   // F G H I J
+        "101101110101101", "100100100100111", "101111111101101", "110101101101101", "010101101101010",   // K L M N O
+        "110101110100100", "010101101111011", "110101110101101", "011100010001110", "111010010010010",   // P Q R S T
+        "101101101101111", "101101101101010", "101101111111101", "101101010101101", "101101010010010",   // U V W X Y
+        "111001010100111",                                                                                     // Z
+    };
+    private const string GlyphSpace = "000000000000000";
+
     private static string? Glyph(char ch) =>
-        ch >= '0' && ch <= '9' ? Glyphs[ch - '0'] : ch == 'F' || ch == 'f' ? GlyphF : ch == '?' ? GlyphQ : ch == '#' ? GlyphHash : null;
+        ch >= '0' && ch <= '9' ? Glyphs[ch - '0'] : ch == '?' ? GlyphQ : ch == '#' ? GlyphHash : ch == ' ' ? GlyphSpace
+        : ch >= 'A' && ch <= 'Z' ? Letters[ch - 'A'] : ch >= 'a' && ch <= 'z' ? Letters[ch - 'a'] : null;
+
+    /// <summary>True when every character of `text` has a glyph (a localized map label falls back to English otherwise).</summary>
+    public static bool CanDraw(string text)
+    {
+        foreach (char ch in text) if (Glyph(ch) == null) return false;
+        return true;
+    }
 
     public void Digits(string text, float cx, float cy, float scale, ColorRgba c) => Text(text, cx, cy, scale, c, outline: true);
 

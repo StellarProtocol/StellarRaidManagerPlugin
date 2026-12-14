@@ -144,6 +144,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
             float h = half * _scale;
             _r.StrokeRect(ox - h, oy - h, ox + h, oy + h, K(1f), SquareC, 0.45f);
         }
+        DrawBands(v);                            // faint static bands under the outline (Twilight wheel zones, .Twilight.cs)
         foreach (float r in v.Circles) _r.StrokeCircle(ox, oy, r * _scale, K(1.5f), LayoutC, 0.85f);
         foreach (var l in v.Lines)
         {
@@ -184,11 +185,12 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         if (reg.Kind == MinimapRegionKind.Polygon) { DrawPolygon(reg, c); return; }
         if (reg.Kind == MinimapRegionKind.Line)    { DrawLineRegion(reg, c); return; }
         if (reg.Kind == MinimapRegionKind.Crystal) { DrawCrystal(reg); return; }
-        if (reg.Kind == MinimapRegionKind.Icon)    { DrawPropIcon(reg); return; }   // Moonveil prop pictogram (.Moonveil.cs)
+        if (reg.Kind == MinimapRegionKind.Icon)    { if (reg.Style >= TeIconBase) DrawTwilightIcon(reg); else DrawPropIcon(reg); return; }   // .Moonveil / .Twilight
         if (reg.Kind == MinimapRegionKind.Text)
         {
             // Arena-local label (raid ring step numbers): white, dark-outlined, same size as the tile labels. Purge step
             // highlight: the CURRENT step is palette yellow and one size up, the other steps slate (dimmed).
+            if (reg.Style >= 3) { DrawTwilightText(reg); return; }   // coloured / under-marker labels (.Twilight.cs)
             var (lx, ly) = L(reg.X, reg.Z);
             if (!string.IsNullOrEmpty(reg.Label))
                 _r.Text(reg.Label!, lx, ly, K(reg.Style == 2 ? 5f : 4f),
@@ -330,6 +332,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     // Style 3 = DANGER ZONE wedge (raid Spin Fan, approved option B): fill only at 0.45 in the region colour, no outline.
     private void DrawSector(in MinimapRegion reg, ColorRgba c)
     {
+        if (reg.Style >= 7) { DrawTwilightSector(reg, c); return; }   // marker disc / dashed sector (.Twilight.cs)
         if (reg.Style >= 4) { DrawMirrorDisc(reg, c); return; }   // hatched / dashed / outline discs (.Mirror.cs)
         int n = SectorPoly(reg.X, reg.Z, reg.ROuter, reg.StartDeg, reg.EndDeg);
         if (reg.Style == 3) _r.FillPolygon(_poly, n, c, 0.45f);
@@ -385,6 +388,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     {
         var (sx, sy) = P(reg.X, reg.Z); var (ex, ey) = P(reg.X2, reg.Z2);
         if (reg.Style == 1) { DrawDashedLine(sx, sy, ex, ey, K(reg.WidthPx > 0 ? reg.WidthPx : 2f), c); return; }
+        if (reg.Style >= 2) { DrawTwilightLine(reg, sx, sy, ex, ey, c); return; }   // grey × / strong / dim links (.Twilight.cs)
         _r.Line(sx, sy, ex, ey, K(reg.WidthPx > 0 ? reg.WidthPx : 2f), c, 0.5f);
     }
 

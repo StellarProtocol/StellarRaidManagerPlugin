@@ -11,7 +11,7 @@ namespace Stellar.RaidManager;
 // Compile turns it into fill/stroke ops once, Render draws the ops at an exact pixel diameter (4×4 supersampled) —
 // the house rule "pre-draw icons per size, never scale one down".
 //
-// Subset: <path d> with absolute M/L/Q/C/Z, <rect x y width height rx>, <circle cx cy r>; fill (#rrggbb / rgba() /
+// Subset: <path d> with absolute M/L/Q/C/A/Z, <rect x y width height rx>, <circle cx cy r>; fill (#rrggbb / rgba() /
 // none, default black — an open line path has no area so draws nothing), stroke + stroke-width. Fills use the nonzero
 // rule; a stroke is the union of one quad per segment + a disc at every vertex (= round joins and caps).
 internal static class MinimapSvgArt
@@ -77,8 +77,8 @@ internal static class MinimapSvgArt
             list.Add(s);
             return list;
         }
-        // path: absolute M / L / Q / C / Z only (all the ART uses).
-        var tok = Regex.Matches(at.TryGetValue("d", out var d) ? d : "", @"[MLQCZ]|-?\d*\.?\d+");
+        // path: absolute M / L / Q / C / A / Z only (all the ART uses; A = elliptical arc, Twilight turn icons).
+        var tok = Regex.Matches(at.TryGetValue("d", out var d) ? d : "", @"[MLQCAZ]|-?\d*\.?\d+");
         Sub? cur = null;
         char cmd = 'M';
         float cx = 0f, cy = 0f;
@@ -122,6 +122,13 @@ internal static class MinimapSvgArt
                     cx = ex; cy = ey;
                     break;
                 }
+                case 'A':
+                {
+                    float rx = Next(), ry = Next(), rot = Next(), fa = Next(), fs = Next(), ex = Next(), ey = Next();
+                    ArcTo(cur!.Pts, cx, cy, rx, ry, rot, fa != 0f, fs != 0f, ex, ey);
+                    cx = ex; cy = ey;
+                    break;
+                }
                 case 'Z':
                     if (cur != null) { cur.Closed = true; cx = cur.Pts[0]; cy = cur.Pts[1]; }
                     cmd = 'M';
@@ -129,6 +136,36 @@ internal static class MinimapSvgArt
             }
         }
         return list;
+    }
+
+    // SVG elliptical arc (endpoint → centre parameterisation, SVG 1.1 F.6.5) appended as 16 points, end included.
+    private static void ArcTo(List<float> pts, float x1, float y1, float rx, float ry, float rotDeg, bool large, bool sweep,
+                              float x2, float y2)
+    {
+        rx = MathF.Abs(rx); ry = MathF.Abs(ry);
+        if (rx < 1e-4f || ry < 1e-4f) { pts.Add(x2); pts.Add(y2); return; }
+        float phi = rotDeg * MathF.PI / 180f, cp = MathF.Cos(phi), sp = MathF.Sin(phi);
+        float hx = (x1 - x2) / 2f, hy = (y1 - y2) / 2f;
+        float x1p = cp * hx + sp * hy, y1p = -sp * hx + cp * hy;
+        float lam = x1p * x1p / (rx * rx) + y1p * y1p / (ry * ry);
+        if (lam > 1f) { float s = MathF.Sqrt(lam); rx *= s; ry *= s; }
+        float num = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
+        float den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
+        float coef = (large == sweep ? -1f : 1f) * MathF.Sqrt(MathF.Max(0f, den > 0f ? num / den : 0f));
+        float cxp = coef * rx * y1p / ry, cyp = -coef * ry * x1p / rx;
+        float ccx = cp * cxp - sp * cyp + (x1 + x2) / 2f, ccy = sp * cxp + cp * cyp + (y1 + y2) / 2f;
+        static float Ang(float ux, float uy, float vx, float vy) => MathF.Atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+        float ux = (x1p - cxp) / rx, uy = (y1p - cyp) / ry, vx = (-x1p - cxp) / rx, vy = (-y1p - cyp) / ry;
+        float t1 = Ang(1f, 0f, ux, uy), dt = Ang(ux, uy, vx, vy);
+        if (!sweep && dt > 0f) dt -= 2f * MathF.PI;
+        else if (sweep && dt < 0f) dt += 2f * MathF.PI;
+        const int n = 16;
+        for (int k = 1; k <= n; k++)
+        {
+            float t = t1 + dt * k / n, ct = MathF.Cos(t), st = MathF.Sin(t);
+            pts.Add(ccx + rx * ct * cp - ry * st * sp);
+            pts.Add(ccy + rx * ct * sp + ry * st * cp);
+        }
     }
 
     private static void Arc(List<float> pts, float cx, float cy, float r, float a0, float a1, int steps, bool includeEnd)

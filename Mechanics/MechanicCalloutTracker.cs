@@ -25,6 +25,10 @@ internal sealed class McRow
     // Just the suffix of LocalName after the player name (" ×2", " <color=…>(out)</color>"; "" = none): the list card
     // shows the local player as a YOU tag, so it needs the suffix without the name (Plugin.MechanicCalloutsHud.Names.cs).
     public string LocalTag = "";
+    // Free-text second line of a target-less row (Twilight's Edge "#3 31s · #4 31s", the Rune Wheel errors), rich text,
+    // already localized. Rows.cs FinishTargets hands it to the HUD in the names' place (OtherNames), so the list needs
+    // no new path. "" = none.
+    public string Detail = "";
     // What LocalName/OtherNames were last built from (Rows.cs SameNameSource) — skips the per-poll rebuild.
     internal readonly List<(long Uuid, int Safe, int Count)> NameSrc = new();
     internal long    NameSrcLocal;
@@ -153,7 +157,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
         StopRecording("dispose");
         StopSizeTick();                          // [MechSize] any-scene tick (SizeDiag.cs)
         McWarnPatch.Active = false;
-        McWarnPatch.Live = null; McWarnPatch.LiveShows = null;   // Mirror Judgment / Moonveil warn feed (Rules.Mirror.Warns.cs)
+        McWarnPatch.Live = null; McWarnPatch.LiveShows = null; McWarnPatch.LiveTip = null;   // Mirror / Moonveil / Twilight feed (Rules.Mirror.Warns.cs)
         McBuffEffectPatch.Active = false;
         McBuffEffectPatch.Clear();
         McDiag.Bind(null);
@@ -168,13 +172,14 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
         ClearRingDanger();                   // … nor a stale ring MOVE banner
         ClearMirrorMove();                   // … nor a stale Mirror Judgment MOVE card (Rules.Mirror.cs)
         ClearMoonveilOutput();               // … nor a stale Moonveil MOVE / GET IN / JUMP / Hide and Seek card (Rules.Moonveil.cs)
+        ClearTwilightOutput();               // … nor a stale Twilight's Edge card / Rune Wheel panel (Rules.Twilight.cs)
     }
 
     private void ResetScene()
     {
         _names.Clear(); _rows.Clear(); _ents.Clear(); _buffs.Clear(); _firstSeen.Clear(); _keyCache.Clear();
         ResetMonsterIds(); _mkDict = null; _casts.Clear(); _castState.Clear(); _entColor.Clear(); _mapValid = false;
-        ResetWide(); ResetOccurrences(); ResetPinballProbe(); ResetPinballBalls(); ResetExpiry(); ResetRing(); ResetFloor(); ResetCrystals(); ResetAimLines(); ResetSpinFan(); ResetMirror(); ResetMoonveil();
+        ResetWide(); ResetOccurrences(); ResetPinballProbe(); ResetPinballBalls(); ResetExpiry(); ResetRing(); ResetFloor(); ResetCrystals(); ResetAimLines(); ResetSpinFan(); ResetMirror(); ResetMoonveil(); ResetTwilight();
         ResetWarnDiag(); ResetCarrierMemory(); ResetDevScene();   // developer diagnostics (WarnDiag / Carriers / Readout)
         _raidArena = RaidArena.Kind.Unknown; ClearLocalDanger();
         McBuffEffectPatch.Clear();          // buff uuids are recycled across scenes (Buff-Tracking.md §8)
