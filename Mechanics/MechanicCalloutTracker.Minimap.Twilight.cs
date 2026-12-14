@@ -78,7 +78,7 @@ internal sealed partial class MechanicCalloutTracker
             _map.Regions.Add(notch);
             var (dx, dz) = MjDir(yaw + 180f);
             _map.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Text, X = x + dx * TePacR * 0.62f, Z = z + dz * TePacR * 0.62f,
-                                                 Style = 3, Color = 1, Label = TeMapWord("rm.mech.te.mapSafe", "SAFE", ref _teSafeWord) });
+                                                 Style = 3, Color = 1, Label = TeMapSafe });
             _map.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Text, X = x, Z = z - 3.2f, Style = 3, Color = 14,
                                                  HalfX = 2f, Label = i == 0 ? "1" : "2" });
         }
@@ -128,7 +128,7 @@ internal sealed partial class MechanicCalloutTracker
             float d = MathF.Sqrt(p.X * p.X + p.Z * p.Z);
             float f = d > 0.5f ? MathF.Min(TeArenaR - 3f, d + TeBreachLabelM) / d : 0f;
             _map.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Text, X = p.X * f, Z = p.Z * f, Style = 3, Color = 1,
-                                                 Label = TeMapWord("rm.mech.te.mapBreach", "BREACH", ref _teBreachWord) });
+                                                 Label = TeMapBreach });
         }
         foreach (var p in _tePh)
         {
@@ -139,15 +139,7 @@ internal sealed partial class MechanicCalloutTracker
         }
     }
 
-    // A map word in the active language when the raster font can draw it (Latin), else English. Cached per language.
-    private (string? Lang, string Text) _teSafeWord, _teBreachWord;
-
-    private static string TeMapWord(string key, string english, ref (string? Lang, string Text) cache)
-    {
-        var lang = McText.Loc?.Language;
-        if (cache.Text != null && cache.Lang == lang) return cache.Text;
-        string t = McText.L(key);
-        cache = (lang, MinimapRaster.CanDraw(t) ? t.ToUpperInvariant() : english);
-        return cache.Text;
-    }
+    // Words drawn ON the map texture are English in every language (user decision 2026-12-14): the raster font is
+    // capitals-only Latin, and one fixed word reads the same for the whole raid. Rows and cards stay localized.
+    private const string TeMapSafe = "SAFE", TeMapBreach = "BREACH";
 }

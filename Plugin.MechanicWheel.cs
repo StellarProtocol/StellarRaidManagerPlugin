@@ -138,9 +138,9 @@ public sealed partial class Plugin
             return;
         _wheelStateVer = w.Version; _wheelStateSample = sample; _wheelStateLang = _loc.Language;
         _wheelCaption = (w.Rune != 0 ? _loc.TFormat("rm.mech.te.wheelTitle", w.Rune) : McText.T("Rune Wheel")).ToUpperInvariant();
-        string rw = _loc.TFormat("rm.mech.te.mapRune", w.Rune), al = _loc.T("rm.mech.te.aligned");
-        _wheelRuneWord = w.Rune == 0 ? "" : MinimapRaster.CanDraw(rw) ? rw.ToUpperInvariant() : "RUNE " + w.Rune;
-        _wheelAlignedWord = MinimapRaster.CanDraw(al) ? al.ToUpperInvariant() : "ALIGNED";
+        // Dial-texture words are English in every language (capitals-only Latin raster font); the rows below stay localized.
+        _wheelRuneWord = w.Rune == 0 ? "" : "RUNE " + w.Rune;
+        _wheelAlignedWord = "ALIGNED";
         for (int r = 0; r < 3; r++)
         {
             _wheelText[r, 0] = _loc.T(r == 0 ? "rm.mech.ring.inner" : r == 1 ? "rm.mech.ring.middle" : "rm.mech.ring.outer");

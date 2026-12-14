@@ -199,8 +199,8 @@ internal sealed class MinimapRaster : IDisposable
     private const string GlyphF = "111100110100100", GlyphQ = "111001011000010", GlyphHash = "101111101111101";  // '#' = raid crystal press order "#N"
 
     // Capital letters A–Z (Twilight's Edge map words: "BREACH", "SAFE", ring names, the Rune Wheel dial). Lower case draws
-    // as upper case (like 'f' always did); space = a blank cell. Latin only: a localized label in a script the font lacks
-    // falls back to its English text (CanDraw).
+    // as upper case (like 'f' always did); space = a blank cell. Latin only, so every map/dial word is English in all
+    // languages.
     private static readonly string[] Letters =
     {
         "010101111101101", "110101110101110", "011100100100011", "110101101101110", "111100110100111",   // A B C D E
@@ -215,13 +215,6 @@ internal sealed class MinimapRaster : IDisposable
     private static string? Glyph(char ch) =>
         ch >= '0' && ch <= '9' ? Glyphs[ch - '0'] : ch == '?' ? GlyphQ : ch == '#' ? GlyphHash : ch == ' ' ? GlyphSpace
         : ch >= 'A' && ch <= 'Z' ? Letters[ch - 'A'] : ch >= 'a' && ch <= 'z' ? Letters[ch - 'a'] : null;
-
-    /// <summary>True when every character of `text` has a glyph (a localized map label falls back to English otherwise).</summary>
-    public static bool CanDraw(string text)
-    {
-        foreach (char ch in text) if (Glyph(ch) == null) return false;
-        return true;
-    }
 
     public void Digits(string text, float cx, float cy, float scale, ColorRgba c) => Text(text, cx, cy, scale, c, outline: true);
 
