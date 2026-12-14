@@ -98,12 +98,13 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         SetProjector(v);
         _clampR = v.ClampR;                       // Moonveil wall-circle clamp for dots / icons (.Moonveil.cs)
         // The game-map layer is world-anchored (origin) and changes with the art load; the background opacity is baked
-        // into the same layer → all three are in the key.
-        string key = $"{v.LayoutKey}|{v.RotationQuarters + UserQuarters}|{v.HalfX}|{v.HalfZ}|{v.OriginX}|{v.OriginZ}|art{Art?.Version ?? 0}|bg{BgOpacity}";
+        // into the same layer → all three are in the key; so is a live Rune Wheel (emphasised zone bands, .Wheel.cs).
+        string key = $"{v.LayoutKey}|{v.RotationQuarters + UserQuarters}|{v.HalfX}|{v.HalfZ}|{v.OriginX}|{v.OriginZ}|art{Art?.Version ?? 0}|bg{BgOpacity}|w{(v.Wheel != null ? 1 : 0)}";
         if (key != _baseKey) { DrawBase(v); _r.SaveBase(); _baseKey = key; }
         else _r.RestoreBase();
 
         foreach (var reg in v.Regions) if (reg.Kind != MinimapRegionKind.Text) DrawRegion(reg);
+        if (v.Wheel != null) DrawWheelUnder(v.Wheel);   // Rune Wheel spoke + error arcs: over the regions, under the dots (.Wheel.cs)
         // Camera cone: above arena + danger regions, under every dot / arrow.
         if (ShowCameraCone)
             foreach (var d in v.Dots) if (d.Kind == MinimapDotKind.Local && d.HasCamYaw && !d.Hidden) DrawCameraCone(d);
@@ -117,6 +118,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         // over a dot. Party markers stay last (player-placed). Other regions keep their place under the dots.
         foreach (var reg in v.Regions) if (reg.Kind == MinimapRegionKind.Text) DrawRegion(reg);
         if (ShowMarkers) foreach (var m in v.Markers) DrawMarker(m.Digit, m.X, m.Z);
+        if (v.Wheel != null) DrawWheelOver(v.Wheel);    // Rune Wheel diamonds + pills LAST, so they stay readable (.Wheel.cs)
         _r.Upload();
     }
 

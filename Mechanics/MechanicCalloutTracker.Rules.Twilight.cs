@@ -15,7 +15,7 @@ namespace Stellar.RaidManager;
 //   .Twilight.Boss.cs     Scissor Chop box, Frontal Cleave cone
 //   .Twilight.Wheel.cs    Rune Wheel (ring yaws, zone counts, errors vs the solved relation)
 //   Minimap.Twilight.cs   the boss-room minimap;  Plugin.MechanicAlerts.Twilight.cs  the on-me cards;
-//   Plugin.MechanicWheel.cs the Rune Wheel close-up panel.
+//   MechanicMinimapPainter.Wheel.cs  the Rune Wheel overlay drawn inside the boss-room minimap.
 // Out of scope (spec): Nightmare's own Phase I skills (3395173-79), Phases II / III, Enrage, Destruction Ray, Full-screen
 // Burst, Blink Pursuit.
 internal sealed partial class MechanicCalloutTracker
@@ -135,7 +135,7 @@ internal sealed partial class MechanicCalloutTracker
     private void ClearTwilightOutput()
     {
         TwilightMoveAct = -1; TwilightPacMark = 0;
-        Wheel.Active = false; Wheel.Version++;
+        Wheel.Active = false;
     }
 
     private void TeLog(string msg) => McDiag.Info($"[MechTwilight] {MjClock()} {msg}");

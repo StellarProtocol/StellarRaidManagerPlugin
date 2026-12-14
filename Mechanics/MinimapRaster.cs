@@ -211,9 +211,13 @@ internal sealed class MinimapRaster : IDisposable
         "111001010100111",                                                                                     // Z
     };
     private const string GlyphSpace = "000000000000000";
+    // Rune Wheel map pills ("+12°", "-34°", "1 CW ~3S"): plus, ASCII minus, degree (top-left ring), tilde.
+    private const string GlyphPlus = "000010111010000", GlyphMinus = "000000111000000",
+                         GlyphDeg = "010101010000000", GlyphTilde = "000000011110000";
 
     private static string? Glyph(char ch) =>
         ch >= '0' && ch <= '9' ? Glyphs[ch - '0'] : ch == '?' ? GlyphQ : ch == '#' ? GlyphHash : ch == ' ' ? GlyphSpace
+        : ch == '+' ? GlyphPlus : ch == '-' ? GlyphMinus : ch == '°' ? GlyphDeg : ch == '~' ? GlyphTilde
         : ch >= 'A' && ch <= 'Z' ? Letters[ch - 'A'] : ch >= 'a' && ch <= 'z' ? Letters[ch - 'a'] : null;
 
     public void Digits(string text, float cx, float cy, float scale, ColorRgba c) => Text(text, cx, cy, scale, c, outline: true);

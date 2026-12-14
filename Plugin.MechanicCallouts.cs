@@ -90,7 +90,6 @@ public sealed partial class Plugin
     {
         if (!_mechEnabled)    RemoveMechHud(ref _mechHudWindow); else if (_mechHudWindow == null) RegisterMechCalloutHud();
         if (!_mechMapEnabled) RemoveMechHud(ref _mechMapWindow); else if (_mechMapWindow == null) RegisterMechMapHud();
-        if (!_mechMapEnabled) RemoveMechHud(ref _mechWheelWindow); else if (_mechWheelWindow == null) RegisterMechWheelHud();   // Rune Wheel panel rides the map
         if (!_alertOn)        RemoveMechHud(ref _mechAlertHud);  else if (_mechAlertHud == null)  RegisterMechAlertHud();
     }
 

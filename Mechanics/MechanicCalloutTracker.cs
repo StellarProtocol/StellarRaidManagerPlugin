@@ -25,7 +25,7 @@ internal sealed class McRow
     // Just the suffix of LocalName after the player name (" ×2", " <color=…>(out)</color>"; "" = none): the list card
     // shows the local player as a YOU tag, so it needs the suffix without the name (Plugin.MechanicCalloutsHud.Names.cs).
     public string LocalTag = "";
-    // Free-text second line of a target-less row (Twilight's Edge "#3 31s · #4 31s", the Rune Wheel errors), rich text,
+    // Free-text second line of a target-less row (Twilight's Edge "#3 31s · #4 31s", the Rune Wheel "ALIGNED"), rich text,
     // already localized. Rows.cs FinishTargets hands it to the HUD in the names' place (OtherNames), so the list needs
     // no new path. "" = none.
     public string Detail = "";
@@ -172,7 +172,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
         ClearRingDanger();                   // … nor a stale ring MOVE banner
         ClearMirrorMove();                   // … nor a stale Mirror Judgment MOVE card (Rules.Mirror.cs)
         ClearMoonveilOutput();               // … nor a stale Moonveil MOVE / GET IN / JUMP / Hide and Seek card (Rules.Moonveil.cs)
-        ClearTwilightOutput();               // … nor a stale Twilight's Edge card / Rune Wheel panel (Rules.Twilight.cs)
+        ClearTwilightOutput();               // … nor a stale Twilight's Edge card / Rune Wheel map overlay (Rules.Twilight.cs)
     }
 
     private void ResetScene()

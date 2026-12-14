@@ -9,6 +9,8 @@ namespace Stellar.RaidManager;
 // Layer order (first = bottom): Frontal Cleave cone → Scissor Chop box → Light Spear circles → Pacman fans + safe notches
 // → phantom links (per wave; rings around you strong, the others dimmed) → dead-phantom × → phantom dots → spear icons
 // → dots (boss red, party sky-blue, you = white arrow) → labels (SAFE / mark numbers / BREACH / spear seconds).
+// Rune Wheel (MinimapView.Wheel while one runs, MechanicMinimapPainter.Wheel.cs): emphasised zone bands in the base layer,
+// spoke + error arcs over the regions, diamonds + pills on top of everything.
 // Colours: shapes on a player are orange / red (never blue / white — palette rule); the chop box is a zone → cyan.
 // Map words use the 3×5 raster font (Latin capitals only): a translation it cannot draw falls back to English.
 internal sealed partial class MechanicCalloutTracker
@@ -19,7 +21,10 @@ internal sealed partial class MechanicCalloutTracker
         var spec = MinimapArenas.Twilight;
         if (spec.HideOutside && !(_hasLocalPos && spec.InGate(_localPos.x, _localPos.y, _localPos.z))) return false;
         spec.Apply(_map);
-        _mjPolyUsed = 0;                                   // pooled strip polygons (Minimap.Mirror.cs MjPoly)
+        // Rune Wheel overlay ON this map (approved prototype §5, user 2026-12-14 — replaced the separate close-up window):
+        // emphasised zone bands + target-rune diamonds / spoke / arcs / pills, drawn by MechanicMinimapPainter.Wheel.cs.
+        if (Wheel.Active) _map.Wheel = Wheel;
+        _mjPolyUsed = 0;                                  // pooled strip polygons (Minimap.Mirror.cs MjPoly)
         long now = Environment.TickCount64;
 
         foreach (var c in _teCleaves)

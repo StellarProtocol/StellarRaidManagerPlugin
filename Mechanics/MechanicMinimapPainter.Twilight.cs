@@ -6,7 +6,8 @@ namespace Stellar.RaidManager;
 // Painter additions for Twilight's Edge, Phase I (approved prototype raidmanager-twilights-edge-p1.html). Every size is
 // base px × _k like the rest of the painter; dispatch lives in MechanicMinimapPainter.cs.
 //   • Static wheel-zone BANDS (MinimapView.Bands) — faint teal annuli + a small label, baked into the cached base layer
-//     (drawn once per layout key, never per frame: three full annuli would cost ~200k px per repaint).
+//     (drawn once per layout key, never per frame: three full annuli would cost ~200k px per repaint). While a Rune Wheel
+//     runs they are swapped for the emphasised look (MechanicMinimapPainter.Wheel.cs, also baked).
 //   • Sector Style 7  marker DISC (phantoms): solid region colour, dark rim, fixed px radius (HalfX, default 4.6).
 //     Sector Style 8  DASHED-outline sector, light fill (Pacman fan following its marked player, prototype 5/4 dashes).
 //     Sector Style 9  solid sector, fill 0.28 + outline (Pacman fan dropped, until it fires).
@@ -27,6 +28,7 @@ internal sealed partial class MechanicMinimapPainter
     private void DrawBands(MinimapView v)
     {
         if (v.Bands.Count == 0) return;
+        if (v.Wheel != null) { DrawWheelBands(v); return; }   // Rune Wheel live: emphasised zones (.Wheel.cs)
         var (ox, oy) = L(0, 0);
         foreach (var b in v.Bands) _r.FillAnnulus(ox, oy, b.RIn * _scale, b.ROut * _scale, BandC, BandA);
         foreach (var b in v.Bands)

@@ -1,10 +1,9 @@
 using System;
-using System.Text;
 
 namespace Stellar.RaidManager;
 
-// What the Rune Wheel close-up panel (Plugin.MechanicWheel.cs) and the row show — refreshed every scan while a wheel is live.
-// Ring index 0 inner (the REFERENCE), 1 middle, 2 outer.
+// What the Rune Wheel overlay on the boss-room minimap (MechanicMinimapPainter.Wheel.cs, via MinimapView.Wheel) and the
+// row show — refreshed every scan while a wheel is live. Ring index 0 inner (the REFERENCE), 1 middle, 2 outer.
 internal sealed class TeWheelView
 {
     public bool Active, Done;                          // Done = success seen: "ALIGNED" for a moment, then the wheel ends
@@ -17,7 +16,11 @@ internal sealed class TeWheelView
     public readonly float[] Eta = new float[3];         // seconds to align at 10°/s along the observed turn, −1 = none
     public readonly bool[]  Wrong = new bool[3];        // turning away → Eta is the long way round (amber)
     public bool Aligned;
-    public int  Version;                                // bumps every update (panel repaint trigger)
+    // Map pill per ring (approved prototype §5): line 1 = error "+12°" / "OK" / "REF", line 2 = "1 CW ~3S". English
+    // capitals (the raster font), taken from cached string tables → no allocation per scan once warm.
+    public readonly string[] Pill1 = { "", "", "" }, Pill2 = { "", "", "" };
+    public readonly int[] Tone = new int[3];            // PillPlain / PillOk (green) / PillWrong (amber) / PillRef (inner)
+    public const int PillPlain = 0, PillOk = 1, PillWrong = 2, PillRef = 3;
 
     // Solved offsets vs the inner ring (RUNE_WHEEL.txt §3, 4 successes): rune 1 mid +180 / outer −90; rune 4 mid +90 / outer −90.
     public static float Offset(int rune, int ring) =>
@@ -26,8 +29,9 @@ internal sealed class TeWheelView
 
 // Rune Wheel (3395164): the boss gets a target rune (buff 829506 = rune 1 / 829509 = rune 4, dur 0 — no timer, spec option
 // B); each of the 3 rings (103401/02/03) turns at 10°/s while players stand in its zone (odd = CW, even = CCW, none =
-// stops). Success = the rings at fixed offsets from each other within ≈5° (RUNE_WHEEL.txt). Row "Rune Wheel · Rune N",
-// untimed, second line "Target rune N · Middle +37° · Outer -58°" → "Target rune N · ALIGNED".
+// stops). Success = the rings at fixed offsets from each other within ≈5° (RUNE_WHEEL.txt). Row "Rune Wheel · Target
+// rune N", untimed, a green "ALIGNED" second line once aligned — no per-ring detail in the row (user 2026-12-14): the
+// per-ring errors / counts / turn live on the minimap overlay (pills, WheelPills below).
 // Starts: tip 1008011, boss cast 3395164, or the target / ring-layout buffs. ENDS (never sticks — user 2026-12-14), first of:
 // success (tip 1008013 / lit buffs 829513-15 / 829521-23 → "ALIGNED" 2 s, then removed), the boss target buff removed,
 // the ring-layout buffs 829502-04 removed, the boss gone (died / despawned / wipe), scene change (ResetScene), 180 s cap.
@@ -91,7 +95,7 @@ internal sealed partial class MechanicCalloutTracker
         }
 
         if (!w.Done) WheelMeasure(now);
-        w.Version++;
+        WheelPills(w);
         Upsert(TeKeyWheel, TeGroup, WheelLabel(w.Rune), 10, 306, 0, 0).Detail = WheelDetail();
         if (McDiag.Logs && now - _teWheelLog >= 1000)
         {
@@ -105,7 +109,7 @@ internal sealed partial class MechanicCalloutTracker
     {
         if (Wheel.Active && McDiag.Logs) TeLog($"rune wheel end: {why}");
         if (Wheel.Active) _teWheelEndAt = Environment.TickCount64;
-        Wheel.Active = false; Wheel.Done = false; Wheel.Rune = 0; Wheel.Aligned = false; Wheel.Version++;
+        Wheel.Active = false; Wheel.Done = false; Wheel.Rune = 0; Wheel.Aligned = false;
         _teSawTarget = _teSawLayout = false; _teWheelDoneAt = 0;
     }
 
@@ -134,11 +138,11 @@ internal sealed partial class MechanicCalloutTracker
             for (int r = 0; r < 3; r++) if (d >= TeZoneIn[r] && d <= TeZoneOut[r]) { w.Count[r]++; break; }
         }
         w.Aligned = false;
+        for (int r = 0; r < 3; r++) { w.Eta[r] = -1f; w.Wrong[r] = false; }   // never a stale time on the map pills
         if (w.Rune == 0 || !w.HasYaw[0]) return;
         bool all = true;
         for (int r = 1; r < 3; r++)
         {
-            w.Eta[r] = -1f; w.Wrong[r] = false;
             if (!w.HasYaw[r]) { all = false; continue; }
             float e = TeWrap(w.Yaw[r] - w.Yaw[0] - TeWheelView.Offset(w.Rune, r));
             w.Err[r] = e;
@@ -153,9 +157,9 @@ internal sealed partial class MechanicCalloutTracker
         w.Aligned = all;
     }
 
-    // ── Row text (cached; rebuilt only when the rune / rounded errors / language change) ──────────────────────
+    // ── Row text (cached; rebuilt only when the rune / aligned state / language change) ──────────────────────
     private string? _teWheelLabelLang;
-    private string _teWheelLabel0 = "", _teWheelLabel1 = "", _teWheelLabel4 = "";
+    private string _teWheelLabel0 = "", _teWheelLabel1 = "", _teWheelLabel4 = "", _teWheelAligned = "";
 
     private string WheelLabel(int rune)
     {
@@ -163,36 +167,47 @@ internal sealed partial class MechanicCalloutTracker
         {
             _teWheelLabelLang = McText.Loc?.Language;
             _teWheelLabel0 = McText.T("Rune Wheel");
-            _teWheelLabel1 = McText.F("rm.mech.te.wheelRune", 1);
-            _teWheelLabel4 = McText.F("rm.mech.te.wheelRune", 4);
+            _teWheelLabel1 = McText.F("rm.mech.te.wheelTitle", 1);
+            _teWheelLabel4 = McText.F("rm.mech.te.wheelTitle", 4);
+            _teWheelAligned = "<b><color=#5FD38D>" + McText.L("rm.mech.te.aligned") + "</color></b>";
         }
         return rune == 1 ? _teWheelLabel1 : rune == 4 ? _teWheelLabel4 : _teWheelLabel0;
     }
 
-    private long _teWheelSig = long.MinValue;
-    private string _teWheelDetail = "";
-    private string? _teWheelDetailLang;
-    private readonly StringBuilder _teWheelSb = new(96);
+    // Second line: empty while turning, green "ALIGNED" once aligned (WheelLabel ran first this scan → language current).
+    private string WheelDetail() => Wheel.Rune != 0 && (Wheel.Done || Wheel.Aligned) ? _teWheelAligned : "";
 
-    private string WheelDetail()
+    // ── Map pills (English capitals for the raster font; cached tables, so nothing allocates once warm) ─────────
+    // Error sign = where the ring's diamond sits from the target spoke, clockwise positive (= Err): a "+" ring must turn
+    // CCW (even count), a "-" ring CW (odd count). ASCII minus — the raster font has no "−".
+    private static readonly string[] TeErrText = new string[361];        // index = rounded error + 180
+    private const int TePillCounts = 25, TePillEtas = 42;                 // count 0..24, eta −1 (none) .. 40 s
+    private static readonly string[] TeLine2Text = new string[TePillCounts * 3 * TePillEtas];
+
+    private static string TeErr(int e)
     {
-        var w = Wheel;
-        if (w.Rune == 0) return "";
+        e = Math.Clamp(e, -180, 180);
+        return TeErrText[e + 180] ??= (e > 0 ? "+" : e < 0 ? "-" : "") + Math.Abs(e) + "°";
+    }
+
+    private static string TeLine2(int count, int dir, int eta)
+    {
+        count = Math.Clamp(count, 0, TePillCounts - 1); eta = Math.Clamp(eta, -1, TePillEtas - 2);
+        int i = (count * 3 + Math.Sign(dir) + 1) * TePillEtas + eta + 1;
+        return TeLine2Text[i] ??= count + (dir > 0 ? " CW" : dir < 0 ? " CCW" : " STOP") + (eta >= 0 ? " ~" + eta + "S" : "");
+    }
+
+    internal static void WheelPills(TeWheelView w)   // static: the dev "Test map" sample (MinimapTestViews) reuses it
+    {
         bool aligned = w.Done || w.Aligned;
-        int em = (int)MathF.Round(w.Err[1]), eo = (int)MathF.Round(w.Err[2]);
-        long sig = aligned ? -w.Rune : ((long)w.Rune * 1000 + em + 500) * 1000 + eo + 500;
-        if (sig == _teWheelSig && McText.Loc?.Language == _teWheelDetailLang) return _teWheelDetail;
-        _teWheelSig = sig; _teWheelDetailLang = McText.Loc?.Language;
-        var sb = _teWheelSb.Clear().Append(McText.F("rm.mech.te.targetRune", w.Rune));
-        if (aligned) sb.Append(" · <b><color=#5FD38D>").Append(McText.L("rm.mech.te.aligned")).Append("</color></b>");
-        else
-            for (int r = 1; r < 3; r++)
-            {
-                if (!w.HasYaw[r] || MathF.Abs(w.Err[r]) <= TeAlignTolDeg) continue;
-                int e = r == 1 ? em : eo;
-                sb.Append(" · ").Append(McText.L(r == 1 ? "rm.mech.ring.middle" : "rm.mech.ring.outer")).Append(' ')
-                  .Append(e > 0 ? "+" : "").Append(e).Append('°');
-            }
-        return _teWheelDetail = sb.ToString();
+        for (int r = 0; r < 3; r++)
+        {
+            bool ok = r > 0 && w.HasYaw[r] && w.Rune != 0 && (aligned || MathF.Abs(w.Err[r]) <= TeAlignTolDeg);
+            int eta = r > 0 && !ok && !w.Done && w.Eta[r] >= 0f ? Math.Max(1, (int)MathF.Round(w.Eta[r])) : -1;
+            w.Tone[r] = r == 0 ? TeWheelView.PillRef : ok ? TeWheelView.PillOk
+                      : w.Wrong[r] && eta >= 0 ? TeWheelView.PillWrong : TeWheelView.PillPlain;
+            w.Pill1[r] = r == 0 ? "REF" : ok ? "OK" : w.Rune == 0 || !w.HasYaw[r] ? "?" : TeErr((int)MathF.Round(w.Err[r]));
+            w.Pill2[r] = TeLine2(w.Count[r], w.Dir[r], eta);
+        }
     }
 }

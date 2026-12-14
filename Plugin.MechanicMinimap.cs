@@ -51,7 +51,6 @@ public sealed partial class Plugin
         LoadMechMapRotation();                  // .Rotation.cs
         CreateMechMapPainter();
         if (_mechMapEnabled) RegisterMechMapHud();   // off ⇒ never registered (not even in the layout editor)
-        if (_mechMapEnabled) RegisterMechWheelHud();  // Twilight's Edge Rune Wheel close-up (Plugin.MechanicWheel.cs) rides the map toggle
     }
 
     // (Re)create the painter at the current "Minimap size" — disposing the old one destroys its Texture2D, so the
@@ -83,10 +82,8 @@ public sealed partial class Plugin
         // resurrect the window (it is registered at the new size when the toggle comes back on).
         bool had = _mechMapWindow != null;
         RemoveMechHud(ref _mechMapWindow);   // before the painter dispose: the window still shows the old texture
-        RemoveMechHud(ref _mechWheelWindow);   // the wheel panel follows "Minimap size" too
         CreateMechMapPainter();
         if (had) RegisterMechMapHud();       // same id → saved position restored
-        if (had) RegisterMechWheelHud();
     }
 
     private void RegisterMechMapHud()
@@ -133,7 +130,6 @@ public sealed partial class Plugin
     {
         SetMechMapTick(false);
         _mechMapRebuildTick?.Dispose(); _mechMapRebuildTick = null;
-        DisposeMechWheel();
         _mechMapPainter?.Dispose();
         DisposeMechMapGameMap();
     }
