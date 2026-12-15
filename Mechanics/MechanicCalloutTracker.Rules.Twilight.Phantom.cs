@@ -12,14 +12,16 @@ namespace Stellar.RaidManager;
 //   Row "Phantom Ring · Wave n/3" counting to the next wave (wave 3: to its despawn), second line
 //   "Kill one phantom to break the line · Rings around you: N · open M".
 //   Minimap (Minimap.Twilight.cs): phantom dots + links per wave (never across waves), rings around you strong, the others
-//   dimmed; a phantom gone well before its natural life (< 15 s EST) = killed → grey × + green BREACH at the gap.
+//   dimmed; a phantom gone while still farther out than r 4 (natural despawn is at r ≈ 1–2) = killed → grey × + green
+//   BREACH at the gap for 6 s. Never judged by first-seen age: after a join / relog we see phantoms late.
 // Dormant Ember rules (Nightmare / 5-player — never seen on Hard): holder buff 829405 "Lightshaper" → row with the holder;
 // ember tips 1008006/08/10/21 are logged (Warns.cs). The ember pickup object 3600 is not drawn (no data yet).
 internal sealed partial class MechanicCalloutTracker
 {
-    private struct TePh { public long Uuid, Spawn; public int Wave; public float Angle, X, Z; public bool Alive; }
-    private readonly List<TePh> _tePh = new();           // this ring's phantoms: alive + killed-early (for the BREACH)
-    private readonly List<long> _teWaveStart = new();    // spawn tick per wave (index = wave − 1)
+    private struct TePh { public long Uuid, Dead; public int Wave; public float Angle, X, Z; public bool Alive; }   // Dead = kill tick
+    private readonly List<TePh> _tePh = new();           // this ring's phantoms: alive + killed (for the BREACH)
+    private readonly List<long> _teWaveStart = new();    // spawn tick per wave (index = wave − 1), back-dated from radius
+    private long _teWaveSeenAt;                          // tick the last wave was first SEEN (wave-join window only)
     private readonly float[] _teWaveR = new float[8];    // current radius per wave (mean alive distance), 0 = none alive
     private readonly bool[]  _teWaveAround = new bool[8], _teWaveOpen = new bool[8];
     private long _teRingTrig, _teRingIdle, _teRingOver;  // _teRingOver: tick the last ring was declared over
@@ -35,7 +37,7 @@ internal sealed partial class MechanicCalloutTracker
 
     private void ResetTwilightPhantom()
     {
-        _tePh.Clear(); _teWaveStart.Clear(); _teWaveSeq = 0; _teRingTrig = 0; _teRingIdle = 0; _teRingOver = 0; _teRingSig = -1; _teRingDetail = "";
+        _tePh.Clear(); _teWaveStart.Clear(); _teWaveSeenAt = 0; _teWaveSeq = 0; _teRingTrig = 0; _teRingIdle = 0; _teRingOver = 0; _teRingSig = -1; _teRingDetail = "";
         Array.Clear(_teCtlSeen); _teCtlSeenN = 0; _teCtlPrimeEnd = 0;
     }
 
@@ -80,13 +82,19 @@ internal sealed partial class MechanicCalloutTracker
 
     private void PhantomTrack(long now)
     {
-        // Gone phantoms: killed early → kept (alive = false) for the BREACH; natural despawn → dropped.
+        // Gone phantoms: judged by WHERE they vanished, never by first-seen age — after a join / relog / streaming delay we
+        // see a wave late, so its natural despawn looked "early" and every phantom got a false BREACH (2026-12-15). A phantom
+        // walks in from r 20 and despawns naturally at r ≈ 1–2; one gone farther out than TePhantomKillR was killed.
+        int gone = 0;
+        foreach (var p in _tePh) if (p.Alive && Ent(p.Uuid) is null) gone++;
+        bool mass = gone >= TePhantomMassGone;   // a whole wave at once = wipe / relog / AOI loss, never kills
+        if (mass && McDiag.Logs) TeLog($"{gone} phantoms gone in one scan → mass despawn, no BREACH");
         for (int i = _tePh.Count - 1; i >= 0; i--)
         {
             var p = _tePh[i];
             if (!p.Alive)
             {
-                if (now > p.Spawn + (long)((TePhantomLifeSec + 1f) * 1000f)) _tePh.RemoveAt(i);   // its wave is over
+                if (now - p.Dead > TePhantomDeadKeepMs) _tePh.RemoveAt(i);
                 continue;
             }
             if (Ent(p.Uuid) is { } e)
@@ -94,34 +102,51 @@ internal sealed partial class MechanicCalloutTracker
                 if (e.HasPos) { p.X = e.Pos.x; p.Z = e.Pos.z; _tePh[i] = p; }
                 continue;
             }
-            if (now - p.Spawn < (long)(TePhantomEarlySec * 1000f))
+            float r = MathF.Sqrt(p.X * p.X + p.Z * p.Z);
+            if (!mass && r > TePhantomKillR)
             {
-                p.Alive = false; _tePh[i] = p;
-                if (McDiag.Logs) TeLog($"phantom killed early (wave {p.Wave}, {MjF1((now - p.Spawn) / 1000f)}s) at ({MjF1(p.X)},{MjF1(p.Z)}) → BREACH");
+                p.Alive = false; p.Dead = now; _tePh[i] = p;
+                if (McDiag.Logs) TeLog($"phantom killed (wave {p.Wave}, r={MjF1(r)}) at ({MjF1(p.X)},{MjF1(p.Z)}) → BREACH");
             }
             else _tePh.RemoveAt(i);
         }
+        int newWave = 0;   // wave id first seen this scan (0 = none) → its start is back-dated from radius below
         foreach (var e in _ents.Values)
         {
             if (e.MonsterId != TePhantom || !e.HasPos || TePhKnown(e.Uuid)) continue;
-            // A new wave = phantoms first seen > TeWaveJoinMs after the last wave started; a 4th wave starts a new ring.
-            if (_teWaveStart.Count == 0 || now - _teWaveStart[^1] > TeWaveJoinMs)
+            // A new wave = phantoms first seen > TeWaveJoinMs after the last wave was first SEEN (not its back-dated start).
+            if (_teWaveStart.Count == 0 || now - _teWaveSeenAt > TeWaveJoinMs)
             {
                 // A 4th wave = the next ring (enrage loop): the label restarts at 1, older phantoms keep their own wave id.
                 if (_teWaveStart.Count >= TeWaves) _teWaveStart.Clear();
                 _teWaveStart.Add(now);
-                _teWaveSeq++;
-                if (McDiag.Logs) TeLog($"phantom wave {_teWaveStart.Count} spawned");
+                _teWaveSeenAt = now;
+                newWave = ++_teWaveSeq;
             }
-            _tePh.Add(new TePh { Uuid = e.Uuid, Spawn = now, Wave = _teWaveSeq, X = e.Pos.x, Z = e.Pos.z,
+            _tePh.Add(new TePh { Uuid = e.Uuid, Wave = _teWaveSeq, X = e.Pos.x, Z = e.Pos.z,
                                  Angle = MathF.Atan2(e.Pos.x, e.Pos.z), Alive = true });
         }
+        if (newWave != 0) PhantomWaveStart(now, newWave);
         if (_tePh.Count > 0) _teRingIdle = 0;
         else if (_teWaveStart.Count > 0)
         {
             if (_teRingIdle == 0) _teRingIdle = now;
             else if (now - _teRingIdle > 3000) { _teWaveStart.Clear(); _teRingTrig = 0; _teRingOver = now; }   // ring over
         }
+    }
+
+    // The real spawn of a wave first seen late (join / relog / streaming): its phantoms have already walked in from r 20,
+    // so spawn ≈ now − (20 − r_mean) / speed, clamped to [0, life]. Pure geometry — no learning.
+    private void PhantomWaveStart(long now, int wave)
+    {
+        float sum = 0f; int n = 0;
+        foreach (var p in _tePh)
+            if (p.Wave == wave) { sum += MathF.Sqrt(p.X * p.X + p.Z * p.Z); n++; }
+        if (n == 0) return;
+        float r = sum / n;
+        float age = Math.Clamp((TePhantomSpawnR - r) / TePhantomSpeed, 0f, TePhantomLifeSec);
+        _teWaveStart[^1] = now - (long)(age * 1000f);
+        if (McDiag.Logs) TeLog($"phantom wave {_teWaveStart.Count} seen (r={MjF1(r)}, est. age {MjF1(age)}s)");
     }
 
     private bool TePhKnown(long uuid)

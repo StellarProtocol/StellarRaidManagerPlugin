@@ -51,7 +51,11 @@ internal sealed partial class MechanicCalloutTracker
     // ── Phantom Ring ────────────────────────────────────────────────────────────────────────────────────────────
     private const float TeWaveGapSec = 11f;                 // waves of 8 phantoms 33962, 11 s apart
     private const float TePhantomLifeSec = 19.6f;           // a phantom despawns 19.6–20.1 s after spawning
-    private const float TePhantomEarlySec = 15f;            // EST gone before this = killed → BREACH (natural ≈19.6 s)
+    private const float TePhantomSpawnR = 20f;              // phantoms spawn on this ring around (0, 0)…
+    private const float TePhantomSpeed = 0.95f;             // …and walk inward at this m/s → natural despawn at r ≈ 1–2 m
+    private const float TePhantomKillR = 4f;                // gone while farther out than this = killed → BREACH (manual default)
+    private const int   TePhantomMassGone = 4;              // this many gone in ONE scan = wipe / relog / AOI loss, not kills
+    private const long  TePhantomDeadKeepMs = 6000;         // a killed phantom's grey × + BREACH stays this long
     private const long  TeWaveJoinMs = 1000;                // phantoms first seen within this = one wave
     private const int   TeWaves = 3;
     private const long  TeRingTriggerMs = 60_000;           // a tip / lockout older than this no longer starts a ring
