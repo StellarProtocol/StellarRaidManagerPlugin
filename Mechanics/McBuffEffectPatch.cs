@@ -245,7 +245,9 @@ internal static partial class McBuffEffectPatch
             {
                 case 0: if (!Varint(b, ref i, out ulong v)) return false; if (field == want) { value = (long)v; found = true; } break;
                 case 1: i += 8; break;
-                case 2: if (!Varint(b, ref i, out ulong len)) return false; i += (int)len; break;
+                // Bound len BEFORE the int cast: a malformed varint ≥ 2^31 casts negative, steps `i` BACK, and the
+                // walk re-reads the same bytes forever (a main-thread freeze).
+                case 2: if (!Varint(b, ref i, out ulong len) || len > (ulong)(b.Length - i)) return false; i += (int)len; break;
                 case 5: i += 4; break;
                 default: return false;
             }

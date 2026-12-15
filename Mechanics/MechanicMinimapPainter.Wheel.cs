@@ -147,9 +147,13 @@ internal sealed partial class MechanicMinimapPainter
     private void DashedSegment(float sx, float sy, float ex, float ey, float wpx, float dash, float gap, ColorRgba c, float a)
     {
         float dx = ex - sx, dy = ey - sy, len = MathF.Sqrt(dx * dx + dy * dy);
-        if (len < 1e-3f) return;
+        if (!(len >= DashEps) || !float.IsFinite(len)) return;
+        float period = dash + gap;
+        if (!(dash > DashEps) || !(period > DashEps) || !float.IsFinite(period)) return;   // 0 / NaN step = endless loop
         dx /= len; dy /= len;
-        for (float t = 0f; t < len; t += dash + gap)
+        int cap = DashCap(len, period);   // also ends a huge `t` that `t += period` no longer advances
+        float t = 0f;
+        for (int it = 0; it < cap && t < len; it++, t += period)
         {
             float t1 = MathF.Min(len, t + dash);
             _r.Line(sx + dx * t, sy + dy * t, sx + dx * t1, sy + dy * t1, wpx, c, a);

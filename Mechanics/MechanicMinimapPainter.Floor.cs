@@ -22,7 +22,10 @@ internal sealed partial class MechanicMinimapPainter
             _r.FillRect(x0, y0, x1, y1, red, 0.35f);
             float h = y1 - y0;
             float step = K(9f), i1 = K(1f);
-            for (float sx = x0 - h; sx < x1; sx += step)
+            // 0 / NaN step or a NaN / ∞ cell would loop forever (MechanicMinimapPainter.Twilight.cs loop guards).
+            int cap = step > DashEps && float.IsFinite(x1 - x0 + h) ? DashCap(x1 - x0 + h, step) : 0;
+            int it = 0;
+            for (float sx = x0 - h; sx < x1 && it < cap; sx += step, it++)
             {
                 // stripe from (sx, y1) to (sx + h, y0), clipped to the cell by its x range
                 float ax0 = sx, ay0 = y1, ax1 = sx + h, ay1 = y0;

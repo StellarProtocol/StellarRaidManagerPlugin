@@ -67,28 +67,44 @@ internal sealed partial class MechanicMinimapPainter
     }
 
     // Dashed outline of the closed _poly (n points): the dash pattern runs on along the whole outline.
+    // ⚠️ This once FROZE the game (Twilight's Edge, first Pacman): it kept an ever-growing `phase` and re-derived the
+    // dash/gap state from `phase % period` each step. When that landed within float epsilon of a dash/gap boundary the
+    // step came out ~0, `t += seg` stopped changing `t`, and `while (t < len)` spun forever on the main thread. Now the
+    // state is explicit (on/off + remaining run length, carried across edges), a run under DashEps counts as finished,
+    // and every edge has a hard iteration cap.
     private void DashedOutline(int n, float w, float dash, float gap, ColorRgba c)
     {
-        float phase = 0f;
+        if (!(dash > DashEps) || !(gap > DashEps) || !float.IsFinite(dash + gap)) return;   // !(x > e) also rejects NaN
+        bool on = true;
+        float left = dash;   // remaining length of the current dash (on) or gap (off) run
         for (int i = 0, j = n - 1; i < n; j = i++)
         {
             float sx = _poly[2 * j], sy = _poly[2 * j + 1], ex = _poly[2 * i], ey = _poly[2 * i + 1];
             float dx = ex - sx, dy = ey - sy, len = MathF.Sqrt(dx * dx + dy * dy);
-            if (len < 1e-3f) continue;
+            if (!(len >= DashEps) || !float.IsFinite(len)) continue;
             dx /= len; dy /= len;
+            int cap = DashCap(len, dash + gap);
             float t = 0f;
-            while (t < len)
+            for (int it = 0; it < cap && len - t > DashEps; it++)
             {
-                float period = dash + gap, at = phase % period;
-                if (at < dash)
-                {
-                    float seg = MathF.Min(dash - at, len - t);
-                    _r.Line(sx + dx * t, sy + dy * t, sx + dx * (t + seg), sy + dy * (t + seg), w, c, 1f);
-                    t += seg; phase += seg;
-                }
-                else { float skip = MathF.Min(period - at, len - t); t += skip; phase += skip; }
+                float seg = MathF.Min(left, len - t);
+                if (on) _r.Line(sx + dx * t, sy + dy * t, sx + dx * (t + seg), sy + dy * (t + seg), w, c, 1f);
+                t += seg; left -= seg;
+                if (left <= DashEps) { on = !on; left = on ? dash : gap; }
             }
         }
+    }
+
+    // Loop guards shared by every float-stepped dash / stripe loop in the painter partials: a step under DashEps px
+    // counts as done, and no loop runs more than DashCap iterations (≈2 per pattern period + slack, hard-capped so a
+    // huge / off-screen length can't turn into millions of Line calls or a float accumulator that stops advancing).
+    private const float DashEps = 1e-3f;
+    private const int DashMaxSteps = 4096;
+
+    private static int DashCap(float len, float period)
+    {
+        float n = len / period * 2f + 4f;
+        return n < DashMaxSteps ? (int)n : DashMaxSteps;   // NaN compares false → max
     }
 
     private void DrawTwilightLine(in MinimapRegion reg, float sx, float sy, float ex, float ey, ColorRgba c)

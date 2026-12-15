@@ -109,7 +109,10 @@ internal sealed partial class MechanicMinimapPainter
             if (s > kMax) kMax = s;
         }
         float step = K(HatchStepPx);
-        for (float k = MathF.Floor(kMin / step) * step + step; k < kMax; k += step)
+        // 0 / NaN step or a NaN / ∞ corner would loop forever: skip the stripes (cap 0), still draw the outline below.
+        int cap = step > DashEps && float.IsFinite(kMax - kMin) ? DashCap(kMax - kMin, step) : 0;
+        int it = 0;
+        for (float k = MathF.Floor(kMin / step) * step + step; k < kMax && it < cap; k += step, it++)
         {
             float lo = float.MaxValue, hi = float.MinValue;
             for (int i = 0, j = n - 1; i < n; j = i++)
@@ -144,10 +147,13 @@ internal sealed partial class MechanicMinimapPainter
     private void DrawDashedLine(float sx, float sy, float ex, float ey, float w, ColorRgba c)
     {
         float dx = ex - sx, dy = ey - sy, len = MathF.Sqrt(dx * dx + dy * dy);
-        if (len < 1f) return;
+        if (!(len >= 1f) || !float.IsFinite(len)) return;
         dx /= len; dy /= len;
-        float dash = K(6f), gap = K(4f);
-        for (float t = 0f; t < len; t += dash + gap)
+        float dash = K(6f), gap = K(4f), period = dash + gap;
+        if (!(dash > DashEps) || !(period > DashEps) || !float.IsFinite(period)) return;   // 0 / NaN step = endless loop
+        int cap = DashCap(len, period);   // loop guards: MechanicMinimapPainter.Twilight.cs
+        float t = 0f;
+        for (int it = 0; it < cap && t < len; it++, t += period)
         {
             float t1 = MathF.Min(len, t + dash);
             _r.Line(sx + dx * t, sy + dy * t, sx + dx * t1, sy + dy * t1, w, c, 0.85f);
