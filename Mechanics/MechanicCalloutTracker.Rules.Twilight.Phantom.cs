@@ -22,12 +22,21 @@ internal sealed partial class MechanicCalloutTracker
     private readonly List<long> _teWaveStart = new();    // spawn tick per wave (index = wave − 1)
     private readonly float[] _teWaveR = new float[8];    // current radius per wave (mean alive distance), 0 = none alive
     private readonly bool[]  _teWaveAround = new bool[8], _teWaveOpen = new bool[8];
-    private long _teRingTrig, _teRingIdle;
+    private long _teRingTrig, _teRingIdle, _teRingOver;  // _teRingOver: tick the last ring was declared over
     private int  _teWaveSeq;                             // global wave id (TePh.Wave); arrays above are indexed id % 8
+
+    // Ring-controller dummies 2002413 already seen this scene. The controller LINGERS (~99 s after wave 1, vs a ~42 s
+    // ring; in the enrage chain several coexist until a wipe), so "a controller exists" re-armed the trigger on every
+    // scan and stuck the row on screen. Only a NEW controller uuid triggers. Fixed ring buffer — no per-scan allocation.
+    private readonly long[] _teCtlSeen = new long[16];
+    private int  _teCtlSeenN;
+    private long _teCtlPrimeEnd;                         // controllers first seen before this = there on entry → no trigger
+    private const long TeCtlPrimeMs = 3000;              // join / relog mid-fight: AOI entities stream in over a few scans
 
     private void ResetTwilightPhantom()
     {
-        _tePh.Clear(); _teWaveStart.Clear(); _teWaveSeq = 0; _teRingTrig = 0; _teRingIdle = 0; _teRingSig = -1; _teRingDetail = "";
+        _tePh.Clear(); _teWaveStart.Clear(); _teWaveSeq = 0; _teRingTrig = 0; _teRingIdle = 0; _teRingOver = 0; _teRingSig = -1; _teRingDetail = "";
+        Array.Clear(_teCtlSeen); _teCtlSeenN = 0; _teCtlPrimeEnd = 0;
     }
 
     private void TwilightPhantomRows(long now)
@@ -46,10 +55,27 @@ internal sealed partial class MechanicCalloutTracker
     private void PhantomTrigger(long now)
     {
         long t = _teTipRing;
+        // Lockout: its real (server create) start only — fallback 0, never `now`, or a buff whose create tick can't be
+        // converted yet (clock not synced right after a relog) would read as "just started" on every scan.
         foreach (var b in _buffs)
-            if (b.BaseId == TeLockBuff) { long ct = MjBuffTick(b, now); if (ct > t) t = ct; }
-        if (t == 0 && TeFind(TeRingCtl) != null) t = now;
-        if (t > _teRingTrig && now - t < TeRingTriggerMs) _teRingTrig = t;
+            if (b.BaseId == TeLockBuff) { long ct = MjBuffTick(b, 0); if (ct > t) t = ct; }
+        if (_teCtlPrimeEnd == 0) _teCtlPrimeEnd = now + TeCtlPrimeMs;   // first scan of this scene
+        foreach (var e in _ents.Values)
+        {
+            if (e.MonsterId != TeRingCtl || TeCtlSeen(e.Uuid)) continue;
+            _teCtlSeen[_teCtlSeenN++ % _teCtlSeen.Length] = e.Uuid;
+            if (now < _teCtlPrimeEnd) { if (McDiag.Logs) TeLog("ring controller already present on entry → no trigger"); continue; }
+            if (now > t) t = now;
+        }
+        // Tip / lockout ticks persist past the ring: one from before the ring was declared over must not re-arm it.
+        if (t > _teRingTrig && t > _teRingOver && now - t < TeRingTriggerMs) _teRingTrig = t;
+    }
+
+    private bool TeCtlSeen(long uuid)
+    {
+        int n = Math.Min(_teCtlSeenN, _teCtlSeen.Length);
+        for (int i = 0; i < n; i++) if (_teCtlSeen[i] == uuid) return true;
+        return false;
     }
 
     private void PhantomTrack(long now)
@@ -94,7 +120,7 @@ internal sealed partial class MechanicCalloutTracker
         else if (_teWaveStart.Count > 0)
         {
             if (_teRingIdle == 0) _teRingIdle = now;
-            else if (now - _teRingIdle > 3000) { _teWaveStart.Clear(); _teRingTrig = 0; }   // ring over
+            else if (now - _teRingIdle > 3000) { _teWaveStart.Clear(); _teRingTrig = 0; _teRingOver = now; }   // ring over
         }
     }
 
