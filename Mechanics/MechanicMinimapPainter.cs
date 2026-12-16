@@ -65,12 +65,13 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     // you still see which way it lies (upstream just lets it fall off-canvas).
     private static readonly ColorRgba[] MarkerC =
     {
-        // Indexed by digit. 1..6 keep the S3 colours exactly (upstream markerColors m1..m6) so nothing users know
-        // changes; 0 / 7 / 8 / 9 are the S4 additions (white, pink, teal, red).
-        Rgba(245, 245, 245, 1f),
-        Rgba(250, 204, 21, 1f), Rgba(251, 146, 60, 1f), Rgba(74, 222, 128, 1f),
-        Rgba(103, 232, 249, 1f), Rgba(192, 132, 252, 1f), Rgba(37, 99, 235, 1f),
-        Rgba(244, 114, 182, 1f), Rgba(45, 212, 191, 1f), Rgba(239, 68, 68, 1f),
+        // Indexed by digit 0..9 = the game's own S4 scene-mark digit colours (sampled from the in-game mark picker,
+        // user 2026-12-16 option B: coloured disc + dark/white digit by luma): magenta, yellow, orange, lime, aqua,
+        // violet, blue, pink-red, red-orange, green.
+        Rgba(255, 59, 253, 1f),
+        Rgba(255, 225, 59, 1f), Rgba(255, 124, 58, 1f), Rgba(189, 255, 59, 1f),
+        Rgba(59, 255, 225, 1f), Rgba(133, 59, 255, 1f), Rgba(59, 147, 255, 1f),
+        Rgba(255, 59, 133, 1f), Rgba(255, 73, 59, 1f), Rgba(59, 255, 137, 1f),
     };
 
     private static readonly string[] DigitText = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };   // no per-frame ToString
