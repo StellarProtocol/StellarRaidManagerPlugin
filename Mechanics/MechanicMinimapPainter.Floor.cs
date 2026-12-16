@@ -78,9 +78,9 @@ internal sealed partial class MechanicMinimapPainter
         _r.Line(ax, ay, bx, by, K(2.2f), CheckC, 1f); _r.Line(bx, by, ex, ey, K(2.2f), CheckC, 1f);
         if (string.IsNullOrEmpty(order)) return;
         // Press order "#N" on the check's row, just left of it (3 px gap): top band of the tile, so it never touches
-        // the crystal glyph or the "1F" label (both centred in the cell). Text scale 2.5 (12.5 px tall at base) — the
-        // raster's width formula (glyphs × 4 − 1) × scale gives its right edge exactly.
-        float ts = K(2.5f), w = (order!.Length * 4 - 1) * ts;
+        // the crystal glyph or the "1F" label (both centred in the cell). Text scale 2.5 (12.5 px tall at base) —
+        // MinimapRaster.TextWidth gives its right edge exactly (tracks the 5×7 font).
+        float ts = K(2.5f), w = MinimapRaster.TextWidth(order!, ts);
         _r.Text(order, ax - K(3f) - w / 2f, cy, ts, CheckC, outline: true);
     }
 
