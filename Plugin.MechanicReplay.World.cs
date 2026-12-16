@@ -77,6 +77,7 @@ public sealed partial class Plugin
     private void RemoveReplayWorld()
     {
         SetRpFrame(false);
+        RpRunesClear();                                        // glyph effects off BEFORE their models are recycled
         foreach (var m in _rpModels)
         {
             if (m.Model != null) RpRecycle(m.Model);
@@ -125,6 +126,7 @@ public sealed partial class Plugin
             }
             catch (Exception ex) { _services.Log.Warning($"[MechReplay] place failed: {ex.Message}"); RpRecycle(m.Model); m.Model = null; }
         }
+        RpRunesTick(now);                                      // Runes.cs: glyph effects follow the recorded ring buffs
     }
 
     private ReplayEnt? FirstOfBase(int baseId)
@@ -133,12 +135,11 @@ public sealed partial class Plugin
         return all != null && all.Length > 0 ? all[0] : null;
     }
 
-    // ── rune state per ring (the hook for a later local rune EFFECT) ────────────────────────────────────────────────
+    // ── rune state per ring (drives the glyph effects, Plugin.MechanicReplay.Runes.cs) ─────────────────────────────
     // The bare ring models show NO rune glyphs: in game the glyphs appear only while the mechanic runs, played by the
-    // ring entity's buffs (user 2026-12-16). Not faked in v1. The recording keeps each ring entity's buffs over time
-    // (ReplayEnt.Buffs: arrangement 829502 / 03 / 04, lit 829513-15 / 829521-23; ReplayBuff.Fx = captured PlayEffect ids,
-    // none seen in the 12-16 file), and this tick resolves them per ring at the replay time. HOOK: once we know which
-    // effect those buffs play, attach / detach it on _rpModels[i].Model here when _rpRingLayout / _rpRingLit change.
+    // ring entity's buffs (user 2026-12-16). The recording keeps each ring entity's buffs over time (ReplayEnt.Buffs:
+    // arrangement 829502 / 03 / 04, lit 829513-15 / 829521-23), and this tick resolves them per ring at the replay time;
+    // RpRunesTick then adds / removes the matching game effects on _rpModels[i].Model when the state changed.
     private readonly int[] _rpRingLayout = new int[3], _rpRingLit = new int[3];
 
     private void RpRingState(int i, ReplayEnt? ring, int t)
@@ -147,7 +148,6 @@ public sealed partial class Plugin
         int lit = ring != null && (ring.BuffAt(829513, 829515, t, out var b) || ring.BuffAt(829521, 829523, t, out b)) ? b.Id : 0;
         if (layout == _rpRingLayout[i] && lit == _rpRingLit[i]) return;
         _rpRingLayout[i] = layout; _rpRingLit[i] = lit;
-        // (future) rune effect attach / detach on _rpModels[i].Model goes here.
         if (McDiag.Logs) McDiag.Info($"[MechReplay] ring {i} t={t / 1000}s layout={layout} lit={lit}");
     }
 
