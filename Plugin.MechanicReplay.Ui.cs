@@ -47,6 +47,7 @@ public sealed partial class Plugin
 
     private void RemoveReplayWindow()
     {
+        RpMapRelease("window removed", final: true);          // Map.cs: no watcher survives this — release now
         UnloadReplay();
         _rpCenter?.Stop(); _rpCenter = null;
         if (_rpWindow != null && _openTip != null && ReferenceEquals(_openTip.Owner(), _rpWindow)) CloseHelp();
@@ -144,6 +145,15 @@ public sealed partial class Plugin
             RowLabel("rm.mech.replay.world.place", RpLabelW, null),
             NeutralButton(() => _loc.T("rm.mech.replay.world.me"), RpPlaceHere, LabelIn(120f)),
             new TextElement(() => _loc.T("rm.mech.replay.world.ahead"), Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
+        }, Gap: RowGap),
+        // SPIKE (Map.cs): the real raid arena loaded additively, client only. The whole window is Developer Mode only.
+        new RowElement(new HudElement[]
+        {
+            RowLabel("rm.mech.replay.map", RpLabelW, null),
+            new ConditionalElement(RpMapBusy,
+                DangerButton(() => _loc.T("rm.mech.replay.map.unload"), () => RpMapRelease("button"), LabelIn(150f)),
+                NeutralButton(() => _loc.T("rm.mech.replay.map.load"), RpMapLoad, LabelIn(150f), () => _rpMap != RpMapState.Abandon)),
+            new TextElement(RpMapStatus, Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
         }, Gap: RowGap));
 
     // Legend swatch (8 px, the tick colour) + muted 11 px name.

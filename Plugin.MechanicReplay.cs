@@ -164,6 +164,7 @@ public sealed partial class Plugin
         _rpTick?.Dispose(); _rpTick = null;
         RemoveReplayWorld();                                   // World.cs: recycle models, drop the per-frame tick
         RpPlayersClear("unload");                              // Players.cs: release every player summon
+        RpMapRelease("replay unload");                         // Map.cs: the additive raid map goes with the replay
         bool had = _rp != null;
         _rp = null; _rpView = null; _rpPlaying = false; _rpClock.Reset(); _rpT = 0;
         _rpEventLabels = Array.Empty<string>();
