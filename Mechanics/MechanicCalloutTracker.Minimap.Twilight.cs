@@ -93,54 +93,66 @@ internal sealed partial class MechanicCalloutTracker
     // waves; a ring around the local player drawn strong, one you are already outside dimmed. Killed-early phantoms: grey ×
     // and a green BREACH just outside the gap. Sorting reuses one list (no per-scan allocation once warm).
     private readonly List<int> _tePhOrder = new();
-    private Comparison<int>? _tePhCmp;
+    private TePhAngleCmp? _tePhCmp;
 
-    private void AddPhantomRegions()
+    private void AddPhantomRegions() => PhantomRegions(_map, _tePh, _teWaveAround, _tePhOrder, _tePhCmp ??= new TePhAngleCmp(_tePh));
+
+    // Orders indices into one phantom list by spawn angle (a cached object, not a per-call closure).
+    internal sealed class TePhAngleCmp : IComparer<int>
     {
-        if (_tePh.Count == 0) return;
+        private readonly List<TePh> _ph;
+        public TePhAngleCmp(List<TePh> ph) { _ph = ph; }
+        public int Compare(int a, int b) => _ph[a].Angle.CompareTo(_ph[b].Angle);
+    }
+
+    // Static so the developer Mechanic Replay (Replay.cs) draws recorded phantoms with exactly the live recipe.
+    // waveAround is indexed wave % its length; order / cmp are the caller's reused scratch (cmp must wrap `ph`).
+    internal static void PhantomRegions(MinimapView map, List<TePh> ph, bool[] waveAround, List<int> order, TePhAngleCmp cmp)
+    {
+        if (ph.Count == 0) return;
         int lastWave = -1;
-        for (int i = 0; i < _tePh.Count; i++)
+        for (int i = 0; i < ph.Count; i++)
         {
-            int wave = _tePh[i].Wave;
+            int wave = ph[i].Wave;
             if (wave == lastWave) continue;
             bool done = false;
-            for (int j = 0; j < i; j++) if (_tePh[j].Wave == wave) { done = true; break; }
+            for (int j = 0; j < i; j++) if (ph[j].Wave == wave) { done = true; break; }
             lastWave = wave;
             if (done) continue;
-            _tePhOrder.Clear();
-            for (int j = 0; j < _tePh.Count; j++) if (_tePh[j].Wave == wave) _tePhOrder.Add(j);
-            _tePhOrder.Sort(_tePhCmp ??= (a, b) => _tePh[a].Angle.CompareTo(_tePh[b].Angle));   // cached comparer
-            int style = _teWaveAround[wave % _teWaveR.Length] ? 3 : 4;
-            int n = _tePhOrder.Count;
+            order.Clear();
+            for (int j = 0; j < ph.Count; j++) if (ph[j].Wave == wave) order.Add(j);
+            order.Sort(cmp);
+            int style = waveAround[wave % waveAround.Length] ? 3 : 4;
+            int n = order.Count;
             for (int k = 0; n > 1 && k < n; k++)
             {
-                var a = _tePh[_tePhOrder[k]]; var b = _tePh[_tePhOrder[(k + 1) % n]];
+                var a = ph[order[k]]; var b = ph[order[(k + 1) % n]];
                 if (n == 2 && k == 1) break;
                 // Neighbours only: two slots more than ~1.5 × 45° apart had a phantom between them that is gone.
                 float gap = MathF.Abs(TeWrap((b.Angle - a.Angle) * 180f / MathF.PI));
                 if (!a.Alive || !b.Alive || gap > 67f) continue;
                 var line = MinimapRegion.Line(a.X, a.Z, b.X, b.Z, 9, 2.2f);
                 line.Style = style;
-                _map.Regions.Add(line);
+                map.Regions.Add(line);
             }
         }
-        foreach (var p in _tePh)
+        foreach (var p in ph)
         {
             if (p.Alive) continue;
             const float h = 1.1f;   // × half-size, world m (≈ 4 px at the default size)
-            var l1 = MinimapRegion.Line(p.X - h, p.Z - h, p.X + h, p.Z + h, 9, 2f); l1.Style = 2; _map.Regions.Add(l1);
-            var l2 = MinimapRegion.Line(p.X - h, p.Z + h, p.X + h, p.Z - h, 9, 2f); l2.Style = 2; _map.Regions.Add(l2);
+            var l1 = MinimapRegion.Line(p.X - h, p.Z - h, p.X + h, p.Z + h, 9, 2f); l1.Style = 2; map.Regions.Add(l1);
+            var l2 = MinimapRegion.Line(p.X - h, p.Z + h, p.X + h, p.Z - h, 9, 2f); l2.Style = 2; map.Regions.Add(l2);
             float d = MathF.Sqrt(p.X * p.X + p.Z * p.Z);
             float f = d > 0.5f ? MathF.Min(TeArenaR - 3f, d + TeBreachLabelM) / d : 0f;
-            _map.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Text, X = p.X * f, Z = p.Z * f, Style = 3, Color = 1,
-                                                 Label = TeMapBreach });
+            map.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Text, X = p.X * f, Z = p.Z * f, Style = 3, Color = 1,
+                                                Label = TeMapBreach });
         }
-        foreach (var p in _tePh)
+        foreach (var p in ph)
         {
             if (!p.Alive) continue;
             var dot = MinimapRegion.Disc(p.X, p.Z, 1f, 9);
             dot.Style = 7;                                  // marker disc, fixed px radius
-            _map.Regions.Add(dot);
+            map.Regions.Add(dot);
         }
     }
 

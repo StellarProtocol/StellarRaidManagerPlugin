@@ -18,7 +18,7 @@ namespace Stellar.RaidManager;
 // ember tips 1008006/08/10/21 are logged (Warns.cs). The ember pickup object 3600 is not drawn (no data yet).
 internal sealed partial class MechanicCalloutTracker
 {
-    private struct TePh { public long Uuid, Dead; public int Wave; public float Angle, X, Z; public bool Alive; }   // Dead = kill tick
+    internal struct TePh { public long Uuid, Dead; public int Wave; public float Angle, X, Z; public bool Alive; }   // Dead = kill tick
     private readonly List<TePh> _tePh = new();           // this ring's phantoms: alive + killed (for the BREACH)
     private readonly List<long> _teWaveStart = new();    // spawn tick per wave (index = wave − 1), back-dated from radius
     private long _teWaveSeenAt;                          // tick the last wave was first SEEN (wave-join window only)

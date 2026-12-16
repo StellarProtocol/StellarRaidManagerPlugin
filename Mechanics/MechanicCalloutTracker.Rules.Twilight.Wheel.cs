@@ -128,7 +128,7 @@ internal sealed partial class MechanicCalloutTracker
                 _teRate[r] = 0.5f * _teRate[r] + 0.5f * rate;   // light smoothing over ~2 scans
             }
             _tePrevYaw[r] = yaw; _tePrevTick[r] = now; w.Yaw[r] = yaw;
-            w.Dir[r] = _teRate[r] > TeWheelStopRate ? 1 : _teRate[r] < -TeWheelStopRate ? -1 : 0;
+            w.Dir[r] = WheelDir(_teRate[r]);
         }
         for (int r = 0; r < 3; r++) w.Count[r] = 0;
         foreach (var e in _ents.Values)
@@ -137,6 +137,17 @@ internal sealed partial class MechanicCalloutTracker
             float d = MathF.Sqrt(e.Pos.x * e.Pos.x + e.Pos.z * e.Pos.z);
             for (int r = 0; r < 3; r++) if (d >= TeZoneIn[r] && d <= TeZoneOut[r]) { w.Count[r]++; break; }
         }
+        WheelSolve(w, _teRate);
+    }
+
+    // Observed turn from a smoothed yaw rate (°/s): +1 CW, −1 CCW, 0 stopped.
+    internal static int WheelDir(float rate) => rate > TeWheelStopRate ? 1 : rate < -TeWheelStopRate ? -1 : 0;
+
+    // Errors vs the solved relation, time to align and "aligned" from the ring yaws already in `w` (Yaw / HasYaw / Rune)
+    // and the observed yaw rates. Static so the developer Mechanic Replay (Replay.cs) runs the SAME math on recorded
+    // yaws as the live wheel does on scanned ones.
+    internal static void WheelSolve(TeWheelView w, float[] rate)
+    {
         w.Aligned = false;
         for (int r = 0; r < 3; r++) { w.Eta[r] = -1f; w.Wrong[r] = false; }   // never a stale time on the map pills
         if (w.Rune == 0 || !w.HasYaw[0]) return;
@@ -148,7 +159,7 @@ internal sealed partial class MechanicCalloutTracker
             w.Err[r] = e;
             if (MathF.Abs(e) <= TeAlignTolDeg) continue;
             all = false;
-            float rel = _teRate[r] - _teRate[0];
+            float rel = rate[r] - rate[0];
             if (MathF.Abs(rel) < TeWheelStopRate) continue;
             bool toward = (rel > 0f) == (e < 0f);
             w.Wrong[r] = !toward;
