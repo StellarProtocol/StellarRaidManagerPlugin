@@ -17,8 +17,9 @@ namespace Stellar.RaidManager;
 // Placement = the ring transform (World.cs): world = anchor + (recorded − origin); origin = the Twilight arena centre
 // (0, floor 350, 0), else the minimap's centre at the local player's first recorded height. Yaw = the recorded yaw as is
 // (same convention as ISummoned.MoveTo: 0 = +Z, 90 = +X). Motion at 10 Hz (ReplayTick): ReplayEnt.TrySample interpolates
-// (linear position, shortest-arc yaw); MoveTo only past a small epsilon, so a paused replay costs nothing. No walk / run
-// clip: the models slide (POC). PlayIdle once after Ready (retried each tick while the idle clip still loads).
+// (linear position, shortest-arc yaw); MoveTo only past a small epsilon, so a paused replay costs nothing. Walk / run loops from the
+// recorded speed: Plugin.MechanicReplay.Players.Anim.cs. PlayIdle after Ready and on every return to Idle (retried each
+// tick while the idle clip still loads).
 // Presence: alive in the recording (SpawnT ≤ t < DespawnT) AND sampled at t (the recorder only samples within 80 m).
 // Absent for > RpPlGraceMs (real time) → released; present again → summoned again. New requests are staggered: at most ONE
 // per tick, ≤ SummonOptions.MaxSummons (20, every plugin together; a null answer backs off 3 s).
@@ -45,6 +46,13 @@ public sealed partial class Plugin
         public Vector3 Last;
         public float LastYaw;
         public long AbsentSince, RetryAt;
+        // walk / run (Players.Anim.cs)
+        public bool AnReady;
+        public uint Uid;
+        public int Gender, Anim, PendAnim;
+        public long PendSince, SpeedAt;
+        public float Speed, Rate = float.NaN;
+        public object? Clip;
     }
     private RpPlayer[] _rpPl = Array.Empty<RpPlayer>();
     private int _rpPlLive;                                   // handles we hold (loading or ready)
@@ -88,6 +96,7 @@ public sealed partial class Plugin
         if (h == null) return;
         if (p.OnState != null) h.StateChanged -= p.OnState;
         p.H = null; p.OnState = null; p.Idled = p.Placed = false; p.AbsentSince = 0;
+        RpAnReset(p);
         _rpPlLive = Math.Max(0, _rpPlLive - 1);
         try { h.Release(); } catch (Exception ex) { _services.Log.Warning($"[MechReplay] summon release failed: {ex.Message}"); }
     }
@@ -124,6 +133,7 @@ public sealed partial class Plugin
         Vector3 origin = RpOrigin();
         // Not available (scene settling / loading): no request this tick, and no per-player "not started" log spam.
         bool requested = !_services.Summons.IsAvailable;
+        RpAnPoll();                                          // walk / run clip loads (only while one is pending)
         foreach (var p in _rpPl)
         {
             var e = p.Ent;
@@ -149,7 +159,8 @@ public sealed partial class Plugin
                 continue;
             }
             if (p.H.State != SummonState.Ready) continue;
-            if (!p.Idled) p.Idled = p.H.PlayIdle();          // false while the idle clip loads → next tick
+            RpPlAnim(p, x, z, t, now);                        // Anim.cs: walk / run from the recorded speed
+            if (!p.Idled && p.Anim == RpAnIdle) p.Idled = p.H.PlayIdle();   // false while the idle clip loads → next tick
             if (p.Placed && (at - p.Last).sqrMagnitude < RpPlMoveEps * RpPlMoveEps
                 && MathF.Abs(ReplayEnt.LerpYaw(p.LastYaw, yaw, 1f) - p.LastYaw) < RpPlYawEps) continue;
             p.Last = at; p.LastYaw = yaw; p.Placed = true;
@@ -177,6 +188,7 @@ public sealed partial class Plugin
             return false;
         }
         p.H = h; p.Idled = p.Placed = false; p.AbsentSince = 0;
+        RpAnReset(p);
         p.Last = at; p.LastYaw = yaw;
         _rpPlLive++;
         p.OnState = () => RpPlStateChanged(p, h);
@@ -196,11 +208,13 @@ public sealed partial class Plugin
         if (st == SummonState.Ready)
         {
             p.Placed = false;                                 // the tick writes the CURRENT replay spot next (it moved on)
+            RpAnReset(p); p.Idled = false;                    // a fresh model: idle first, walk / run from the next tick
             return;
         }
         if (st != SummonState.Failed && st != SummonState.Released) return;
         if (p.OnState != null) h.StateChanged -= p.OnState;
         p.H = null; p.OnState = null; p.Idled = p.Placed = false;
+        RpAnReset(p);
         _rpPlLive = Math.Max(0, _rpPlLive - 1);
         p.RetryAt = Environment.TickCount64 + (st == SummonState.Failed ? RpPlFailRetryMs : RpPlRetryMs);
     }

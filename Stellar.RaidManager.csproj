@@ -10,6 +10,9 @@
     <Version>2.10.0</Version>
     <Deterministic>true</Deterministic>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Mechanic Replay walk / run (Plugin.MechanicReplay.Players.Anim.cs): Pointer.Unbox of ExternalBlobPtr.ptr to read a
+         clip blob flags (loop bit), the same read Photo Studio does. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <!-- House-style icon art: flat WHITE glyphs pre-drawn per size, Resources/icons/<name>-<px>.png (raidmanager, marks,
