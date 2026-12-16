@@ -1,0 +1,167 @@
+using System;
+using System.Collections.Generic;
+
+namespace Stellar.RaidManager;
+
+// Mechanic Replay (Developer Mode) — one loaded Mechanic Recorder file, as compact time-sorted arrays. Built OFF the main
+// thread by MechReplayLoader (pure managed data, no IL2CPP), handed to the game thread with IFramework.Post, then only
+// READ there: every query below is a binary search + a lerp, nothing allocates while it plays.
+// Times are the recorder's "t" (ms since the recording started).
+
+/// <summary>One recorded player / monster / dummy: spawn + despawn and its 200 ms position samples (x, y, z, yaw).</summary>
+internal sealed class ReplayEnt
+{
+    public long   Uuid;
+    public int    Base;                  // monster / dummy config id (ZEntity.BaseId); 0 = player
+    public bool   IsPlayer;
+    public string Name = "";
+    public int    SpawnT, DespawnT = int.MaxValue;
+    // Samples (only while the entity was within the recorder's 80 m of the local player). Yaw = degrees, 0 = +Z, growing
+    // clockwise from above (the recorder's TryGoYaw convention); NaN = not known.
+    public int[]   T = Array.Empty<int>();
+    public float[] X = Array.Empty<float>(), Y = Array.Empty<float>(), Z = Array.Empty<float>(), Yaw = Array.Empty<float>();
+    // Phantom Ring (MechanicCalloutTracker.PrepareReplay): wave id + spawn angle, and "gone far out = killed" (BREACH).
+    public int   Wave;
+    public float Angle;
+    public bool  Killed;
+    // This entity's own kept buffs (MechReplayLoader.BuffIds), sorted by Start. The rune-wheel RINGS carry their state
+    // here: arrangement 829502 / 03 / 04 (one per ring), lit runes 829513-15 / 829521-23 — see BuffAt and the future
+    // rune-effect hook in Plugin.MechanicReplay.World.cs (RpRingState).
+    public ReplayBuff[] Buffs = Array.Empty<ReplayBuff>();
+
+    /// <summary>The first of this entity's buffs with an id in [idLo, idHi] live at t (false = none).</summary>
+    public bool BuffAt(int idLo, int idHi, int t, out ReplayBuff buff)
+    {
+        foreach (var b in Buffs)
+        {
+            if (b.Start > t) break;
+            if (b.Id >= idLo && b.Id <= idHi && t < b.End) { buff = b; return true; }
+        }
+        buff = default;
+        return false;
+    }
+
+    // A sample older / newer than this around t = the entity was out of range there (no position).
+    private const int MaxGapMs = 1500;
+
+    /// <summary>Position + yaw at t (lerp between the two samples around it). False before the first sample, after the
+    /// last one (beyond the gap), or inside a hole in the samples.</summary>
+    public bool TrySample(int t, out float x, out float y, out float z, out float yaw)
+    {
+        x = y = z = 0f; yaw = float.NaN;
+        int n = T.Length;
+        if (n == 0 || t < T[0] - MaxGapMs) return false;
+        int i = Floor(t);
+        if (i < 0) { x = X[0]; y = Y[0]; z = Z[0]; yaw = Yaw[0]; return true; }   // just before the first sample
+        if (i == n - 1 || T[i + 1] - T[i] > MaxGapMs)
+        {
+            if (t - T[i] > MaxGapMs) return false;
+            x = X[i]; y = Y[i]; z = Z[i]; yaw = Yaw[i];
+            return true;
+        }
+        float f = (t - T[i]) / (float)Math.Max(1, T[i + 1] - T[i]);
+        x = X[i] + (X[i + 1] - X[i]) * f;
+        y = Y[i] + (Y[i + 1] - Y[i]) * f;
+        z = Z[i] + (Z[i + 1] - Z[i]) * f;
+        yaw = LerpYaw(Yaw[i], Yaw[i + 1], f);
+        return true;
+    }
+
+    /// <summary>Last recorded sample at or before t (the phantom BREACH spot). False when there is none.</summary>
+    public bool TryLast(int t, out float x, out float z)
+    {
+        int i = Floor(t);
+        if (i < 0) { x = z = 0f; return false; }
+        x = X[i]; z = Z[i];
+        return true;
+    }
+
+    // Index of the last sample with T ≤ t, −1 when t is before the first.
+    private int Floor(int t)
+    {
+        int lo = 0, hi = T.Length - 1, ans = -1;
+        while (lo <= hi)
+        {
+            int mid = (lo + hi) >> 1;
+            if (T[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+        }
+        return ans;
+    }
+
+    // Shortest-arc lerp in degrees; a NaN end takes the other one.
+    internal static float LerpYaw(float a, float b, float f)
+    {
+        if (float.IsNaN(a)) return b;
+        if (float.IsNaN(b)) return a;
+        float d = (b - a) % 360f;
+        if (d > 180f) d -= 360f; else if (d < -180f) d += 360f;
+        return a + d * f;
+    }
+}
+
+/// <summary>A buff on a recorded entity from its add to its remove (or the entity's despawn / the end of the file).
+/// Only the ids the replay needs (MechReplayLoader.BuffIds).</summary>
+internal struct ReplayBuff
+{
+    public long Target; public int Id, Start, End;
+    public int[]? Fx;              // PlayEffect ids the recorder captured for it (buff_add "fx" / buff_fx), null = none seen
+}
+
+internal struct ReplayTip { public int T, Id; }
+
+/// <summary>Party marker change: S4 scene-mark digit 0..9 (the recorder's "slot"), placed / moved (X, Z) or removed.</summary>
+internal struct ReplayMarker { public int T, Digit; public bool Removed; public float X, Z; }
+
+/// <summary>Rune Wheel run: start (tip 1008011 or a target-rune buff), success tip (0 = none), end, and its target rune
+/// (1 / 4, 0 = never seen) from RuneT on (the boss buff 829506 / 829509 first showing in this run).</summary>
+internal struct ReplayWheel { public int Start, Success, End, Rune, RuneT; }
+
+/// <summary>Timeline event (ticks + "Jump to"): Kind 0 = Rune Wheel, 1 = Phantom Ring, 2 = Pacman; N = its number.</summary>
+internal struct ReplayEvent { public int T; public byte Kind; public int N; }
+
+internal sealed class ReplayData
+{
+    public const byte EvWheel = 0, EvRing = 1, EvPacman = 2;
+
+    public string Path = "";
+    public int    Scene;
+    public string SceneName = "";
+    public long   Local;                 // the recording player's uuid (the minimap's white arrow)
+    public int    DurationMs;
+    public float  CenterX, CenterZ;      // non-Twilight recordings: the minimap is centred here (median local position)
+    public ReplayEnt[] Ents = Array.Empty<ReplayEnt>();
+    public readonly Dictionary<long, ReplayEnt> ByUuid = new();
+    public readonly Dictionary<int, ReplayEnt[]> ByBase = new();   // config id → its entities (raids record ~8k entities)
+    public ReplayEnt[] Players = Array.Empty<ReplayEnt>();
+
+    /// <summary>Every recorded entity with this config id (empty when none) — the per-tick loops walk these, not Ents.</summary>
+    public ReplayEnt[] Of(int baseId) => ByBase.TryGetValue(baseId, out var l) ? l : Array.Empty<ReplayEnt>();
+    public ReplayBuff[]   Buffs   = Array.Empty<ReplayBuff>();     // sorted by Start
+    public ReplayTip[]    Tips    = Array.Empty<ReplayTip>();      // sorted by T
+    public ReplayMarker[] Markers = Array.Empty<ReplayMarker>();   // sorted by T
+    public ReplayWheel[]  Wheels  = Array.Empty<ReplayWheel>();
+    public ReplayEvent[]  Events  = Array.Empty<ReplayEvent>();    // sorted by T
+
+    public bool IsTwilight => Scene >= 13031 && Scene <= 13033;
+
+    public ReplayEnt? Ent(long uuid) => ByUuid.TryGetValue(uuid, out var e) ? e : null;
+
+    /// <summary>The first entity with this config id alive at t, else null.</summary>
+    public ReplayEnt? FindBase(int baseId, int t)
+    {
+        if (!ByBase.TryGetValue(baseId, out var list)) return null;
+        foreach (var e in list) if (e.SpawnT <= t && t < e.DespawnT) return e;
+        return null;
+    }
+
+    /// <summary>A buff with this id on `target` (0 = any target) live at t.</summary>
+    public bool HasBuff(int id, long target, int t)
+    {
+        foreach (var b in Buffs)
+        {
+            if (b.Start > t) break;                            // sorted by start
+            if (b.Id == id && t < b.End && (target == 0 || b.Target == target)) return true;
+        }
+        return false;
+    }
+}

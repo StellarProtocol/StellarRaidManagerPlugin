@@ -58,6 +58,19 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     // static layer key → a change re-bakes once.
     public int UserQuarters;
     private const float CamConeHalfDeg = 45f, CamConeRadiusPx = 70f, CamConeAlpha = 0.2f;
+    // Developer Mechanic Replay (Plugin.MechanicReplay.cs): the view is RECORDED data → a yellow "REPLAY" tag in the top-left
+    // corner (approved prototype), so it can never be mistaken for the live map. Set per paint by the plugin.
+    public bool ReplayTag;
+    private static readonly ColorRgba ReplayTagC = Rgba(255, 204, 115, 1f);     // #ffcc73 (prototype --warn)
+    private static readonly ColorRgba ReplayTagText = Rgba(6, 33, 30, 1f);      // #06211e
+
+    private void DrawReplayTag()
+    {
+        const string word = "REPLAY";
+        float x0 = K(6f), y0 = K(6f), w = MinimapRaster.TextWidth(word, K(2f)) + K(10f), h = K(16f);
+        _r.FillRect(x0, y0, x0 + w, y0 + h, ReplayTagC, 1f);
+        _r.Text(word, x0 + w / 2f, y0 + h / 2f, K(2f), ReplayTagText, outline: false);
+    }
 
     // Party markers (Season 4 scene-mark DIGITS 0..9) as BADGES ("pins", not text — so they can't be confused with the
     // white "1F" tile labels): a filled disc (r 8 ≈ 16 px) in the marker colour, dark outline, soft drop shadow, the
@@ -120,6 +133,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         foreach (var reg in v.Regions) if (reg.Kind == MinimapRegionKind.Text) DrawRegion(reg);
         if (ShowMarkers) foreach (var m in v.Markers) DrawMarker(m.Digit, m.X, m.Z);
         if (v.Wheel != null) DrawWheelOver(v.Wheel);    // Rune Wheel diamonds + pills LAST, so they stay readable (.Wheel.cs)
+        if (ReplayTag) DrawReplayTag();
         _r.Upload();
     }
 
