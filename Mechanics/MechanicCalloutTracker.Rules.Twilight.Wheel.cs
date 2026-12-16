@@ -10,13 +10,13 @@ internal sealed class TeWheelView
     public int  Rune;                                   // target rune 1 / 4 (0 = not known yet)
     public readonly float[] Yaw = new float[3];         // ring model yaw (0 = +Z = north, growing clockwise from above)
     public readonly bool[]  HasYaw = new bool[3];
-    public readonly int[]   Count = new int[3];         // living players in the ring's turning zone
+    public readonly int[]   Count = new int[3];         // living players in the ring's turning zone (dev log only)
     public readonly int[]   Dir = new int[3];           // OBSERVED turn: +1 CW, −1 CCW, 0 stopped
     public readonly float[] Err = new float[3];         // error vs the solved relation (inner = 0): + = ahead (turn CCW)
-    public readonly float[] Eta = new float[3];         // seconds to align at 10°/s along the observed turn, −1 = none
+    public readonly float[] Eta = new float[3];         // seconds to align at the observed RELATIVE rate (vs inner), −1 = none
     public readonly bool[]  Wrong = new bool[3];        // turning away → Eta is the long way round (amber)
     public bool Aligned;
-    // Map pill per ring (approved prototype §5): line 1 = error "+12°" / "OK" / "REF", line 2 = "1 CW ~3S". English
+    // Map pill per ring (approved prototype §5): line 1 = error "+12°" / "OK" / "REF", line 2 = "CW ~3S" (turn + time; no player count, user 2026-12-16). English
     // capitals (the raster font), taken from cached string tables → no allocation per scan once warm.
     public readonly string[] Pill1 = { "", "", "" }, Pill2 = { "", "", "" };
     public readonly int[] Tone = new int[3];            // PillPlain / PillOk (green) / PillWrong (amber) / PillRef (inner)
@@ -31,7 +31,7 @@ internal sealed class TeWheelView
 // B); each of the 3 rings (103401/02/03) turns at 10°/s while players stand in its zone (odd = CW, even = CCW, none =
 // stops). Success = the rings at fixed offsets from each other within ≈5° (RUNE_WHEEL.txt). Row "Rune Wheel · Target
 // rune N", untimed, a green "ALIGNED" second line once aligned — no per-ring detail in the row (user 2026-12-14): the
-// per-ring errors / counts / turn live on the minimap overlay (pills, WheelPills below).
+// per-ring errors / turn / time live on the minimap overlay (pills, WheelPills below).
 // Starts: tip 1008011, boss cast 3395164, or the target / ring-layout buffs. ENDS (never sticks — user 2026-12-14), first of:
 // success (tip 1008013 / lit buffs 829513-15 / 829521-23 → "ALIGNED" 2 s, then removed), the boss target buff removed,
 // the ring-layout buffs 829502-04 removed, the boss gone (died / despawned / wipe), scene change (ResetScene), 180 s cap.
@@ -152,7 +152,9 @@ internal sealed partial class MechanicCalloutTracker
             if (MathF.Abs(rel) < TeWheelStopRate) continue;
             bool toward = (rel > 0f) == (e < 0f);
             w.Wrong[r] = !toward;
-            w.Eta[r] = (toward ? MathF.Abs(e) : 360f - MathF.Abs(e)) / TeWheelRate;
+            // The error closes at the RELATIVE rate (ring vs inner), not the fixed 10°/s: outer CW (+10) vs inner CCW (−10)
+            // closes 20°/s, so 105° is ~5 s, not ~10 s. |rel| ≥ TeWheelStopRate (checked above) bounds it to ≤ 180 s.
+            w.Eta[r] = (toward ? MathF.Abs(e) : 360f - MathF.Abs(e)) / MathF.Abs(rel);
         }
         w.Aligned = all;
     }
@@ -181,8 +183,8 @@ internal sealed partial class MechanicCalloutTracker
     // Error sign = where the ring's diamond sits from the target spoke, clockwise positive (= Err): a "+" ring must turn
     // CCW (even count), a "-" ring CW (odd count). ASCII minus — the raster font has no "−".
     private static readonly string[] TeErrText = new string[361];        // index = rounded error + 180
-    private const int TePillCounts = 25, TePillEtas = 42;                 // count 0..24, eta −1 (none) .. 40 s
-    private static readonly string[] TeLine2Text = new string[TePillCounts * 3 * TePillEtas];
+    private const int TePillEtas = 101;                                   // eta −1 (none) .. 99 s (longer clamps to 99)
+    private static readonly string[] TeLine2Text = new string[3 * TePillEtas];
 
     private static string TeErr(int e)
     {
@@ -190,11 +192,12 @@ internal sealed partial class MechanicCalloutTracker
         return TeErrText[e + 180] ??= (e > 0 ? "+" : e < 0 ? "-" : "") + Math.Abs(e) + "°";
     }
 
-    private static string TeLine2(int count, int dir, int eta)
+    // Line 2 = observed turn + time to align: "CW", "STOP ~9S", "CCW ~5S" (indexed dir × eta).
+    private static string TeLine2(int dir, int eta)
     {
-        count = Math.Clamp(count, 0, TePillCounts - 1); eta = Math.Clamp(eta, -1, TePillEtas - 2);
-        int i = (count * 3 + Math.Sign(dir) + 1) * TePillEtas + eta + 1;
-        return TeLine2Text[i] ??= count + (dir > 0 ? " CW" : dir < 0 ? " CCW" : " STOP") + (eta >= 0 ? " ~" + eta + "S" : "");
+        eta = Math.Clamp(eta, -1, TePillEtas - 2);
+        int i = (Math.Sign(dir) + 1) * TePillEtas + eta + 1;
+        return TeLine2Text[i] ??= (dir > 0 ? "CW" : dir < 0 ? "CCW" : "STOP") + (eta >= 0 ? " ~" + eta + "S" : "");
     }
 
     internal static void WheelPills(TeWheelView w)   // static: the dev "Test map" sample (MinimapTestViews) reuses it
@@ -207,7 +210,7 @@ internal sealed partial class MechanicCalloutTracker
             w.Tone[r] = r == 0 ? TeWheelView.PillRef : ok ? TeWheelView.PillOk
                       : w.Wrong[r] && eta >= 0 ? TeWheelView.PillWrong : TeWheelView.PillPlain;
             w.Pill1[r] = r == 0 ? "REF" : ok ? "OK" : w.Rune == 0 || !w.HasYaw[r] ? "?" : TeErr((int)MathF.Round(w.Err[r]));
-            w.Pill2[r] = TeLine2(w.Count[r], w.Dir[r], eta);
+            w.Pill2[r] = TeLine2(w.Dir[r], eta);
         }
     }
 }

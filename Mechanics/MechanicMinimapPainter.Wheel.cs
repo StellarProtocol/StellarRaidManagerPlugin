@@ -103,15 +103,20 @@ internal sealed partial class MechanicMinimapPainter
         _r.Text(digit, x, y, K(1.9f), WheelInk, outline: false);
     }
 
-    // Dark rounded pill (29 px tall, rx 6, fill 0.92), two centred lines: 11-px error word, 9.5-px count / turn / time.
+    // Dark rounded pill (34 px tall, rx 6, fill 0.92), two centred lines in the 5×7 font (approved prototype
+    // rm-wheel-pill-font.html, middle column): 2-px cells error word, 1.5-px cells turn / time ("CW ~5S"). Scales are
+    // passed in the raster's old 3×5 units (2.8 / 2.1 × 5/7 = 2.0 / 1.5 px cells). The rect is snapped to whole pixels
+    // like the snapped text, so the outline lands crisp.
     private void WheelPill(float cx, float cy, TeWheelView w, int r)
     {
         string l1 = w.Pill1[r], l2 = w.Pill2[r];
         int tone = w.Tone[r];
-        float s1 = K(2.2f), s2 = K(1.9f);
-        float tw = MathF.Max((l1.Length * 4 - 1) * s1, (l2.Length * 4 - 1) * s2);   // raster width (glyphs × 4 − 1) × scale
-        float hw = MathF.Max(K(46f), tw + K(12f)) / 2f, hh = K(14.5f);
-        int n = RoundRectPoly(cx - hw, cy - hh, cx + hw, cy + hh, K(6f));
+        float s1 = K(2.8f), s2 = K(2.1f);
+        float tw = MathF.Max(MinimapRaster.TextWidth(l1, s1), MinimapRaster.TextWidth(l2, s2));
+        float hw = MathF.Max(K(46f), tw + K(12f)) / 2f, hh = K(17f);
+        float x0 = MathF.Floor(cx - hw + 0.5f), y0 = MathF.Floor(cy - hh + 0.5f),
+              x1 = MathF.Floor(cx + hw + 0.5f), y1 = MathF.Floor(cy + hh + 0.5f);
+        int n = RoundRectPoly(x0, y0, x1, y1, K(6f));
         _r.FillPolygon(_poly, n, PillFillC, 0.92f);
         ColorRgba edge = tone == TeWheelView.PillOk ? WheelGreen : tone == TeWheelView.PillWrong ? WheelAmber : White;
         float edgeA = tone == TeWheelView.PillOk || tone == TeWheelView.PillWrong ? 1f : 0.35f;
@@ -119,8 +124,8 @@ internal sealed partial class MechanicMinimapPainter
             _r.Line(_poly[2 * j], _poly[2 * j + 1], _poly[2 * i], _poly[2 * i + 1], K(1.1f), edge, edgeA);
         ColorRgba c1 = tone == TeWheelView.PillOk ? WheelGreen : tone == TeWheelView.PillWrong ? WheelAmber
                      : tone == TeWheelView.PillRef ? PillRefC : White;
-        _r.Text(l1, cx, cy - K(6.5f), s1, c1, outline: false);
-        _r.Text(l2, cx, cy + K(6.5f), s2, tone == TeWheelView.PillWrong ? WheelAmber : White, outline: false);
+        _r.Text(l1, cx, cy - K(7.5f), s1, c1, outline: false);
+        _r.Text(l2, cx, cy + K(7.5f), s2, tone == TeWheelView.PillWrong ? WheelAmber : White, outline: false);
     }
 
     // Rounded rectangle outline into _poly (4 corner arcs × 5 points); returns the point count.

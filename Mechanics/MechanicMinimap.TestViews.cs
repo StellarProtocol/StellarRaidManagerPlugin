@@ -170,7 +170,8 @@ internal static class MinimapTestViews
     }
 
     // Rune Wheel overlay, approved prototype §5 state B: target rune 1, inner = reference (stopped), middle −12° turned the
-    // WRONG way by 2 players (amber, ~35 s), outer −34° turned CW by 1 player (~3 s). Pills built by the tracker's own code.
+    // WRONG way (amber "CCW ~35S"), outer −34° turned CW ("CW ~3S"). Pills built by the tracker's own code (Count only
+    // feeds the dev log — the pills no longer show it).
     private static readonly TeWheelView WheelSample = MakeWheelSample();
 
     private static TeWheelView MakeWheelSample()
