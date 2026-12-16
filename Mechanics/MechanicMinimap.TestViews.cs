@@ -21,6 +21,7 @@ internal static class MinimapTestViews
         ("Cursed Radiant Tomb", Tomb),
         ("Wasteland Court",  Wasteland),
         ("Towering Ruin",    Giant),
+        ("Twilight's Edge (Rune Wheel)", TwilightWheel),
     };
 
     private static void Team(MinimapView v, float ox, float oz, float spread)
@@ -165,6 +166,35 @@ internal static class MinimapTestViews
         v.Regions.Add(MinimapRegion.Line(mx, mz, mx - 40f, mz - 20f, 7, 10f));
         Team(v, s.Cx, s.Cz, 14f);
         v.Dots.Add(new MinimapDot { X = mx, Z = mz, Kind = MinimapDotKind.Monster, Slot = 7 });
+        return v;
+    }
+
+    // Rune Wheel overlay, approved prototype §5 state B: target rune 1, inner = reference (stopped), middle −12° turned the
+    // WRONG way (amber "CCW ~35S"), outer −34° turned CW ("CW ~3S"). Pills built by the tracker's own code (Count only
+    // feeds the dev log — the pills no longer show it).
+    private static readonly TeWheelView WheelSample = MakeWheelSample();
+
+    private static TeWheelView MakeWheelSample()
+    {
+        var w = new TeWheelView { Active = true, Rune = 1 };
+        // Yaws are the prototype's drawn bearings (210 / 18 / 86) minus GlyphBase(1) = 180, so the picture is unchanged.
+        float[] yaw = { 30f, 198f, 266f }, err = { 0f, -12f, -34f }, eta = { -1f, 34.8f, 3.4f };
+        int[] on = { 0, 2, 1 }, dir = { 0, -1, 1 };
+        for (int i = 0; i < 3; i++)
+        {
+            w.Yaw[i] = yaw[i]; w.HasYaw[i] = true; w.Err[i] = err[i]; w.Eta[i] = eta[i]; w.Count[i] = on[i]; w.Dir[i] = dir[i];
+        }
+        w.Wrong[1] = true;
+        MechanicCalloutTracker.WheelPills(w);
+        return w;
+    }
+
+    private static MinimapView TwilightWheel()
+    {
+        var s = MinimapArenas.Twilight; var v = Spec(s);
+        v.Wheel = WheelSample;
+        Team(v, s.Cx, s.Cz, 24f);
+        v.Dots.Add(new MinimapDot { X = s.Cx, Z = s.Cz + 32f, Kind = MinimapDotKind.Monster, Slot = 3 });
         return v;
     }
 }

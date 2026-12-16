@@ -188,27 +188,72 @@ internal sealed class MinimapRaster : IDisposable
         }
     }
 
-    // ── Tiny 3×5 bitmap font: digits plus 'F' and '?' (region labels "1F".."3F", markers 1..6). Scaled (float, so
-    // the "Minimap size" factor carries through — glyph cells are AA rects, fractional is fine); with `outline` a dark
-    // rim (scale/4, ≥ 1 px — 1 px at the base label scale 4) is drawn first so light text stays legible on any fill. ─
+    // ── 5×7 bitmap font: digits, A–Z, '?' / '#' / '+' / '-' / '°' / '~' / space (region labels "1F".."3F", markers 1..6,
+    // map words, Rune Wheel pills). Replaced the 3×5 font (approved prototype rm-wheel-pill-font.html, middle column, user
+    // 2026-12-16) on EVERY minimap. Callers keep passing the OLD 3×5 cell size as `scale` — the 5×7 cell is scale × 5/7, so
+    // every label keeps its visual height (7 × cell = 5 × scale). Glyphs are row-major strings, 5 cols × 7 rows.
+    // PIXEL-SNAPPED: the text origin is rounded to whole pixels and every cell edge is origin + round(index × cell), so
+    // adjacent cells share an edge exactly — fractional cells no longer leave soft AA seams inside the strokes (the 3×5
+    // font's fuzzy look at 1.3–2 px cells). With `outline` a dark rim (cell/4 rounded, ≥ 1 px) is drawn first so light
+    // text stays legible on any fill.
+    private const int GCols = 5, GRows = 7, GAdvance = GCols + 1;   // 1 blank column between glyphs
+    private const float GCellPerScale = 5f / 7f;
+
     private static readonly string[] Glyphs =
     {
-        "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
-        "111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111",
+        "01110100011001110101110011000101110", "00100011000010000100001000010001110", "01110100010000100010001000100011111",   // 0 1 2
+        "11110000010000101110000010000111110", "00010001100101010010111110001000010", "11111100001111000001000011000101110",   // 3 4 5
+        "00110010001000011110100011000101110", "11111000010001000100010000100001000", "01110100011000101110100011000101110",   // 6 7 8
+        "01110100011000101111000010001001100",                                                                                       // 9
     };
-    private const string GlyphF = "111100110100100", GlyphQ = "111001011000010", GlyphHash = "101111101111101";  // '#' = raid crystal press order "#N"
+    private const string GlyphQ = "01110100010000100010001000000000100",
+                         GlyphHash = "01010010101111101010111110101001010";   // '#' = raid crystal press order "#N"
+
+    // Capital letters A–Z (Twilight's Edge map words: "BREACH", "SAFE", ring names, the Rune Wheel dial). Lower case draws
+    // as upper case (like 'f' always did); space = a blank cell. Latin only, so every map/dial word is English in all
+    // languages. A C E F K O P R S T W come from the prototype; the rest are classic 5×7 LCD shapes.
+    private static readonly string[] Letters =
+    {
+        "01110100011000111111100011000110001", "11110100011000111110100011000111110", "01110100011000010000100001000101110",   // A B C
+        "11100100101000110001100011001011100", "11111100001000011110100001000011111", "11111100001000011110100001000010000",   // D E F
+        "01110100011000010111100011000101111", "10001100011000111111100011000110001", "01110001000010000100001000010001110",   // G H I
+        "00111000100001000010000101001001100", "10001100101010011000101001001010001", "10000100001000010000100001000011111",   // J K L
+        "10001110111010110101100011000110001", "10001100011100110101100111000110001", "01110100011000110001100011000101110",   // M N O
+        "11110100011000111110100001000010000", "01110100011000110001101011001001101", "11110100011000111110101001001010001",   // P Q R
+        "01111100001000001110000010000111110", "11111001000010000100001000010000100", "10001100011000110001100011000101110",   // S T U
+        "10001100011000110001100010101000100", "10001100011000110101101011010101010", "10001100010101000100010101000110001",   // V W X
+        "10001100011000101010001000010000100", "11111000010001000100010001000011111",                                          // Y Z
+    };
+    private const string GlyphSpace = "00000000000000000000000000000000000";
+    // Rune Wheel map pills ("+12°", "-34°", "CW ~3S"): plus, ASCII minus, degree (top-left ring), tilde.
+    private const string GlyphPlus  = "00000001000010011111001000010000000", GlyphMinus = "00000000000000011111000000000000000",
+                         GlyphDeg   = "01100100101001001100000000000000000", GlyphTilde = "00000000000100010101000100000000000";
 
     private static string? Glyph(char ch) =>
-        ch >= '0' && ch <= '9' ? Glyphs[ch - '0'] : ch == 'F' || ch == 'f' ? GlyphF : ch == '?' ? GlyphQ : ch == '#' ? GlyphHash : null;
+        ch >= '0' && ch <= '9' ? Glyphs[ch - '0'] : ch == '?' ? GlyphQ : ch == '#' ? GlyphHash : ch == ' ' ? GlyphSpace
+        : ch == '+' ? GlyphPlus : ch == '-' ? GlyphMinus : ch == '°' ? GlyphDeg : ch == '~' ? GlyphTilde
+        : ch >= 'A' && ch <= 'Z' ? Letters[ch - 'A'] : ch >= 'a' && ch <= 'z' ? Letters[ch - 'a'] : null;
+
+    // Round half up (JS Math.round, as the prototype) — MathF.Round's banker's rounding would make .5 edges alternate.
+    private static float Snap(float v) => MathF.Floor(v + 0.5f);
+
+    // Raster width in px of `text` at `scale` (old 3×5 cell size): glyphs × 6 − 1 cells of scale × 5/7. Callers that
+    // size a box around a label (Rune Wheel pills, the "#N" press order) use this so they track the font.
+    public static float TextWidth(string text, float scale)
+    {
+        int n = 0;
+        foreach (char ch in text) if (Glyph(ch) != null) n++;
+        return n == 0 ? 0f : (n * GAdvance - 1) * scale * GCellPerScale;
+    }
 
     public void Digits(string text, float cx, float cy, float scale, ColorRgba c) => Text(text, cx, cy, scale, c, outline: true);
 
     public void Text(string text, float cx, float cy, float scale, ColorRgba c, bool outline)
     {
-        int n = 0;
-        foreach (char ch in text) if (Glyph(ch) != null) n++;
-        if (n == 0) return;
-        float w = n * 4 * scale - scale, x0 = cx - w / 2f, y0 = cy - 2.5f * scale, rim = MathF.Max(1f, scale / 4f);
+        float w = TextWidth(text, scale);
+        if (w <= 0f || !(scale > 0f) || !float.IsFinite(cx) || !float.IsFinite(cy)) return;
+        float cell = scale * GCellPerScale;
+        float x0 = Snap(cx - w / 2f), y0 = Snap(cy - GRows * cell / 2f), rim = MathF.Max(1f, Snap(cell / 4f));
         var dark = new ColorRgba(0f, 0f, 0f, 1f);
         for (int pass = outline ? 0 : 1; pass < 2; pass++)
         {
@@ -217,14 +262,19 @@ internal sealed class MinimapRaster : IDisposable
             {
                 string? g = Glyph(ch);
                 if (g == null) continue;
-                for (int r = 0; r < 5; r++)
-                    for (int col = 0; col < 3; col++)
+                for (int r = 0; r < GRows; r++)
+                {
+                    // Shared integer edges: row r spans [y0 + round(r·cell), y0 + round((r+1)·cell)), ≥ 1 px.
+                    float gy0 = y0 + Snap(r * cell), gy1 = MathF.Max(y0 + Snap((r + 1) * cell), gy0 + 1f);
+                    for (int col = 0; col < GCols; col++)
                     {
-                        if (g[r * 3 + col] != '1') continue;
-                        float gx = x0 + (k * 4 + col) * scale, gy = y0 + r * scale;
-                        if (pass == 0) FillRect(gx - rim, gy - rim, gx + scale + rim, gy + scale + rim, dark, 0.85f);
-                        else           FillRect(gx, gy, gx + scale, gy + scale, c, 1f);
+                        if (g[r * GCols + col] != '1') continue;
+                        int gc = k * GAdvance + col;
+                        float gx0 = x0 + Snap(gc * cell), gx1 = MathF.Max(x0 + Snap((gc + 1) * cell), gx0 + 1f);
+                        if (pass == 0) FillRect(gx0 - rim, gy0 - rim, gx1 + rim, gy1 + rim, dark, 0.85f);
+                        else           FillRect(gx0, gy0, gx1, gy1, c, 1f);
                     }
+                }
                 k++;
             }
         }

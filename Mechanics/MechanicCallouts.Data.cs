@@ -191,7 +191,11 @@ internal static class MechanicCalloutData
     // Same as Mirror Judgment: every row is a rule (MechanicCalloutTracker.Rules.Moonveil*.cs) timed from warn starts.
     private static readonly (int Id, CalloutDef Def)[] Moonveil = { };
 
-    internal enum SceneKind { CursedTomb, SeaReef, Raid, GiantTower, Tina, WastelandCourt, MirrorJudgment, Moonveil }
+    // ── S4 raid Twilight's Edge, Phase I (boss Lampsis) — spec _scratch/s4dungeons/raid13031/SPEC_twilights_edge_p1.md ──
+    // Every row is a rule (MechanicCalloutTracker.Rules.Twilight*.cs): marks count to the drop / landing, not the buff end.
+    private static readonly (int Id, CalloutDef Def)[] Twilight = { };
+
+    internal enum SceneKind { CursedTomb, SeaReef, Raid, GiantTower, Tina, WastelandCourt, MirrorJudgment, Moonveil, Twilight }
 
     // A supported scene: its table rows plus the upstream backend filters (src-tauri .../minimap/scenes/*.rs):
     // `MechanicBuffs` = every buff id worth reading (table ids ∪ upstream mechanic_buff_ids — rules need e.g. the
@@ -294,6 +298,22 @@ internal static class MechanicCalloutData
                     1955, 1956, 1957,                           // mobbing Katana / Archer / Guitar Soul
                     190502, 190506, 3340180, 3340181, 3340182 },// dummies: Moonblade drop, Sonic spread, Guitar Rings
             new[] { 33420 });                                 // Plague Nappo
+        // Twilight's Edge: 13031 Hard (recorded), 13032 / 13033 share the arena (Nightmare's own Phase I skills are not
+        // handled yet). Buffs ride players (marks, lockout, DoT, Lightshaper), the boss (target rune) and the 3 rune-wheel
+        // rings (lit runes) → wide scan as everywhere.
+        Add("Twilight's Edge", SceneKind.Twilight, new[] { 13031, 13032, 13033 }, Twilight,
+            new[] { 829524, 829525,                           // Pacman marks 1 / 2
+                    829517, 829520,                           // Light Spear mark / explosion DoT (stacks)
+                    829435, 829526,                           // Phantom Ring action lockout / jump ban
+                    829405, 829406,                           // Dormant Ember: Lightshaper holder / ember object (Nightmare)
+                    829502, 829503, 829504,                   // Rune Wheel ring layout (on the 3 rings, dur 0 — wheel live)
+                    829506, 829509,                           // Rune Wheel target rune 1 / 4 (on the boss)
+                    829513, 829514, 829515, 829521, 829522, 829523 },   // Rune Wheel rings lit (success)
+            new[] { 103400,                                   // Lampsis
+                    103401, 103402, 103403,                   // rune wheel inner / middle / outer ring
+                    103404, 33962,                            // Light Spear (killable) / Lightbound Minion (phantom)
+                    2002413, 2002414 },                       // dummies: phantom-ring controller / giant scissors (Pacman)
+            new[] { 103400 });
         return map;
     }
 }

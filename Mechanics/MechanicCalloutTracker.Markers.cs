@@ -10,7 +10,7 @@ namespace Stellar.RaidManager;
 // server-synced "scene marks" (Marker-and-Raid-Coordination.md, top section): Lua SceneMarkService draws every placed
 // party mark (all placers, teammates' included) via ZIndicatorMgr.SetSceneMarkEffect(markType, …) and removes them via
 // RemoveSceneMarkEffect / ClearSceneMarkEffects. The C# side keeps them in
-//   ZIndicatorMgr (ZSingleton, global namespace) → private readonly Dictionary<int markType, SceneMarkEffectInfo>
+//   Panda.ZGame.ZIndicatorMgr (ZSingleton — namespace Panda.ZGame, NOT global) → private readonly Dictionary<int markType, SceneMarkEffectInfo>
 //   sceneMarkEffects_, SceneMarkEffectInfo { long EffectUid; GameObject Root }.
 // markType 1..10 shows digit markType−1 (tables/SceneMarkType.json: icon num0..num9, effect p_fx_dungeonsmask0(N−1)),
 // so everything downstream (MinimapView.Markers, the recorder) carries the DIGIT 0..9. Position = Root.transform.position.
@@ -61,7 +61,7 @@ internal sealed partial class MechanicCalloutTracker
             if (!_mkResolved)
             {
                 _mkResolved = true;
-                _mkMgrType = StellarInterop.FindType("ZIndicatorMgr");
+                _mkMgrType = StellarInterop.FindType("Panda.ZGame.ZIndicatorMgr");
                 if (_mkMgrType != null)
                 {
                     // ZSingleton<T>.IsCreated is a static on the generic base → FlattenHierarchy. GetSingleton's Instance

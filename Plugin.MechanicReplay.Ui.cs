@@ -1,0 +1,240 @@
+using System;
+using System.Globalization;
+using Stellar.Abstractions.Domain;
+using Stellar.Abstractions.Services;
+
+namespace Stellar.RaidManager;
+
+// ── Mechanic Replay — the window (approved prototype 2026-12-16, rm-mech-replay.html) ──────────────────────────────
+//
+// 520 px, ToolHeader "Mechanic Replay" + status ("No recording loaded" muted / "Loading…" / "Playing · mm:ss / mm:ss · 1×"
+// bold accent / "Paused · …") + ✕, then:
+//   RECORDING (hint "local file only · nothing is sent to the server"): file dropdown + Primary "Load" / Danger "Unload".
+//   PLAYBACK — nothing loaded: recessed -10s / Play / +10s + "--:-- / --:--" (as the prototype's state 1);
+//              loaded: timeline slider + event ticks (ReplayTickStrip) + legend; -10s / Play|Pause (Primary) / +10s,
+//              Speed dropdown, time; "Jump to" dropdown of the mechanic events.
+//   SHOW IN WORLD (loaded only): Rings (game models) / Players / Phantoms (v1: disabled) chips + "?", Place at "My position".
+// Opened from Mechanic Developer › TOOLS › Replay recording › Open, centred on it. ✕ = Unload (nothing lingers).
+public sealed partial class Plugin
+{
+    private IWindowControl? _rpWindow;
+    private WindowCenterer? _rpCenter;
+    private ReplayTickStrip? _rpTicks;
+
+    private const float RpWidth   = 520f;
+    private const float RpInner   = RpWidth - 24f - 20f;   // window padding 12 + panel padding 10, each side = 476
+    private const float RpLabelW  = 170f;                  // SHOW IN WORLD / Jump to labels (prototype 130; wider for ja / th / fil)
+    private const float RpTickH   = 8f;
+    private const float RpTickInset = 8f;                  // the slider knob's half width: its centre never reaches the track ends
+    private const string RpRecSection = "rm.mech.replay.rec.title", RpPlaySection = "rm.mech.replay.play.title",
+                         RpWorldSection = "rm.mech.replay.world.title";
+
+    private HelpTip RpTip(string titleKey, string section, string bodyKey)
+        => new(titleKey, section, HelpText(bodyKey), () => _rpWindow);
+
+    private void RegisterReplayWindow()
+    {
+        if (_rpWindow != null) return;
+        _rpTicks ??= new ReplayTickStrip((int)RpInner, (int)RpTickH);
+        _rpWindow = _services.Windows.Register(new WindowRegistration(
+            Spec: ToolSpec("raidmanager.mech.replay", "rm.mech.replay.title", new WindowRect(820f, 260f, RpWidth, 0f)),
+            Root: BuildReplayRoot(),
+            OnClose: CloseReplayWindow));
+        _rpCenter = _mechDevWindow != null
+            ? new WindowCenterer(_services.Framework, _rpWindow, WindowCenterer.CentreOf(_mechDevWindow)) : null;
+    }
+
+    private void RemoveReplayWindow()
+    {
+        UnloadReplay();
+        _rpCenter?.Stop(); _rpCenter = null;
+        if (_rpWindow != null && _openTip != null && ReferenceEquals(_openTip.Owner(), _rpWindow)) CloseHelp();
+        _rpWindow?.Remove(); _rpWindow = null;
+        _rpTicks?.Dispose(); _rpTicks = null;
+    }
+
+    private void OpenReplay() { _rpFilesAt = -10_000; _rpCenter?.OpenCentred(); }
+
+    // ✕ / framework close: the replay ends with its window (approved: "removed on … closing the window").
+    private void CloseReplayWindow()
+    {
+        UnloadReplay();
+        _rpWindow?.SetVisible(false);
+    }
+
+    private HudElement BuildReplayRoot()
+    {
+        Func<bool> loaded = () => _rp != null;
+        Func<bool> canLoad = () => !_rpLoading && _rpFiles.Length > 0;
+        return new ColumnElement(new HudElement[]
+        {
+            ToolHeader("callouts", () => _loc.T("rm.mech.replay.title"), RpStatus, CloseReplayWindow,
+                statusLive: () => _rp != null && _rpPlaying),
+            SectionPanel(() => _loc.T(RpRecSection), () => _loc.T("rm.mech.replay.rec.hint"),
+                new RowElement(new HudElement[]
+                {
+                    PillDropdown(() => _rpFileIdx, RpFileOptions, i => _rpFileIdx = i, RpInner - 80f - RowGap),
+                    new ConditionalElement(loaded,
+                        DangerButton(() => _loc.T("rm.mech.replay.unload"), UnloadReplay, LabelIn(80f)),
+                        PrimaryButton(() => _loc.T("rm.mech.replay.load"), LoadReplay, LabelIn(80f), canLoad)),
+                }, Gap: RowGap)),
+            new ConditionalElement(loaded, BuildReplayPlayback(), BuildReplayPlaybackIdle()),
+            new ConditionalElement(loaded, BuildReplayWorldPanel(), new SpacerElement(0f, 0.01f)),
+        }, Gap: 10f);
+    }
+
+    // Nothing loaded: the prototype's state 1 — the transport row recessed, no timeline.
+    private HudElement BuildReplayPlaybackIdle()
+    {
+        Func<bool> off = () => false;
+        return SectionPanel(() => _loc.T(RpPlaySection), null,
+            new RowElement(new HudElement[]
+            {
+                NeutralButton(() => _loc.T("rm.mech.replay.back"), NoClick, LabelIn(56f), off),
+                NeutralButton(() => _loc.T("rm.mech.replay.play"), NoClick, LabelIn(72f), off),
+                NeutralButton(() => _loc.T("rm.mech.replay.fwd"), NoClick, LabelIn(56f), off),
+                new SpacerElement(0f),
+                new TextElement(() => "--:-- / --:--", Color: () => MutedColor(), NoWrap: true, FontSize: 13) { Bold = true },
+            }, Gap: RowGap));
+    }
+
+    private HudElement BuildReplayPlayback()
+    {
+        return SectionPanel(() => _loc.T(RpPlaySection), null,
+            new ColumnElement(new HudElement[]
+            {
+                new SliderElement(() => _rp != null && _rp.DurationMs > 0 ? (float)(_rpT / _rp.DurationMs) : 0f,
+                    v => { if (_rp != null) RpSeek(Math.Clamp(v, 0f, 1f) * _rp.DurationMs); }, 0f, 1f)
+                    { SquareHandle = true, HandleSize = 16f },
+                new GameTextureElement(() => _rpTicks?.Texture!, (int)RpInner, (int)RpTickH),
+            }, Gap: 0.01f),
+            new RowElement(new HudElement[]
+            {
+                LegendItem(0, "rm.mech.n.runeWheel"), LegendItem(1, "rm.mech.n.phantomRing"), LegendItem(2, "rm.mech.n.pacman"),
+            }, Gap: 12f),
+            new RowElement(new HudElement[]
+            {
+                NeutralButton(() => _loc.T("rm.mech.replay.back"), () => RpSeek(_rpT - 10_000), LabelIn(56f)),
+                new ConditionalElement(() => _rpPlaying,
+                    PrimaryButton(() => _loc.T("rm.mech.replay.pause"), RpTogglePlay, LabelIn(72f)),
+                    PrimaryButton(() => _loc.T("rm.mech.replay.play"), RpTogglePlay, LabelIn(72f))),
+                NeutralButton(() => _loc.T("rm.mech.replay.fwd"), () => RpSeek(_rpT + 10_000), LabelIn(56f)),
+                PillDropdown(() => _rpSpeedIdx, RpSpeedOptions, RpSetSpeed, 120f),
+                new SpacerElement(0f),
+                new TextElement(RpTimeNow, Color: () => TextColor(), NoWrap: true, FontSize: 13) { Bold = true },
+            }, Gap: RowGap),
+            new RowElement(new HudElement[]
+            {
+                RowLabel("rm.mech.replay.jump", RpLabelW, null),
+                PillDropdown(RpEventSelected, () => _rpEventLabels, RpJumpTo, RpInner - RpLabelW - RowGap),
+            }, Gap: RowGap));
+    }
+
+    private HudElement BuildReplayWorldPanel() => SectionPanel(() => _loc.T(RpWorldSection), null,
+        SettingRow("rm.mech.replay.world.rings", RpLabelW, RpTip("rm.mech.replay.world.rings", RpWorldSection, "rm.mech.replay.help.rings"),
+            null, false, OnOffChip(() => _rpRings, v => { _rpRings = v; ApplyReplayWorld(); })),
+        SettingRow("rm.mech.replay.world.players", RpLabelW, RpTip("rm.mech.replay.world.players", RpWorldSection, "rm.mech.replay.help.players"),
+            null, false, OnOffChip(() => _rpPlayers, v => { _rpPlayers = v; RpBuildView(); })),
+        // Phantoms in the world: not in v1 (approved "may leave disabled") — recessed OFF chip.
+        SettingRow("rm.mech.replay.world.phantoms", RpLabelW, RpTip("rm.mech.replay.world.phantoms", RpWorldSection, "rm.mech.replay.help.phantoms"),
+            null, false, OnOffChip(() => false, _ => { }, () => false)),
+        new RowElement(new HudElement[]
+        {
+            RowLabel("rm.mech.replay.world.place", RpLabelW, null),
+            NeutralButton(() => _loc.T("rm.mech.replay.world.me"), RpPlaceHere, LabelIn(120f)),
+            new TextElement(() => _loc.T("rm.mech.replay.world.ahead"), Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
+        }, Gap: RowGap));
+
+    // Legend swatch (8 px, the tick colour) + muted 11 px name.
+    private HudElement LegendItem(int kind, string key) => new RowElement(new HudElement[]
+    {
+        new BubbleElement(new SpacerElement(8f, 8f))
+            { FillColorFn = () => ReplayTickStrip.Colors[kind], CornerRadius = 2f, PaddingX = 0f, PaddingY = 0f },
+        new TextElement(() => _loc.T(key), Color: () => MutedColor(), NoWrap: true, FontSize: 11),
+    }, Gap: 4f);
+
+    // ── cached texts (re-made only when the shown second / state / speed / language change) ──────────────────────
+    private string? _rpStatusLang;
+    private int _rpStatusSig = int.MinValue;
+    private string _rpStatus = "";
+
+    private string RpStatus()
+    {
+        int state = _rpLoading ? 1 : _rp == null ? (_rpFailed ? 2 : 0) : _rpPlaying ? 3 : 4;
+        int sec = _rp != null ? (int)(_rpT / 1000) : 0;
+        int sig = state * 1_000_000 + sec * 8 + _rpSpeedIdx;
+        if (sig == _rpStatusSig && string.Equals(_loc.Language, _rpStatusLang, StringComparison.Ordinal)) return _rpStatus;
+        _rpStatusSig = sig; _rpStatusLang = _loc.Language;
+        _rpStatus = state switch
+        {
+            1 => _loc.T("rm.mech.replay.status.loading"),
+            2 => _loc.T("rm.mech.replay.status.error"),
+            0 => _loc.T("rm.mech.replay.status.none"),
+            _ => _loc.TFormat(state == 3 ? "rm.mech.replay.status.playing" : "rm.mech.replay.status.paused",
+                    Mmss(sec), Mmss(_rp!.DurationMs / 1000), RpSpeedText[_rpSpeedIdx]),
+        };
+        return _rpStatus;
+    }
+
+    private int _rpTimeSec = -1;
+    private string _rpTimeText = "";
+
+    private string RpTimeNow()
+    {
+        int sec = _rp != null ? (int)(_rpT / 1000) : 0;
+        if (sec != _rpTimeSec) { _rpTimeSec = sec; _rpTimeText = Mmss(sec); }
+        return _rpTimeText;
+    }
+
+    private static string Mmss(int sec) => (sec / 60).ToString("00", CultureInfo.InvariantCulture) + ":" +
+                                          (sec % 60).ToString("00", CultureInfo.InvariantCulture);
+
+    private static readonly string[] RpSpeedText = { "0.25×", "0.5×", "1×", "2×", "4×" };
+    private string? _rpSpeedLang;
+    private readonly string[] _rpSpeedOpts = new string[RpSpeedText.Length];
+
+    private string[] RpSpeedOptions()
+    {
+        if (!string.Equals(_loc.Language, _rpSpeedLang, StringComparison.Ordinal))
+        {
+            _rpSpeedLang = _loc.Language;
+            for (int i = 0; i < RpSpeedText.Length; i++) _rpSpeedOpts[i] = _loc.TFormat("rm.mech.replay.speed", RpSpeedText[i]);
+        }
+        return _rpSpeedOpts;
+    }
+
+    // "Jump to": one entry per event ("Rune Wheel 6 · 17:11"), built once per load (and on a language change); the shown
+    // entry follows playback = the latest event at or before the current time.
+    private string[] _rpEventLabels = Array.Empty<string>();
+    private string? _rpEventLang;
+
+    private static readonly string[] RpEventKeys = { "rm.mech.n.runeWheel", "rm.mech.n.phantomRing", "rm.mech.n.pacman" };
+
+    private void RpBuildEventOptions()
+    {
+        _rpEventLang = _loc.Language;
+        var ev = _rp?.Events ?? Array.Empty<ReplayEvent>();
+        if (ev.Length == 0) { _rpEventLabels = new[] { _loc.T("rm.mech.replay.noEvents") }; return; }
+        var labels = new string[ev.Length];
+        for (int i = 0; i < ev.Length; i++)
+            labels[i] = _loc.TFormat("rm.mech.replay.event", _loc.T(RpEventKeys[ev[i].Kind]), ev[i].N, Mmss(ev[i].T / 1000));
+        _rpEventLabels = labels;
+    }
+
+    private int RpEventSelected()
+    {
+        if (!string.Equals(_loc.Language, _rpEventLang, StringComparison.Ordinal)) RpBuildEventOptions();
+        var ev = _rp?.Events;
+        if (ev == null || ev.Length == 0) return 0;
+        int t = (int)_rpT, sel = 0;
+        for (int i = 0; i < ev.Length && ev[i].T <= t; i++) sel = i;
+        return sel;
+    }
+
+    private void RpJumpTo(int i)
+    {
+        var ev = _rp?.Events;
+        if (ev == null || i < 0 || i >= ev.Length) return;
+        RpSeek(ev[i].T);                                       // exactly the tick: the dropdown keeps showing this event
+    }
+}

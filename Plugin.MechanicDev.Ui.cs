@@ -9,7 +9,8 @@ namespace Stellar.RaidManager;
 // ToolHeader ("Mechanic Developer", status "Scene <id> · <name> · supported/unsupported", ✕) over two top-aligned columns:
 //   left  = RECORDER (status, Start→Stop, Mark moment, Record bullets, Open recordings folder),
 //           DIAGNOSTIC LOGS (Mechanic logs, Log unknown buffs, Telegraph sizes + warnings, Countdown vs game timers),
-//           TUNING + TOOLS (Hit offsets → sub-window, Test map cycle, Death Recap on/off + Open last);
+//           TUNING + TOOLS (Hit offsets → sub-window, Test map cycle, Replay recording → Mechanic Replay window,
+//           Death Recap on/off + Open last);
 //   right = LIVE READOUT (recessed key/value list, Plugin.MechanicDev.Readout.cs).
 // Every row ends in "?" (the shared help popover). Rows never appear/disappear, so the window keeps its height.
 // Label widths: the longest label in any locale ("Ukuran telegraf + peringatan" id ≈ 200 px bold-13) fits 210. The
@@ -71,6 +72,8 @@ public sealed partial class Plugin
                             null, false, NeutralButtonAt(() => _loc.T("rm.mech.dev.edit"), OpenHitOffsets, DevPillW)),
                         SettingRow("rm.mech.dev.tools.testMap", DevLabelW, DevTip("rm.mech.dev.tools.testMap", ToolsSection, "rm.mech.dev.help.testMap"),
                             null, false, NeutralButton(TestMapPillText, NextTestMap, DevToolPillW - 24f)),
+                        SettingRow("rm.mech.dev.tools.replay", DevLabelW, DevTip("rm.mech.dev.tools.replay", ToolsSection, "rm.mech.dev.help.replay"),
+                            null, false, NeutralButton(() => _loc.T("rm.mech.dev.open"), OpenReplay, DevPillW)),   // Plugin.MechanicReplay*.cs
                         SettingRow("rm.mech.dev.tools.deathRecap", DevLabelW, DevTip("rm.mech.dev.tools.deathRecap", ToolsSection, "rm.mech.dev.help.deathRecap"),
                             null, false, OnOffChip(() => _drOn, SetDeathRecapOn),
                             NeutralButton(() => _loc.T("rm.mech.dev.openLast"), OpenLastRecap, DevPillW, () => _drOn)))),
