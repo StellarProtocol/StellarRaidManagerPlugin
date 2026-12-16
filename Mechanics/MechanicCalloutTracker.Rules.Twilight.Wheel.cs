@@ -25,6 +25,13 @@ internal sealed class TeWheelView
     // Solved offsets vs the inner ring (RUNE_WHEEL.txt §3, 4 successes): rune 1 mid +180 / outer −90; rune 4 mid +90 / outer −90.
     public static float Offset(int rune, int ring) =>
         ring == 0 ? 0f : rune == 1 ? (ring == 1 ? 180f : -90f) : rune == 4 ? (ring == 1 ? 90f : -90f) : 0f;
+
+    // Where the target glyph sits on the INNER ring, relative to that ring's model yaw (map drawing only — errors / pills /
+    // ETA are differences and never use it). Game show_data effect offsets of the ring-layout buffs 829502-04 (glyph fx
+    // p_fx_lampsis_illusiong01..04 on the ring's lookat_point; KB Mechanic-Callouts.md "Rune Wheel absolute glyph angles"):
+    // inner rune 1 at 180°, rune 4 at −90°. Every ring's glyph bearing = Yaw[r] − Offset(rune, r) + GlyphBase(rune) (matches
+    // the data: middle r1 0 / r4 180, outer r1 −90 / r4 0). Unknown rune → 0 (old behaviour).
+    public static float GlyphBase(int rune) => rune == 1 ? 180f : rune == 4 ? -90f : 0f;
 }
 
 // Rune Wheel (3395164): the boss gets a target rune (buff 829506 = rune 1 / 829509 = rune 4, dur 0 — no timer, spec option

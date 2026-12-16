@@ -12,7 +12,8 @@ namespace Stellar.RaidManager;
 //   • Under the dots (DrawWheelUnder): the dashed target SPOKE from the centre through the inner ring's diamond out to the
 //     arena wall, and an amber ARC on each off ring from its diamond back to the spoke (= its error).
 //   • Over everything (DrawWheelOver, last — after the party markers, so they stay readable while other mechanics draw
-//     on the same map): a numbered DIAMOND per ring at (ring yaw − its solved offset vs inner), green when that ring is
+//     on the same map): a numbered DIAMOND per ring at its target glyph (ring yaw − its solved offset vs inner + the
+//     inner glyph's base angle, TeWheelView.GlyphBase — game data, not yaw 0), green when that ring is
 //     within 5° (all three + "ALIGNED" near the centre once aligned), teal otherwise; then a dark 2-line PILL per ring
 //     on its band's edge — inner north, middle left, outer right (SCREEN directions, so they stay put under the user's
 //     "Map rotation" and clear of the diamonds' usual spots); amber outline + text for a ring turning the wrong way,
@@ -53,7 +54,7 @@ internal sealed partial class MechanicMinimapPainter
     private void DrawWheelUnder(TeWheelView w)
     {
         if (!WheelReady(w)) return;
-        float spoke = w.Yaw[0];
+        float spoke = w.Yaw[0] + TeWheelView.GlyphBase(w.Rune);   // the inner ring's target glyph, not its yaw-0 point
         var (ox, oy) = L(0, 0);
         var (ex, ey) = Bearing(spoke, MechanicCalloutTracker.TeArenaR);
         DashedSegment(ox, oy, ex, ey, K(1.2f), K(4f), K(3f), WheelSpokeC, 0.35f);
@@ -80,7 +81,7 @@ internal sealed partial class MechanicMinimapPainter
         for (int r = 0; r < 3; r++)
         {
             if (!w.HasYaw[r]) continue;
-            var (x, y) = Bearing(w.Yaw[r] - TeWheelView.Offset(w.Rune, r), RingMid(r));
+            var (x, y) = Bearing(w.Yaw[r] - TeWheelView.Offset(w.Rune, r) + TeWheelView.GlyphBase(w.Rune), RingMid(r));
             bool green = aligned || (r > 0 && w.Tone[r] == TeWheelView.PillOk);
             WheelDiamond(x, y, green ? WheelGreen : WheelTeal, w.Rune == 4 ? DigitText[4] : DigitText[1]);
         }

@@ -177,7 +177,8 @@ internal static class MinimapTestViews
     private static TeWheelView MakeWheelSample()
     {
         var w = new TeWheelView { Active = true, Rune = 1 };
-        float[] yaw = { 210f, 18f, 86f }, err = { 0f, -12f, -34f }, eta = { -1f, 34.8f, 3.4f };
+        // Yaws are the prototype's drawn bearings (210 / 18 / 86) minus GlyphBase(1) = 180, so the picture is unchanged.
+        float[] yaw = { 30f, 198f, 266f }, err = { 0f, -12f, -34f }, eta = { -1f, 34.8f, 3.4f };
         int[] on = { 0, 2, 1 }, dir = { 0, -1, 1 };
         for (int i = 0; i < 3; i++)
         {
