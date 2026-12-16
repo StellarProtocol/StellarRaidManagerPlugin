@@ -266,7 +266,7 @@
   "rm.mech.replay.file": "{0} · {1} · {2} MB",
   "rm.mech.replay.fwd": "+10s",
   "rm.mech.replay.help.phantoms": "Phantoms in the world are not available yet. The replay minimap already shows them.",
-  "rm.mech.replay.help.players": "Shows the recorded players on the replay minimap.",
+  "rm.mech.replay.help.players": "Shows the recorded players on the replay minimap, and in front of you as their real characters, moving along their recorded paths (up to 20). Each player's look is read from the server once; only you see them.",
   "rm.mech.replay.help.rings": "Shows the three rune-wheel rings as the game's own models in front of you, turned by the recorded angle. Only you see them. Twilight's Edge recordings only.",
   "rm.mech.replay.jump": "Jump to",
   "rm.mech.replay.load": "Load",

@@ -11,7 +11,8 @@ namespace Stellar.RaidManager;
 //
 // Plays a Mechanic Recorder file back: the minimap shows the recorded scene (yellow REPLAY tag; the drawing seam is
 // MechanicCalloutTracker.Replay.cs), and the Twilight's Edge rune-wheel rings can be spawned locally in the world, turned
-// by their recorded yaw (Plugin.MechanicReplay.World.cs). Window: Plugin.MechanicReplay.Ui.cs. LOCAL ONLY — the file is
+// by their recorded yaw (Plugin.MechanicReplay.World.cs); the recorded players can be summoned as their real characters
+// and moved along their recorded paths (Plugin.MechanicReplay.Players.cs). Window: Plugin.MechanicReplay.Ui.cs. LOCAL ONLY — the file is
 // read from disk and nothing is sent to the server (no Lua, no network call).
 //
 // Lifecycle: Load parses OFF the main thread (MechReplayLoader on Task.Run → IFramework.Post back). Everything is torn
@@ -147,6 +148,7 @@ public sealed partial class Plugin
         RpPlaceAnchor();                                       // world anchor = 12 m ahead of me (World.cs)
         _rpTick ??= _services.Framework.Every(TimeSpan.FromMilliseconds(100), ReplayTick);
         ApplyReplayWorld();
+        RpPlayersInit();                                       // Players.cs: slots only — the tick summons
         RpBuildView();
         _mechMapPaintedVersion = int.MinValue;
         _services.Log.Info($"[MechReplay] loaded {Path.GetFileName(path)}: scene {data.Scene}, {data.Ents.Length} entities, " +
@@ -161,6 +163,7 @@ public sealed partial class Plugin
         _rpLoading = false;
         _rpTick?.Dispose(); _rpTick = null;
         RemoveReplayWorld();                                   // World.cs: recycle models, drop the per-frame tick
+        RpPlayersClear("unload");                              // Players.cs: release every player summon
         bool had = _rp != null;
         _rp = null; _rpView = null; _rpPlaying = false; _rpClock.Reset(); _rpT = 0;
         _rpEventLabels = Array.Empty<string>();
@@ -218,6 +221,7 @@ public sealed partial class Plugin
             RpAdvance();
             RpBuildView();
             RpWorldTick();                                     // World.cs: model load → place (10 Hz part)
+            RpPlayersTick();                                   // Players.cs: summons follow the recording
         }
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] tick failed: {ex.Message}"); UnloadReplay(); }
     }

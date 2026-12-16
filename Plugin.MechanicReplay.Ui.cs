@@ -13,7 +13,8 @@ namespace Stellar.RaidManager;
 //   PLAYBACK — nothing loaded: recessed -10s / Play / +10s + "--:-- / --:--" (as the prototype's state 1);
 //              loaded: timeline slider + event ticks (ReplayTickStrip) + legend; -10s / Play|Pause (Primary) / +10s,
 //              Speed dropdown, time; "Jump to" dropdown of the mechanic events.
-//   SHOW IN WORLD (loaded only): Rings (game models) / Players / Phantoms (v1: disabled) chips + "?", Place at "My position".
+//   SHOW IN WORLD (loaded only): Rings (game models) / Players (minimap + summoned characters, Players.cs) / Phantoms (v1:
+//   disabled) chips + "?", Place at "My position".
 // Opened from Mechanic Developer › TOOLS › Replay recording › Open, centred on it. ✕ = Unload (nothing lingers).
 public sealed partial class Plugin
 {
@@ -134,7 +135,7 @@ public sealed partial class Plugin
         SettingRow("rm.mech.replay.world.rings", RpLabelW, RpTip("rm.mech.replay.world.rings", RpWorldSection, "rm.mech.replay.help.rings"),
             null, false, OnOffChip(() => _rpRings, v => { _rpRings = v; ApplyReplayWorld(); })),
         SettingRow("rm.mech.replay.world.players", RpLabelW, RpTip("rm.mech.replay.world.players", RpWorldSection, "rm.mech.replay.help.players"),
-            null, false, OnOffChip(() => _rpPlayers, v => { _rpPlayers = v; RpBuildView(); })),
+            null, false, OnOffChip(() => _rpPlayers, RpSetPlayers)),
         // Phantoms in the world: not in v1 (approved "may leave disabled") — recessed OFF chip.
         SettingRow("rm.mech.replay.world.phantoms", RpLabelW, RpTip("rm.mech.replay.world.phantoms", RpWorldSection, "rm.mech.replay.help.phantoms"),
             null, false, OnOffChip(() => false, _ => { }, () => false)),

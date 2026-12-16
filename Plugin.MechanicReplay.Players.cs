@@ -1,0 +1,207 @@
+using System;
+using Stellar.Abstractions.Domain;
+using Stellar.Abstractions.Services;
+using UnityEngine;
+
+namespace Stellar.RaidManager;
+
+// ── Mechanic Replay — SHOW IN WORLD › Players: the recorded players as their REAL characters (proof of concept) ───────
+//
+// "Players" ON + a recording loaded + an anchor placed: every recorded player present at the replay time is summoned
+// through the framework summon service (IPluginServices.Summons, framework ≥ 2.38 — Framework-Summon-Service.md): a LOCAL
+// model with the player's own look (one look read from the server per summon, nobody else sees it). charId = uuid >> 16
+// (a player uuid is charId << 16 | 640 — the framework's SummonHideCounts.PlayerUuid; the recorder's "local" uuid
+// 14650049152 → charId 223542, low 16 bits 640). Options: no Unique (we track our own handles), no HideReal (the real
+// players are usually not around — and the local player stays visible), SceneBound (a cutscene / zone change ends it; the
+// next tick summons again).
+// Placement = the ring transform (World.cs): world = anchor + (recorded − origin); origin = the Twilight arena centre
+// (0, floor 350, 0), else the minimap's centre at the local player's first recorded height. Yaw = the recorded yaw as is
+// (same convention as ISummoned.MoveTo: 0 = +Z, 90 = +X). Motion at 10 Hz (ReplayTick): ReplayEnt.TrySample interpolates
+// (linear position, shortest-arc yaw); MoveTo only past a small epsilon, so a paused replay costs nothing. No walk / run
+// clip: the models slide (POC). PlayIdle once after Ready (retried each tick while the idle clip still loads).
+// Presence: alive in the recording (SpawnT ≤ t < DespawnT) AND sampled at t (the recorder only samples within 80 m).
+// Absent for > RpPlGraceMs (real time) → released; present again → summoned again. New requests are staggered: at most ONE
+// per tick, ≤ SummonOptions.MaxSummons (20, every plugin together; a null answer backs off 3 s).
+// Released on: chip OFF, Unload / window close / scene change / Developer Mode off / dispose (all through UnloadReplay →
+// RpPlayersClear). A framework release (StateChanged → Released) only drops our handle — no game call on it (the model is
+// already recycled, Framework-Summon-Service.md "Released fires AFTER the model was recycled").
+// Performance (Plugin-Performance-Rules §7): the per-tick loop walks a fixed array, binary-searches the samples and writes
+// a Position3D by value — nothing allocates once the summons exist; Summon / StateChanged closures are per request (cold).
+public sealed partial class Plugin
+{
+    private const long  RpPlGraceMs = 2000;                  // absent this long (real time) → release
+    private const long  RpPlRetryMs = 3000;                  // Summon answered null (cap / not available) → wait
+    private const long  RpPlFailRetryMs = 15_000;            // a failed build → try that player again much later
+    private const float RpPlMoveEps = 0.02f, RpPlYawEps = 0.5f;
+    private const int   RpPlayerType = 640;                  // low 16 bits of a player uuid
+
+    private sealed class RpPlayer
+    {
+        public ReplayEnt Ent = null!;
+        public long CharId;
+        public ISummoned? H;
+        public Action? OnState;
+        public bool Idled, Placed;
+        public Vector3 Last;
+        public float LastYaw;
+        public long AbsentSince, RetryAt;
+    }
+    private RpPlayer[] _rpPl = Array.Empty<RpPlayer>();
+    private int _rpPlLive;                                   // handles we hold (loading or ready)
+
+    // On load (OnReplayLoaded): one slot per recorded player with a valid charId. No summons yet — the tick starts them.
+    private void RpPlayersInit()
+    {
+        RpPlayersClear("reload");
+        if (_rp == null) return;
+        int n = 0;
+        var slots = new RpPlayer[_rp.Players.Length];
+        foreach (var e in _rp.Players)
+        {
+            if ((e.Uuid & 0xFFFF) != RpPlayerType || (e.Uuid >> 16) <= 0) continue;
+            slots[n++] = new RpPlayer { Ent = e, CharId = e.Uuid >> 16 };
+        }
+        Array.Resize(ref slots, n);
+        _rpPl = slots;
+    }
+
+    /// <summary>Releases every replay summon and forgets the slots (Unload and everything that ends the replay).</summary>
+    private void RpPlayersClear(string why)
+    {
+        int released = RpPlayersReleaseAll();
+        _rpPl = Array.Empty<RpPlayer>();
+        if (released > 0) _services.Log.Info($"[MechReplay] released {released} player summon(s) ({why})");
+    }
+
+    private int RpPlayersReleaseAll()
+    {
+        int n = 0;
+        foreach (var p in _rpPl) if (p.H != null) { RpPlRelease(p); n++; }
+        _rpPlLive = 0;
+        return n;
+    }
+
+    // Our own release: unsubscribe + drop the handle FIRST, then Release (its Released event must not reach our slot).
+    private void RpPlRelease(RpPlayer p)
+    {
+        var h = p.H;
+        if (h == null) return;
+        if (p.OnState != null) h.StateChanged -= p.OnState;
+        p.H = null; p.OnState = null; p.Idled = p.Placed = false; p.AbsentSince = 0;
+        _rpPlLive = Math.Max(0, _rpPlLive - 1);
+        try { h.Release(); } catch (Exception ex) { _services.Log.Warning($"[MechReplay] summon release failed: {ex.Message}"); }
+    }
+
+    // Chip toggle: act now instead of on the next tick.
+    private void RpSetPlayers(bool on)
+    {
+        _rpPlayers = on;
+        RpBuildView();
+        if (!on && _rpPlLive > 0) _services.Log.Info($"[MechReplay] released {RpPlayersReleaseAll()} player summon(s) (Players off)");
+        else RpPlayersTick();
+    }
+
+    // The arena point that maps onto the anchor (the same transform the ring models use).
+    private Vector3 RpOrigin()
+    {
+        if (_rp!.IsTwilight) return new Vector3(0f, MechanicCalloutTracker.TeFloorY, 0f);
+        var me = _rp.Ent(_rp.Local);
+        float y = me != null && me.Y.Length > 0 ? me.Y[0] : 0f;
+        return new Vector3(_rp.CenterX, y, _rp.CenterZ);
+    }
+
+    // 10 Hz (ReplayTick): presence, staggered summon requests, MoveTo on change.
+    private void RpPlayersTick()
+    {
+        if (_rp == null || _rpPl.Length == 0) return;
+        if (!_rpPlayers || !_rpHasAnchor || !_devMode)
+        {
+            if (_rpPlLive > 0) _services.Log.Info($"[MechReplay] released {RpPlayersReleaseAll()} player summon(s) (not shown)");
+            return;
+        }
+        int t = (int)_rpT;
+        long now = Environment.TickCount64;
+        Vector3 origin = RpOrigin();
+        // Not available (scene settling / loading): no request this tick, and no per-player "not started" log spam.
+        bool requested = !_services.Summons.IsAvailable;
+        foreach (var p in _rpPl)
+        {
+            var e = p.Ent;
+            float x = 0f, y = 0f, z = 0f, yaw = float.NaN;
+            bool present = t >= e.SpawnT && t < e.DespawnT && e.TrySample(t, out x, out y, out z, out yaw);
+            if (!present)
+            {
+                if (p.H == null) continue;
+                if (p.AbsentSince == 0) p.AbsentSince = now;
+                else if (now - p.AbsentSince > RpPlGraceMs)
+                {
+                    RpPlRelease(p);
+                    _services.Log.Info($"[MechReplay] summon {e.Name} (charId {p.CharId}): released (not in the recording at {t / 1000}s)");
+                }
+                continue;
+            }
+            p.AbsentSince = 0;
+            if (float.IsNaN(yaw)) yaw = p.H != null && p.Placed ? p.LastYaw : 0f;
+            var at = _rpAnchor + new Vector3(x - origin.x, y - origin.y, z - origin.z);
+            if (p.H == null)
+            {
+                if (!requested && now >= p.RetryAt && _rpPlLive < SummonOptions.MaxSummons) requested = RpPlSummon(p, at, yaw, now);
+                continue;
+            }
+            if (p.H.State != SummonState.Ready) continue;
+            if (!p.Idled) p.Idled = p.H.PlayIdle();          // false while the idle clip loads → next tick
+            if (p.Placed && (at - p.Last).sqrMagnitude < RpPlMoveEps * RpPlMoveEps
+                && MathF.Abs(ReplayEnt.LerpYaw(p.LastYaw, yaw, 1f) - p.LastYaw) < RpPlYawEps) continue;
+            p.Last = at; p.LastYaw = yaw; p.Placed = true;
+            p.H.MoveTo(new Position3D(at.x, at.y, at.z), yaw);
+        }
+    }
+
+    // One summon request (cold: one handle + one closure). True = a request was sent (the stagger counts it).
+    private bool RpPlSummon(RpPlayer p, Vector3 at, float yaw, long now)
+    {
+        ISummoned? h;
+        try
+        {
+            h = _services.Summons.Summon(p.CharId, new SummonOptions
+            {
+                Unique = false, HideReal = false, SceneBound = true,
+                At = new Position3D(at.x, at.y, at.z), Yaw = yaw,
+            });
+        }
+        catch (Exception ex) { h = null; _services.Log.Warning($"[MechReplay] summon {p.Ent.Name} failed: {ex.Message}"); }
+        if (h == null)
+        {
+            p.RetryAt = now + RpPlRetryMs;
+            _services.Log.Info($"[MechReplay] summon {p.Ent.Name} (charId {p.CharId}): not started (unavailable or cap) — retry in {RpPlRetryMs / 1000}s");
+            return false;
+        }
+        p.H = h; p.Idled = p.Placed = false; p.AbsentSince = 0;
+        p.Last = at; p.LastYaw = yaw;
+        _rpPlLive++;
+        p.OnState = () => RpPlStateChanged(p, h);
+        h.StateChanged += p.OnState;
+        _services.Log.Info($"[MechReplay] summon {p.Ent.Name} (charId {p.CharId}): requested ({h.State})");
+        if (h.State != SummonState.Loading) RpPlStateChanged(p, h);   // answered synchronously (Ready / Failed)
+        return true;
+    }
+
+    // Main thread (framework). Only bookkeeping on Failed / Released — the model may already be recycled.
+    private void RpPlStateChanged(RpPlayer p, ISummoned h)
+    {
+        if (!ReferenceEquals(p.H, h)) return;                 // a handle we already let go of
+        var st = h.State;
+        _services.Log.Info($"[MechReplay] summon {p.Ent.Name} (charId {p.CharId}): {st}" +
+                           (st == SummonState.Failed ? $" — {h.FailReason}" : ""));
+        if (st == SummonState.Ready)
+        {
+            p.Placed = false;                                 // the tick writes the CURRENT replay spot next (it moved on)
+            return;
+        }
+        if (st != SummonState.Failed && st != SummonState.Released) return;
+        if (p.OnState != null) h.StateChanged -= p.OnState;
+        p.H = null; p.OnState = null; p.Idled = p.Placed = false;
+        _rpPlLive = Math.Max(0, _rpPlLive - 1);
+        p.RetryAt = Environment.TickCount64 + (st == SummonState.Failed ? RpPlFailRetryMs : RpPlRetryMs);
+    }
+}

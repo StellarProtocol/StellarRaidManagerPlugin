@@ -266,7 +266,7 @@
   "rm.mech.replay.file": "{0} · {1} · {2} MB",
   "rm.mech.replay.fwd": "+10s",
   "rm.mech.replay.help.phantoms": "ワールドへの幻影表示はまだ使えません。再生ミニマップには表示されます。",
-  "rm.mech.replay.help.players": "記録されたプレイヤーを再生ミニマップに表示します。",
+  "rm.mech.replay.help.players": "記録されたプレイヤーを再生ミニマップに表示し、目の前にも本人の姿で出して記録どおりに動かします（最大20人）。各プレイヤーの外見をサーバーから一度だけ読み込みます。見えるのはあなただけです。",
   "rm.mech.replay.help.rings": "ルーンホイールの3つのリングをゲームのモデルとして目の前に表示し、記録された角度で回転させます。自分にだけ見えます。Twilight's Edge の記録のみ。",
   "rm.mech.replay.jump": "ジャンプ",
   "rm.mech.replay.load": "読込",

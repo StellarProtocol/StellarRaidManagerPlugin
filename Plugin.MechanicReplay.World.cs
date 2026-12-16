@@ -23,7 +23,8 @@ namespace Stellar.RaidManager;
 // Visibility: after load, ZModelHelper.SetRenderLayerMaskByRenderType(model, RENDERING_LAYER_MASK_DEFAULT, All) once
 // (harmless if already default). If the models still don't draw, the next step is the layer fix (SetAttrGoLayer) from
 // ECS-Animation-Rukhanka.md — not applied blind because a wrong layer changes collisions. The collision floor 103404 /
-// 103405 is never spawned. Players stay minimap-only in v1 (no cheap world marker exists). Phantoms: not in v1.
+// 103405 is never spawned. Players: summoned as their real characters (Plugin.MechanicReplay.Players.cs, same anchor
+// transform). Phantoms: not in v1.
 // Every model is recycled (RecycleModelByLua, RecycleModel fallback) on Unload / window close / scene change /
 // Developer Mode off / dispose (UnloadReplay → RemoveReplayWorld).
 public sealed partial class Plugin

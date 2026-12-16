@@ -266,7 +266,7 @@
   "rm.mech.replay.file": "{0} · {1} · {2} MB",
   "rm.mech.replay.fwd": "+10s",
   "rm.mech.replay.help.phantoms": "Bayangan di dunia belum tersedia. Minimap putar ulang sudah menampilkannya.",
-  "rm.mech.replay.help.players": "Menampilkan pemain yang direkam di minimap putar ulang.",
+  "rm.mech.replay.help.players": "Menampilkan pemain yang direkam di minimap putar ulang, dan di depanmu sebagai karakter asli mereka, bergerak mengikuti jalur yang direkam (maks. 20). Tampilan tiap pemain dibaca dari server sekali; hanya kamu yang melihatnya.",
   "rm.mech.replay.help.rings": "Menampilkan tiga cincin Roda Rune sebagai model game di depanmu, diputar sesuai sudut yang direkam. Hanya kamu yang melihatnya. Hanya untuk rekaman Twilight's Edge.",
   "rm.mech.replay.jump": "Lompat ke",
   "rm.mech.replay.load": "Muat",
