@@ -24,11 +24,21 @@ namespace Stellar.RaidManager;
 // the 10 Hz check compares ints. Spawns go through delegates bound once (no Invoke / boxing); paths are static strings.
 // Every uid is removed before the ring models are recycled (RemoveReplayWorld → RpRunesClear), which covers Unload,
 // the "Rings" chip off, window close, Developer Mode off, scene change and dispose.
+// Scale: game show_data (EffectDataShare) plays every base AND lit glyph at scale (4,4,4); AddWeaponEffect has no scale
+// param, so right after the spawn we set it the game's own way — ZEffectManager.GetEffectContext(uid).Scale (dump.cs
+// EffectContext.Scale → TransformDataComp.Scale, applied by ZEffect.calculateTransform's doScale on load, which also
+// drives ZEffectScale particle/texture scaling). OffsetModel is pinned to None so the lookat_point offset is NOT
+// multiplied by the scale (the radii above are already metres). If the effect is somehow already loaded at that point
+// (the init transform pass ran before our set), the effect root's localScale is set directly as well — the offset lives
+// on that same root's localPosition, so scaling its localScale never moves it.
 public sealed partial class Plugin
 {
     private static readonly string[] RpFxPrefix = { "effect/boss/lapuxisi/", "boss/lapuxisi/" };
     private const string RpFxPoint = "lookat_point";
     private const long RpFxProbeTimeoutMs = 8_000;
+    private const float GlyphScale = 4f;                       // show_data scale (4,4,4) for illusiong01..04 + illusiongjihuo01/04
+    private static readonly Vector3 RpFxScale = new(GlyphScale, GlyphScale, GlyphScale);
+    private bool _rpFxScaleWarned;
 
     // [variant][rune 1..4 → 0..3] base glyph paths; [variant][0 = rune 1, 1 = rune 4] lit glyph paths.
     private static readonly string[][] RpFxBasePath = BuildPaths("p_fx_lampsis_illusiong0", 1, 2, 3, 4);
@@ -135,7 +145,16 @@ public sealed partial class Plugin
         uid = 0;
         try { uid = _rpFxAdd!(mgr, model, path, off, Quaternion.Euler(0f, yaw, 0f)); }
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] rune glyph AddWeaponEffect failed: {ex.InnerException?.Message ?? ex.Message} — glyphs off"); }
-        if (uid != 0) return true;
+        if (uid != 0)
+        {
+            // Once per uid, at spawn — never polled. A failure leaves the glyph at native size (still useful), logged once.
+            try { _rpFxSetScale!(mgr, uid, RpFxScale); }
+            catch (Exception ex)
+            {
+                if (!_rpFxScaleWarned) { _rpFxScaleWarned = true; _services.Log.Warning($"[MechReplay] rune glyph scale failed: {ex.InnerException?.Message ?? ex.Message}"); }
+            }
+            return true;
+        }
         if (!_rpFxDead) { _rpFxDead = true; RpRunesClear(); }
         return false;
     }
@@ -224,6 +243,7 @@ public sealed partial class Plugin
     private static Func<object, object, string, Vector3, Quaternion, long>? _rpFxAdd;
     private static Action<object, long>? _rpFxRemove;
     private static Func<object, long, int>? _rpFxStatus;
+    private static Action<object, long, Vector3>? _rpFxSetScale;
 
     private bool RpFxBind()
     {
@@ -233,7 +253,7 @@ public sealed partial class Plugin
         {
             var mgrT = StellarInterop.FindType("Panda.ZEffect.ZEffectManager") ?? throw new InvalidOperationException("ZEffectManager not found");
             var modelT = StellarInterop.FindType("Panda.ZGame.ZModel") ?? throw new InvalidOperationException("ZModel not found");
-            MethodInfo? add = null, remove = null, get = null;
+            MethodInfo? add = null, remove = null, get = null, getCtx = null;
             foreach (var mi in mgrT.GetMethods(BindingFlags.Public | BindingFlags.Instance))
             {
                 var p = mi.GetParameters();
@@ -241,8 +261,10 @@ public sealed partial class Plugin
                     && p[6].ParameterType == typeof(Vector3) && p[7].ParameterType == typeof(Quaternion)) add = mi;
                 else if (mi.Name == "RemoveEffect" && p.Length == 1 && p[0].ParameterType == typeof(long)) remove = mi;
                 else if (mi.Name == "GetEffect" && p.Length == 1 && p[0].ParameterType == typeof(long)) get = mi;
+                else if (mi.Name == "GetEffectContext" && p.Length == 1 && p[0].ParameterType == typeof(long)) getCtx = mi;
             }
-            if (add == null || remove == null || get == null) throw new InvalidOperationException("AddWeaponEffect / RemoveEffect / GetEffect not found");
+            if (add == null || remove == null || get == null || getCtx == null)
+                throw new InvalidOperationException("AddWeaponEffect / RemoveEffect / GetEffect / GetEffectContext not found");
 
             var ap = add.GetParameters();
             var oMgr = Expression.Parameter(typeof(object), "mgr");
@@ -272,6 +294,35 @@ public sealed partial class Plugin
                     Expression.Constant(-1),
                     Expression.Convert(Expression.Property(fx, statusPi), typeof(int))));
             _rpFxStatus = Expression.Lambda<Func<object, long, int>>(body, oMgr, uid).Compile();
+
+            // scale(mgr, uid, s): ctx = GetEffectContext(uid); ctx.Scale = s; ctx.OffsetModel = None;
+            //                     if GetEffect(uid).LoadStatus == ELoaded (3) → GetGo().transform.localScale = s.
+            var ctxT = getCtx.ReturnType;
+            var scalePi = ctxT.GetProperty("Scale", BindingFlags.Public | BindingFlags.Instance)
+                          ?? throw new InvalidOperationException("EffectContext.Scale not found");
+            var offModelPi = ctxT.GetProperty("OffsetModel", BindingFlags.Public | BindingFlags.Instance)
+                             ?? throw new InvalidOperationException("EffectContext.OffsetModel not found");
+            var getGo = get.ReturnType.GetMethod("GetGo", BindingFlags.Public | BindingFlags.Instance, Type.EmptyTypes)
+                        ?? throw new InvalidOperationException("ZEffect.GetGo not found");
+            var s = Expression.Parameter(typeof(Vector3), "s");
+            var ctx = Expression.Variable(ctxT, "ctx");
+            var go = Expression.Variable(getGo.ReturnType, "go");
+            var scaleBody = Expression.Block(new[] { ctx, fx, go },
+                Expression.Assign(ctx, Expression.Call(mgr, getCtx, uid)),
+                Expression.IfThen(Expression.NotEqual(ctx, Expression.Constant(null, ctxT)),
+                    Expression.Block(
+                        Expression.Assign(Expression.Property(ctx, scalePi), s),
+                        Expression.Assign(Expression.Property(ctx, offModelPi),
+                            Expression.Constant(Enum.ToObject(offModelPi.PropertyType, 0), offModelPi.PropertyType)))),
+                Expression.Assign(fx, Expression.Call(mgr, get, uid)),
+                Expression.IfThen(
+                    Expression.AndAlso(Expression.NotEqual(fx, Expression.Constant(null, get.ReturnType)),
+                        Expression.Equal(Expression.Convert(Expression.Property(fx, statusPi), typeof(int)), Expression.Constant(3))),
+                    Expression.Block(
+                        Expression.Assign(go, Expression.Call(fx, getGo)),
+                        Expression.IfThen(Expression.NotEqual(go, Expression.Constant(null, getGo.ReturnType)),
+                            Expression.Assign(Expression.Property(Expression.Property(go, "transform"), "localScale"), s)))));
+            _rpFxSetScale = Expression.Lambda<Action<object, long, Vector3>>(scaleBody, oMgr, uid, s).Compile();
 
             _rpFxMgrType = mgrT;
             _rpFxBindOk = true;
