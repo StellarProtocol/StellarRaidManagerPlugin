@@ -100,7 +100,7 @@ public sealed partial class Plugin
                 Draggable = true, EditModeDragOnly = true, Closable = false, StartVisible = false, Passive = true,
                 ShouldRender = () => _mechMapEnabled && MechInWorld
                                   && (_services.ClientState.UiState & GameUIState.Blocking) == 0
-                                  && (_services.Windows.IsLayoutEditing || _mechTracker.Map != null),
+                                  && (_services.Windows.IsLayoutEditing || _mechTracker.Map != null || ReplayMapActive),
             },
             Root: new ColumnElement(new HudElement[]
             {
@@ -141,6 +141,7 @@ public sealed partial class Plugin
         _mechMapShownAt = Environment.TickCount64;
         try
         {
+            if (PaintReplayMapIfActive()) return _mechMapPainter.Texture;   // developer Mechanic Replay (Plugin.MechanicReplay.cs)
             var live = _mechTracker.Map;
             PollMechMapArt(live);   // .GameMap.cs — game radar art for the live view (no-op while off)
             if (live != null)
@@ -174,7 +175,7 @@ public sealed partial class Plugin
     private void OnMechMapFrame(float dt)
     {
         long now = Environment.TickCount64;
-        if (now - _mechMapShownAt > 250 || now - _mechMapLastTick < MechMapFrameMs) return;
+        if (now - _mechMapShownAt > 250 || now - _mechMapLastTick < MechMapFrameMs || ReplayMapActive) return;
         _mechMapLastTick = now;
         var pm = McPerf.Begin();
         try

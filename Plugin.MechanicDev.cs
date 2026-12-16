@@ -25,7 +25,8 @@ namespace Stellar.RaidManager;
 // Config keys (plugin "settings" section): mechdev_logs / mechdev_unknown / mechdev_telegraph / mechdev_timer /
 // mechdev_rec_bullets, deathrecap_enabled / deathrecap_auto_open (Plugin.DeathRecap.cs), mechhit_<key> (HitOffset.Dev.cs).
 // Windows: raidmanager.mech.dev (this tool, Plugin.MechanicDev.Ui.cs), raidmanager.mech.hitoffsets
-// (Plugin.MechanicHitOffsets.cs), raidmanager.deathrecap(.session) (Plugin.DeathRecap*.cs).
+// (Plugin.MechanicHitOffsets.cs), raidmanager.deathrecap(.session) (Plugin.DeathRecap*.cs), raidmanager.mech.replay
+// (Mechanic Replay, Plugin.MechanicReplay*.cs).
 public sealed partial class Plugin
 {
     private bool _devMode;                                   // framework Developer Mode, followed live
@@ -135,6 +136,7 @@ public sealed partial class Plugin
             OnClose: () => _mechDevWindow?.SetVisible(false)));
         _mechDevCenter = new WindowCenterer(_services.Framework, _mechDevWindow, WindowCenterer.CentreOf(_mechWindow));
         RegisterHitOffsetsWindow();                          // Plugin.MechanicHitOffsets.cs
+        RegisterReplayWindow();                              // Plugin.MechanicReplay.Ui.cs
     }
 
     private void RemoveDevWindows()
@@ -143,6 +145,7 @@ public sealed partial class Plugin
         if (_mechDevWindow != null && _openTip != null && ReferenceEquals(_openTip.Owner(), _mechDevWindow)) CloseHelp();
         _mechDevWindow?.Remove(); _mechDevWindow = null;
         RemoveHitOffsetsWindow();
+        RemoveReplayWindow();                                // unloads a replay + recycles its world models first
     }
 
     // The settings header's Developer pill: open centred on the Mechanic Callouts window and in front (re-fronts an
@@ -154,6 +157,7 @@ public sealed partial class Plugin
         _mechDevCenter?.Stop(); _hitCenter?.Stop();
         _mechDevWindow?.SetVisible(false);
         _hitWindow?.SetVisible(false);
+        if (_rpWindow != null) CloseReplayWindow();
         _drRecapWindow?.SetVisible(false);
         _drSessionWindow?.SetVisible(false);
     }
