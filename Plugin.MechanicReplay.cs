@@ -152,6 +152,7 @@ public sealed partial class Plugin
         _rpTick ??= _services.Framework.Every(TimeSpan.FromMilliseconds(100), ReplayTick);
         ApplyReplayWorld();
         RpPlayersInit();                                       // Players.cs: slots only — the tick summons
+        RpActorsInit();                                        // Actors.cs: boss / adds slots — the tick spawns
         RpBuildView();
         _mechMapPaintedVersion = int.MinValue;
         _services.Log.Info($"[MechReplay] loaded {Path.GetFileName(path)}: scene {data.Scene}, {data.Ents.Length} entities, " +
@@ -169,6 +170,7 @@ public sealed partial class Plugin
         RpTownRestore("replay unload", raidGoing: true);      // Map.Town.cs: town back (the map is released below)
         RemoveReplayWorld();                                   // World.cs: recycle models, drop the per-frame tick
         RpPlayersClear("unload");                              // Players.cs: release every player summon
+        RpActorsClear("unload");                               // Actors.cs: recycle every boss / add model
         RpMapRelease("replay unload");                         // Map.cs: the additive raid map goes with the replay
         bool had = _rp != null;
         _rp = null; _rpView = null; _rpPlaying = false; _rpClock.Reset(); _rpT = 0;
@@ -231,6 +233,7 @@ public sealed partial class Plugin
             RpBuildView();
             RpWorldTick();                                     // World.cs: model load → place (10 Hz part)
             RpPlayersTick();                                   // Players.cs: summons follow the recording
+            RpActorsTick();                                    // Actors.cs: boss / adds follow the recording
             RpTownTick();                                      // Map.Town.cs: "Hide town" (raid map loaded only)
             if (!_rpFrameSub) RpRingsApply((int)_rpT, RpRingTickEps);   // paused / scrubbing: rings at 10 Hz
             RpSyncFrame();                                     // Frame.cs: per-frame pass on / off by state

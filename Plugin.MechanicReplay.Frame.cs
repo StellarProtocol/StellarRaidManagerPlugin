@@ -18,8 +18,8 @@ namespace Stellar.RaidManager;
 // the first placement of a new summon, ring model load + placement, rune glyphs, the minimap and the UI.
 // PERFORMANCE EXCEPTION (Plugin-Performance-Rules §1 "≤ 10 Hz"): per-frame work is allowed here ONLY because this is a
 // Developer-Mode dev tool, and the handler is subscribed only while a replay is loaded AND playing AND Developer Mode is on
-// AND something is out in the world (rings or summons) — never during normal raid play. Cost: ≤ 20 MoveTo + 3 rotation
-// writes per frame; no allocation (fixed arrays, foreach over arrays, bound delegates, Position3D by value).
+// AND something is out in the world (objects, summons or actors) — never during normal raid play. Cost: ≤ 20 MoveTo + 3
+// rotation writes + ≤ 24 actor position / rotation writes per frame; no allocation (fixed arrays, foreach over arrays, bound delegates, Position3D by value).
 // Paused → unsubscribed, the 10 Hz tick does the (epsilon-gated) writes, so a paused replay costs nothing per frame.
 // Subscription is STATE-based (RpSyncFrame compares want vs _rpFrameSub): called on load / unload / play-pause and every
 // 10 Hz tick, so Developer Mode off, scene change, window close and dispose (all → UnloadReplay) drop it; no double +=.
@@ -34,7 +34,7 @@ public sealed partial class Plugin
 
     private void RpSyncFrame()
     {
-        bool want = _rp != null && _devMode && _rpPlaying && (_rpWorldOn || _rpPlLive > 0);
+        bool want = _rp != null && _devMode && _rpPlaying && (_rpWorldOn || _rpPlLive > 0 || _rpActLive > 0);
         if (want == _rpFrameSub) return;
         _rpFrameSub = want;
         if (want) _services.Framework.Update += OnRpFrame;
@@ -52,6 +52,7 @@ public sealed partial class Plugin
             double t = _rpT;
             RpRingsApply((int)t, RpRingFrameEps);
             RpPlayersMove(t);
+            RpActorsMove(t);                                   // Actors.cs: boss / adds
         }
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] frame pass failed: {ex.Message}"); UnloadReplay(); }
     }
@@ -87,12 +88,16 @@ public sealed partial class Plugin
     // fresh placement, a backwards / large seek, or before any yaw is known. NaN target (yaw not recorded) → keep turning
     // state as is.
     private static float RpPlSmoothYaw(RpPlayer p, float target, double t)
+        => RpSmoothYaw(ref p.YawS, ref p.YawT, p.Placed, p.LastYaw, target, t);
+
+    // The same rule for any replay character (players here, boss / adds in Actors.cs): yawS / yawT = its smoothing state.
+    private static float RpSmoothYaw(ref float yawS, ref double yawT, bool placed, float lastYaw, float target, double t)
     {
-        double dt = t - p.YawT;
-        p.YawT = t;
-        if (float.IsNaN(target)) return float.IsNaN(p.YawS) ? (p.YawS = p.LastYaw) : p.YawS;
-        if (!p.Placed || float.IsNaN(p.YawS) || dt < 0 || dt > RpPlYawSnapMs) return p.YawS = ReplayEnt.WrapYaw(target);
+        double dt = t - yawT;
+        yawT = t;
+        if (float.IsNaN(target)) return float.IsNaN(yawS) ? (yawS = lastYaw) : yawS;
+        if (!placed || float.IsNaN(yawS) || dt < 0 || dt > RpPlYawSnapMs) return yawS = ReplayEnt.WrapYaw(target);
         float k = 1f - MathF.Exp(-(float)dt / RpPlYawTauMs);
-        return p.YawS = ReplayEnt.WrapYaw(ReplayEnt.LerpYaw(p.YawS, target, k));
+        return yawS = ReplayEnt.WrapYaw(ReplayEnt.LerpYaw(yawS, target, k));
     }
 }

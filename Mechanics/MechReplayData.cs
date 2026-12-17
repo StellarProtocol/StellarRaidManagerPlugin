@@ -30,6 +30,8 @@ internal sealed class ReplayEnt
     // here: arrangement 829502 / 03 / 04 (one per ring), lit runes 829513-15 / 829521-23 — see BuffAt and the future
     // rune-effect hook in Plugin.MechanicReplay.World.cs (RpRingState).
     public ReplayBuff[] Buffs = Array.Empty<ReplayBuff>();
+    // Monsters only: each recorded skill cast (time, skill id), sorted by time (the boss / adds' skill clip, Actors.Anim.cs).
+    public int[] CastT = Array.Empty<int>(), CastSkill = Array.Empty<int>();
 
     /// <summary>The first of this entity's buffs with an id in [idLo, idHi] live at t (false = none).</summary>
     public bool BuffAt(int idLo, int idHi, int t, out ReplayBuff buff)

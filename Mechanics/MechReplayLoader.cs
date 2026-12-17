@@ -29,6 +29,7 @@ internal static class MechReplayLoader
         public ReplayEnt E = null!;
         public readonly List<int> T = new();
         public readonly List<float> X = new(), Y = new(), Z = new(), Yaw = new();
+        public List<int>? CastT, CastSkill;                          // monsters only, allocated on the first cast
     }
 
     private sealed class State
@@ -92,6 +93,7 @@ internal static class MechReplayLoader
         else if (ev.SequenceEqual("buff_add"u8)) BuffAdd(st, s, t);
         else if (ev.SequenceEqual("buff_remove"u8)) BuffRemove(st, s, t);
         else if (ev.SequenceEqual("buff_fx"u8)) BuffFx(st, s);
+        else if (ev.SequenceEqual("cast"u8)) Cast(st, s, t);
         else if (ev.SequenceEqual("ent_spawn"u8)) Spawn(st, s, t);
         else if (ev.SequenceEqual("ent_despawn"u8)) { if (TryLong(s, "\"u\":"u8, out long u)) Despawn(st, u, t); }
         else if (ev.SequenceEqual("tip"u8)) { if (TryLong(s, "\"id\":"u8, out long id)) st.Tips.Add(new ReplayTip { T = t, Id = (int)id }); }
@@ -132,7 +134,7 @@ internal static class MechReplayLoader
         if (b == null) return;
         if (b.E.DespawnT != int.MaxValue) b.E.DespawnT = int.MaxValue;   // seen again after a despawn / scene change
         if (TryLong(s, "\"base\":"u8, out long bs)) b.E.Base = (int)bs;
-        if (b.E.IsPlayer)
+        if (b.E.IsPlayer || b.E.IsMonster)                // players, and named monsters (the boss: "Lampsis")
         {
             var nm = Str(s, "\"name\":\""u8);
             if (nm.Length > 0 && b.E.Name.Length == 0) b.E.Name = System.Text.Encoding.UTF8.GetString(nm);
@@ -153,6 +155,16 @@ internal static class MechReplayLoader
         st.Gone.Clear();
         foreach (var k in st.OpenBuffs.Keys) if (k.Item1 == u) st.Gone.Add(k);
         foreach (var k in st.Gone) st.OpenBuffs.Remove(k);
+    }
+
+    // cast {u, base, skill, cu, p}: a monster's skill cast (the replay's boss / adds may play its clip, Actors.Anim.cs).
+    // Players / dummies / bullets are not kept (the recorder logs every cast it sees — ~9k per raid).
+    private static void Cast(State st, ReadOnlySpan<byte> s, int t)
+    {
+        if (!TryLong(s, "\"u\":"u8, out long u) || !TryLong(s, "\"skill\":"u8, out long sk)) return;
+        if (!st.Ents.TryGetValue(u, out var b) || !b.E.IsMonster) return;
+        (b.CastT ??= new List<int>()).Add(t);
+        (b.CastSkill ??= new List<int>()).Add((int)sk);
     }
 
     // pos {e:[[u,x,y,z,facing], ...]}
@@ -251,6 +263,7 @@ internal static class MechReplayLoader
         {
             var e = b.E;
             e.T = b.T.ToArray(); e.X = b.X.ToArray(); e.Y = b.Y.ToArray(); e.Z = b.Z.ToArray(); e.Yaw = b.Yaw.ToArray();
+            if (b.CastT != null) { e.CastT = b.CastT.ToArray(); e.CastSkill = b.CastSkill!.ToArray(); }
             ents[k++] = e;
             d.ByUuid[e.Uuid] = e;
         }
