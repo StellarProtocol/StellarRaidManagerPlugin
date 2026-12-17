@@ -160,6 +160,10 @@ public sealed partial class Plugin
         RpActorsInit();                                        // Actors.cs: boss / adds slots — the tick spawns
         RpDebuffsInit();                                       // Debuffs.cs: monster-sourced buffs mapped onto those slots
         RpLinksInit();                                         // Links.cs: Phantom Ring link lines between those slots
+        RpHpInit();                                            // Vitals.cs: HP bars + boss bar (after the slots)
+        RpDmgInit();                                           // DamageNumbers.cs: uuid → player slot
+        RpFieldsInit();                                        // Fields.cs: ground-zone slots (Mechanic objects)
+        RpPskDiag();                                           // PlayerSkills.cs: one show-data check line
         RpTipsClear();                                         // Tips.cs: announcement cursor from the start
         RpBuildView();
         _mechMapPaintedVersion = int.MinValue;
@@ -177,6 +181,9 @@ public sealed partial class Plugin
         RpCamEnd("replay unload");                             // Camera.cs: the free camera ends with the replay
         RpTownRestore("replay unload", raidGoing: true);      // Map.Town.cs: town back (the map is released below)
         RpDebuffsClear();                                      // Debuffs.cs: buff effects off BEFORE their models go
+        RpPskClear();                                          // PlayerSkills.cs: skill effects off BEFORE their models go
+        RpFieldsClear();                                       // Fields.cs: ground-zone effects + models
+        RpHpClear();                                           // Vitals.cs: game overhead titles released, our bars hidden
         RpWarningsClear();                                     // Warnings.cs: our warning meshes
         RpLinksClear();                                        // Links.cs: our link-line beams
         RpTipsClear();                                         // Tips.cs: the fallback banner
@@ -247,6 +254,11 @@ public sealed partial class Plugin
             RpWorldTick();                                     // World.cs: model load → place (10 Hz part)
             RpPlayersTick();                                   // Players.cs: summons follow the recording
             RpActorsTick();                                    // Actors.cs: boss / adds follow the recording
+            RpClipPoll();                                      // Clips.cs: named clip loads (deaths / player skills)
+            RpPskTick();                                       // PlayerSkills.cs: skill effects on / off by time
+            RpHpTick();                                        // Vitals.cs: HP bars + boss bar
+            RpDmgTick();                                       // DamageNumbers.cs: the game's numbers over hit players
+            RpFieldsTick();                                    // Fields.cs: ground zones
             RpDebuffsTick();                                   // Debuffs.cs: the game's buff effects on those models
             RpLinksTick();                                     // Links.cs: link lines between those models
             RpWarningsTick();                                  // Warnings.cs: the recorded danger areas

@@ -48,6 +48,8 @@ public sealed partial class Plugin
         for (int i = 0; i < _rpKeep.Count; i++) _rpKeep[i].Live = false;
         for (int i = 0; i < _rpModels.Length; i++) if (_rpModels[i].Model is { } m) RpKeepMark(m, 0, "ring", now);
         RpActorsKeepMark(now);                                 // Actors.cs: boss / adds models
+        RpPskKeepMark(now);                                    // PlayerSkills.cs: skill effects on the summons
+        RpFieldsKeepMark(now);                                 // Fields.cs: ground-zone models + effects
         for (int i = 0; i < 3; i++)                            // Runes.cs: glyph effects on the rings
         {
             var ids = _rpFxBase[i];

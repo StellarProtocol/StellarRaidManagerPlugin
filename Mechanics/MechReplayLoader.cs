@@ -18,8 +18,8 @@ namespace Stellar.RaidManager;
 // Compressed recordings (.jsonl.gz, Recorder modes 2026-12-17) are detected by the gzip magic (1f 8b) and decompressed by a
 // GZipStream into the SAME byte pipeline. A .gz cut short (game crash, or a recording still being written) ends at its
 // last ~2 s sync-flush block: the decompressor's end / error there is the end of the file, and the trailing partial line
-// is dropped (our writer ends every line with '\n'). Event types the replay doesn't show yet (hp, death, revive, dmg,
-// pcast, pskill, buff_change without a target list) fall through Line() untouched.
+// is dropped (our writer ends every line with '\n'). Step 2 kinds (hp, death, revive, dmg, pcast, pskill, NPC / pet /
+// ground-zone spawns) are read by MechReplayLoader.Vitals.cs; a buff_change without a target list falls through.
 internal static partial class MechReplayLoader
 {
     // Buffs the replay reads: Rune Wheel target rune (829506 = rune 1, 829509 = rune 4) + ring layout / lit runes, Phantom
@@ -39,7 +39,7 @@ internal static partial class MechReplayLoader
         public List<int>? CastT, CastSkill;                          // monsters only, allocated on the first cast
     }
 
-    private sealed class State
+    private sealed partial class State
     {
         public readonly ReplayData D = new();
         public readonly Dictionary<long, EntBuild> Ents = new();
@@ -122,6 +122,12 @@ internal static partial class MechReplayLoader
         else if (ev.SequenceEqual("tip"u8)) { if (TryLong(s, "\"id\":"u8, out long id)) st.Tips.Add(new ReplayTip { T = t, Id = (int)id }); }
         else if (ev.SequenceEqual("warn"u8)) { if (TryLong(s, "\"show\":"u8, out long show) && show == WarnPacman) st.PacWarns.Add(t); Warn(st, s, t); }
         else if (ev.SequenceEqual("marker"u8)) Marker(st, s, t);
+        // Step 2 (Vitals.cs): HP, deaths, player casts, hits on players.
+        else if (ev.SequenceEqual("hp"u8)) HpLine(st, s, t);
+        else if (ev.SequenceEqual("dmg"u8)) DmgLine(st, s, t);
+        else if (ev.SequenceEqual("pcast"u8) || ev.SequenceEqual("pskill"u8)) PCastLine(st, s, t);
+        else if (ev.SequenceEqual("death"u8)) DeathLine(st, s, t);
+        else if (ev.SequenceEqual("revive"u8)) ReviveLine(st, s, t);
         else if (ev.SequenceEqual("session"u8))
         {
             if (TryLong(s, "\"scene\":"u8, out long sc)) st.D.Scene = (int)sc;
@@ -132,6 +138,7 @@ internal static partial class MechReplayLoader
         {
             // The recorder restarts its entity state on a scene change (re-spawns everything): close what is open here.
             foreach (var b in st.Ents.Values) if (b.E.DespawnT == int.MaxValue) Despawn(st, b.E.Uuid, t);
+            OthersEndAll(st, t);                                     // Vitals.cs: NPCs / pets / ground zones
         }
     }
 
@@ -151,7 +158,10 @@ internal static partial class MechReplayLoader
         if (!TryLong(s, "\"u\":"u8, out long u)) return;
         var kind = Str(s, "\"kind\":\""u8);
         if (!(kind.SequenceEqual("player"u8) || kind.SequenceEqual("monster"u8) || kind.SequenceEqual("dummy"u8)))
-        { st.Skip.Add(u); return; }
+        {
+            if (!OtherSpawn(st, s, u, t)) st.Skip.Add(u);           // Vitals.cs: NPCs / pets / ground zones are kept apart
+            return;
+        }
         st.Skip.Remove(u);
         var b = EntFor(st, u, t);
         if (b == null) return;
@@ -167,6 +177,7 @@ internal static partial class MechReplayLoader
     private static void Despawn(State st, long u, int t)
     {
         if (st.Ents.TryGetValue(u, out var b) && b.E.DespawnT == int.MaxValue) b.E.DespawnT = t;
+        else if (st.Others.Count > 0) OtherDespawn(st, u, t);   // Vitals.cs
         // Buffs on it end here (the recorder only removes them for live entities).
         foreach (var kv in st.OpenBuffs)
             if (kv.Key.Item1 == u) { var r = st.Buffs[kv.Value]; r.End = t; st.Buffs[kv.Value] = r; }
@@ -318,6 +329,7 @@ internal static partial class MechReplayLoader
         d.Tips = st.Tips.ToArray();
         d.Markers = st.Markers.ToArray();
         FinishEvents(d, st);                               // Events.cs: debuffs + warnings
+        FinishVitals(d, st);                               // Vitals.cs: HP, deaths, player casts, hits, NPCs / pets / zones
         if (st.LocalX.Count > 0)
         {
             st.LocalX.Sort(); st.LocalZ.Sort();

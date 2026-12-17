@@ -77,7 +77,7 @@ public sealed partial class Plugin
     {
         if (!p.Ent.TrySampleSmooth(t, out float x, out float y, out float z, out float yaw)) return;
         yaw = RpPlSmoothYaw(p, yaw, t);
-        var at = RpAnchorEff + new Vector3(x - origin.x, y - origin.y, z - origin.z);
+        var at = RpAnchorEff + new Vector3(x - origin.x, y - origin.y - p.Sink, z - origin.z);   // Sink: Deaths.cs fallback
         if (p.Placed && (at - p.Last).sqrMagnitude < eps * eps
             && MathF.Abs(ReplayEnt.LerpYaw(p.LastYaw, yaw, 1f) - p.LastYaw) < yawEps) return;
         p.Last = at; p.LastYaw = yaw; p.Placed = true;

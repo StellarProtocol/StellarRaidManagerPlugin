@@ -18,9 +18,11 @@ namespace Stellar.RaidManager;
 //   "My position" (recessed + "locked while camera is on" while the camera is held), Hide town chip + status (Map.Town.cs;
 //   rm-replay-hidetown-APPROVED.html, map loaded only), Lift above town chip + "+30 m" (World.cs, default OFF), Camera:
 //   Primary "Free camera" ↔ Danger "Exit camera" + Neutral "Overview" (Camera.cs; rm-replay-freecam-APPROVED.html).
-//   IN THE REPLAY (loaded only, same prototype; chip + muted status + "?" each, all default ON): Players (Players.cs),
-//   Names (Names.cs), Boss & adds (Actors.cs), Mechanic objects (World.cs), Debuff effects (Debuffs.cs), Warnings
-//   (Warnings.cs), Announcements (Tips.cs).
+//   IN THE REPLAY (loaded only, same prototype + Step 2 rm-replay-step2-APPROVED.html; chip + muted status + "?" each):
+//   Players (Players.cs), Names (Names.cs), HP bars (Vitals*.cs), Deaths (Deaths.cs), Player skills (PlayerSkills.cs),
+//   Damage numbers (DamageNumbers.cs, OFF), Boss & adds (Actors.cs), NPCs & pets (Npcs.cs, OFF), Mechanic objects (World.cs +
+//   Fields.cs ground zones), Debuff effects (Debuffs.cs), Warnings (Warnings.cs), Announcements (Tips.cs). A Step 2 row the
+//   recording has no data for is recessed with "not in this recording".
 // Opened from Mechanic Developer › TOOLS › Replay recording › Open, centred on it. ✕ = Unload (nothing lingers).
 public sealed partial class Plugin
 {
@@ -184,11 +186,22 @@ public sealed partial class Plugin
                 PrimaryButton(() => _loc.T("rm.mech.replay.cam.free"), RpCamStart, LabelIn(120f))),
             NeutralButton(() => _loc.T("rm.mech.replay.cam.overview"), RpCamOverview, LabelIn(96f))));
 
-    // IN THE REPLAY (same prototype): what of the recording is shown; every chip default ON, session only.
+    // IN THE REPLAY (same prototype + Step 2, rm-replay-step2-APPROVED.html): what of the recording is shown; session only.
+    // A Step 2 row whose data the recording lacks (Mech-mode / older recordings) is recessed: chip OFF + "not in this recording".
     private HudElement BuildReplayInPanel() => SectionPanel(() => _loc.T(RpInSection), null,
         RpInRow("rm.mech.replay.world.players", "rm.mech.replay.help.players", "rm.mech.replay.in.players.st", () => _rpPlayers, RpSetPlayers),
         RpInRow("rm.mech.replay.in.names", "rm.mech.replay.help.names", "rm.mech.replay.in.names.st", () => _rpNames, RpSetNames),
+        RpInRow("rm.mech.replay.in.hp", "rm.mech.replay.help.hp", "rm.mech.replay.in.hp.st", () => _rpHp, RpSetHp,
+            () => _rp != null && _rp.HasHp),
+        RpInRow("rm.mech.replay.in.deaths", "rm.mech.replay.help.deaths", "rm.mech.replay.in.deaths.st", () => _rpDeaths,
+            v => _rpDeaths = v, () => _rp != null && _rp.HasDeaths),             // Deaths.cs: the tick stands them up when off
+        RpInRow("rm.mech.replay.in.pskills", "rm.mech.replay.help.pskills", "rm.mech.replay.in.pskills.st", () => _rpPSkills, RpSetPSkills,
+            () => _rp != null && _rp.HasPSkills),
+        RpInRow("rm.mech.replay.in.dmg", "rm.mech.replay.help.dmg", "rm.mech.replay.in.dmg.st", () => _rpDmg, RpSetDmg,
+            () => _rp != null && _rp.Dmg.Length > 0),
         RpInRow("rm.mech.replay.in.actors", "rm.mech.replay.help.actors", "rm.mech.replay.in.actors.st", () => _rpActors, RpSetActors),
+        RpInRow("rm.mech.replay.in.npcs", "rm.mech.replay.help.npcs", "rm.mech.replay.in.npcs.st", () => _rpNpcs, RpSetNpcs,
+            () => _rpNpcCount > 0),
         RpInRow("rm.mech.replay.in.objects", "rm.mech.replay.help.objects", "rm.mech.replay.in.objects.st", () => _rpObjects,
             v => { _rpObjects = v; ApplyReplayWorld(); }),
         RpInRow("rm.mech.replay.in.debuffs", "rm.mech.replay.help.debuffs", "rm.mech.replay.in.debuffs.st", () => _rpDebuffs, RpSetDebuffs),
@@ -196,10 +209,14 @@ public sealed partial class Plugin
             v => { _rpWarnings = v; if (!v) RpWarningsHide(); }),
         RpInRow("rm.mech.replay.in.announce", "rm.mech.replay.help.announce", "rm.mech.replay.in.announce.st", () => _rpAnnounce, RpSetAnnounce));
 
-    // Label + ON/OFF chip + muted status + "?" (the help title is the row label).
-    private HudElement RpInRow(string labelKey, string helpKey, string statusKey, Func<bool> get, Action<bool> set)
-        => SettingRow(labelKey, RpLabelW, RpTip(labelKey, RpInSection, helpKey), null, false, OnOffChip(get, set),
-            new TextElement(() => _loc.T(statusKey), Color: () => MutedColor(), NoWrap: true) { Ellipsize = true });
+    // Label + ON/OFF chip + muted status + "?" (the help title is the row label). `avail` (optional): false = the recording
+    // has no such data → label faded, chip recessed showing OFF, status "not in this recording".
+    private HudElement RpInRow(string labelKey, string helpKey, string statusKey, Func<bool> get, Action<bool> set,
+        Func<bool>? avail = null)
+        => SettingRow(labelKey, RpLabelW, RpTip(labelKey, RpInSection, helpKey), avail, false,
+            OnOffChip(avail == null ? get : () => avail() && get(), set, avail),
+            new TextElement(avail == null ? () => _loc.T(statusKey) : () => _loc.T(avail() ? statusKey : "rm.mech.replay.in.missing"),
+                Color: () => MutedColor(), NoWrap: true) { Ellipsize = true });
 
     // Legend swatch (8 px, the tick colour) + muted 11 px name.
     private HudElement LegendItem(int kind, string key) => new RowElement(new HudElement[]

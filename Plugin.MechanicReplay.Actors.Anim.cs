@@ -35,6 +35,7 @@ public sealed partial class Plugin
     private void RpActAnim(RpActor a, float x, float z, int t, long now)
     {
         if (!RpActAnimBind() || a.Model == null) return;
+        if (RpActDeath(a, t)) return;                          // Deaths.cs: down until the recorded revive
         RpActCasts(a, t);
         if (a.CastUntil > t) return;                           // a skill clip plays
         int want = RpLocoWant(a.Lo, a.Ent, x, z, t, now);

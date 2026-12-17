@@ -58,6 +58,15 @@ public sealed partial class Plugin
         public int Gender;
         public float Rate = float.NaN;
         public object? Clip;
+        // Step 2: HP bar (Vitals.cs); what owns the body instead of walk / run — dead / standing up (Deaths.cs) or a skill
+        // clip (PlayerSkills.cs), RpOv*; the death fallback's sink (Frame.cs RpPlMove) + fade.
+        public readonly RpHpState Hp = new();
+        public int Ov, OvAct = -1, PskIdx, PskPrevT = -1, PskPre;
+        public double OvFrom, OvUntil;
+        public RpSkShow? OvShow;
+        public object? OvClip;
+        public float Sink;
+        public bool Faded;
     }
     private RpPlayer[] _rpPl = Array.Empty<RpPlayer>();
     private int _rpPlLive;                                   // handles we hold (loading or ready)
@@ -100,9 +109,12 @@ public sealed partial class Plugin
         var h = p.H;
         if (h == null) return;
         RpDbDropModel(h.Model);                                 // Debuffs.cs: its buff effects go before the body
+        RpPskDropModel(h.Model);                                // PlayerSkills.cs: its skill effects too
+        RpPlUnfade(p);                                          // Deaths.cs: alpha back to 1 before the framework recycles it
         if (p.OnState != null) h.StateChanged -= p.OnState;
         p.H = null; p.OnState = null; p.Idled = p.Placed = false; p.AbsentSince = 0;
         RpAnReset(p);
+        RpOvForget(p);                                          // Deaths.cs: no override / sink on the next body
         _rpPlLive = Math.Max(0, _rpPlLive - 1);
         try { h.Release(); } catch (Exception ex) { _services.Log.Warning($"[MechReplay] summon release failed: {ex.Message}"); }
     }
@@ -159,8 +171,12 @@ public sealed partial class Plugin
                 continue;
             }
             if (p.H.State != SummonState.Ready) continue;
-            RpPlAnim(p, x, z, t, now);                        // Anim.cs: walk / run from the recorded speed
-            if (!p.Idled && p.Lo.Anim == RpAnIdle) p.Idled = p.H.PlayIdle();   // false while the idle clip loads → next tick
+            // Deaths.cs / PlayerSkills.cs: a death, stand-up or skill clip owns the body → no walk / run / idle this tick.
+            if (!RpPlOverride(p, t))
+            {
+                RpPlAnim(p, x, z, t, now);                    // Anim.cs: walk / run from the recorded speed
+                if (!p.Idled && p.Lo.Anim == RpAnIdle) p.Idled = p.H.PlayIdle();   // false while the idle clip loads → next tick
+            }
             if (p.Placed && _rpFrameSub) continue;           // playing: the per-frame pass moves it (Frame.cs)
             RpPlMove(p, _rpT, origin, RpPlMoveEps, RpPlYawEps); // first placement, or paused / scrubbing
         }
@@ -206,12 +222,12 @@ public sealed partial class Plugin
         if (st == SummonState.Ready)
         {
             p.Placed = false;                                 // the tick writes the CURRENT replay spot next (it moved on)
-            RpAnReset(p); p.Idled = false;                    // a fresh model: idle first, walk / run from the next tick
+            RpAnReset(p); RpOvForget(p); p.Idled = false;     // a fresh model: idle first, walk / run from the next tick
             return;
         }
         if (st != SummonState.Failed && st != SummonState.Released) return;
         if (p.OnState != null) h.StateChanged -= p.OnState;
-        p.H = null; p.OnState = null; p.Idled = p.Placed = false;
+        p.H = null; p.OnState = null; p.Idled = p.Placed = false; RpOvForget(p);
         RpAnReset(p);
         _rpPlLive = Math.Max(0, _rpPlLive - 1);
         p.RetryAt = Environment.TickCount64 + (st == SummonState.Failed ? RpPlFailRetryMs : RpPlRetryMs);

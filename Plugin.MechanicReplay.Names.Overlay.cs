@@ -103,7 +103,7 @@ public sealed partial class Plugin
         txt.verticalOverflow = VerticalWrapMode.Overflow;
         txt.supportRichText = false;                         // player names are data: a "<" must not open a tag
         txt.raycastTarget = false;
-        txt.color = RpNameWhite;                             // matches _rpNameBoss[i] = false
+        txt.color = RpNameWhite;                             // matches _rpNameCol[i] = RpNameColWhite
         var outline = go.AddComponent<Outline>();
         outline.effectColor = new Color(0f, 0f, 0f, 0.9f);
         outline.effectDistance = RpNameOutline(Math.Max(_rpNamePx, RpNameBasePx));
@@ -113,7 +113,7 @@ public sealed partial class Plugin
         rt.sizeDelta = new Vector2(400f, 40f);
         rt.anchoredPosition = Vector2.zero;
         _rpNameGo[i] = go; _rpNameRt[i] = rt; _rpNameTx[i] = txt;
-        _rpNameText[i] = ""; _rpNameBoss[i] = false; _rpNameOn[i] = false;
+        _rpNameText[i] = ""; _rpNameCol[i] = RpNameColWhite; _rpNameOn[i] = false;
         return txt;
     }
 
@@ -159,8 +159,9 @@ public sealed partial class Plugin
         for (int i = 0; i < RpNameMax; i++)
         {
             _rpNameGo[i] = null; _rpNameRt[i] = null; _rpNameTx[i] = null;
-            _rpNameText[i] = ""; _rpNameBoss[i] = false; _rpNameOn[i] = false;
+            _rpNameText[i] = ""; _rpNameCol[i] = RpNameColWhite; _rpNameOn[i] = false;
         }
         _rpNamePx = 0;
+        RpBarsForget();                                      // Vitals.Overlay.cs: HP bars + boss bar lived on this canvas
     }
 }

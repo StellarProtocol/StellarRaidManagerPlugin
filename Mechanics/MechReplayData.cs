@@ -9,7 +9,7 @@ namespace Stellar.RaidManager;
 // Times are the recorder's "t" (ms since the recording started).
 
 /// <summary>One recorded player / monster / dummy: spawn + despawn and its 200 ms position samples (x, y, z, yaw).</summary>
-internal sealed class ReplayEnt
+internal sealed partial class ReplayEnt
 {
     public long   Uuid;
     public int    Base;                  // monster / dummy config id (ZEntity.BaseId); 0 = player
@@ -53,6 +53,7 @@ internal sealed class ReplayEnt
     public bool TrySample(int t, out float x, out float y, out float z, out float yaw)
     {
         x = y = z = 0f; yaw = float.NaN;
+        if (Static) return StaticAt(out x, out y, out z, out yaw);      // one spawn sample (MechReplayData.Vitals.cs)
         int n = T.Length;
         if (n == 0 || t < T[0] - MaxGapMs) return false;
         int i = Floor(t);
@@ -84,6 +85,7 @@ internal sealed class ReplayEnt
     public bool TrySampleSmooth(double t, out float x, out float y, out float z, out float yaw)
     {
         x = y = z = 0f; yaw = float.NaN;
+        if (Static) return StaticAt(out x, out y, out z, out yaw);
         int n = T.Length;
         if (n == 0 || t < T[0] - MaxGapMs) return false;
         int i = Floor((int)Math.Floor(t));
@@ -148,7 +150,7 @@ internal sealed class ReplayEnt
     public bool Covers(int t)
     {
         int n = T.Length;
-        if (n == 0 || t < T[0] || t > T[n - 1]) return false;
+        if (Static || n == 0 || t < T[0] || t > T[n - 1]) return false;   // a static entity never "moves"
         int i = Floor(t);
         return i == n - 1 || T[i + 1] - T[i] <= MaxGapMs;
     }
@@ -224,7 +226,7 @@ internal struct ReplayWheel { public int Start, Success, End, Rune, RuneT; }
 /// <summary>Timeline event (ticks + "Jump to"): Kind 0 = Rune Wheel, 1 = Phantom Ring, 2 = Pacman; N = its number.</summary>
 internal struct ReplayEvent { public int T; public byte Kind; public int N; }
 
-internal sealed class ReplayData
+internal sealed partial class ReplayData
 {
     public const byte EvWheel = 0, EvRing = 1, EvPacman = 2;
 

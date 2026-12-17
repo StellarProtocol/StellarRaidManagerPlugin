@@ -63,6 +63,11 @@ public sealed partial class Plugin
         public int AnimSent = -1;                              // EAnimBase last sent; −1 = none (re-send)
         public int CastIdx, CastPrevT = -1;
         public double CastUntil;                               // replay ms: a skill clip plays until then
+        // Step 2: "NPCs & pets" slot (Npcs.cs — its own chip, not "Boss & adds"); HP bar (Vitals.cs); down (Deaths.cs) with
+        // the fallback's sink (RpActMove) + fade.
+        public bool Npc, Dead, Faded;
+        public float Sink;
+        public readonly RpHpState Hp = new();
     }
     private RpActor[] _rpAct = Array.Empty<RpActor>();
     private int _rpActLive;
@@ -85,6 +90,7 @@ public sealed partial class Plugin
             list.Add(new RpActor { Ent = e, ModelId = tpl.ModelId, Scale = tpl.Scale, Boss = tpl.Boss,
                                    Name = tpl.Name.Length > 0 ? tpl.Name : e.Name });
         }
+        RpNpcsAppend(list);                                    // Npcs.cs: players' summons, NPCs, pets (their own chip)
         _rpAct = list.ToArray();
         int bases = 0;
         foreach (var kv in perBase) if (kv.Value != null) bases++;
@@ -119,31 +125,38 @@ public sealed partial class Plugin
     {
         int n = 0;
         foreach (var a in _rpAct) if (a.Model != null) { RpActRelease(a); n++; }
-        _rpActLive = 0;
+        _rpActLive = 0; _rpNpcLive = 0;
         return n;
     }
 
     private void RpActRelease(RpActor a)
     {
         RpDbDropModel(a.Model);                                // Debuffs.cs: its buff effects go first
-        if (a.Model != null) RpRecycle(a.Model);               // World.Bind.cs (Hide town layers back first)
+        if (a.Model != null) { RpActUnfade(a); RpRecycle(a.Model); }   // Deaths.cs fade off; World.Bind.cs (Hide town layers back first)
         a.Model = null; a.Placed = a.Shown = false; a.AbsentSince = 0; a.YawS = float.NaN; a.Height = -1f;
-        a.Lo.Reset(); a.AnimSent = -1; a.CastUntil = 0; a.CastPrevT = -1;
+        a.Lo.Reset(); a.AnimSent = -1; a.CastUntil = 0; a.CastPrevT = -1; a.Dead = false; a.Sink = 0f;
         _rpActLive = Math.Max(0, _rpActLive - 1);
+        if (a.Npc) _rpNpcLive = Math.Max(0, _rpNpcLive - 1);
     }
 
-    // "Boss & adds" chip.
+    // The slot's own chip: "Boss & adds", or "NPCs & pets" for a Npcs.cs slot.
+    private bool RpActOn(RpActor a) => a.Npc ? _rpNpcs : _rpActors;
+
+    // "Boss & adds" chip (the "NPCs & pets" slots keep theirs).
     private void RpSetActors(bool on)
     {
         _rpActors = on;
-        if (!on && _rpActLive > 0) _services.Log.Info($"[MechReplay] recycled {RpActorsReleaseAll()} boss / add model(s) (Boss & adds off)");
+        if (on) return;
+        int n = 0;
+        foreach (var a in _rpAct) if (!a.Npc && a.Model != null) { RpActRelease(a); n++; }
+        if (n > 0) _services.Log.Info($"[MechReplay] recycled {n} boss / add model(s) (Boss & adds off)");
     }
 
     // ── 10 Hz (ReplayTick) ──────────────────────────────────────────────────────────────────────────────────────────
     private void RpActorsTick()
     {
         if (_rp == null || _rpAct.Length == 0) return;
-        if (!_rpActors || !_rpHasAnchor || !_devMode)
+        if ((!_rpActors && !_rpNpcs) || !_rpHasAnchor || !_devMode)
         {
             if (_rpActLive > 0) RpActorsReleaseAll();
             return;
@@ -155,7 +168,7 @@ public sealed partial class Plugin
         {
             var e = a.Ent;
             float x = 0f, z = 0f;
-            bool present = t >= e.SpawnT && t < e.DespawnT && e.TrySample(t, out x, out _, out z, out _);
+            bool present = RpActOn(a) && t >= e.SpawnT && t < e.DespawnT && e.TrySample(t, out x, out _, out z, out _);
             if (!present)
             {
                 if (a.Model == null) continue;
@@ -166,11 +179,13 @@ public sealed partial class Plugin
             a.AbsentSince = 0;
             if (a.Model == null)
             {
-                if (spawned >= RpActPerTick || _rpActLive >= RpActMax || now < a.RetryAt) continue;
+                if (spawned >= RpActPerTick || _rpActLive >= RpActMax + RpNpcMax || now < a.RetryAt) continue;
+                if (a.Npc ? _rpNpcLive >= RpNpcMax : _rpActLive - _rpNpcLive >= RpActMax) continue;   // each chip its own cap
                 a.Model = RpGenerate(a.ModelId);
                 spawned++;
                 if (a.Model == null) { a.RetryAt = now + RpActRetryMs; continue; }
                 a.Born = now; a.Placed = a.Shown = false; _rpActLive++;
+                if (a.Npc) _rpNpcLive++;
                 continue;
             }
             if (!a.Placed && !RpActFirstPlace(a, now)) continue;
@@ -212,10 +227,10 @@ public sealed partial class Plugin
     // Per frame while playing (Frame.cs): every placed actor alive at t.
     private void RpActorsMove(double t)
     {
-        if (_rpAct.Length == 0 || !_rpActors || !_rpHasAnchor) return;
+        if (_rpAct.Length == 0 || (!_rpActors && !_rpNpcs) || !_rpHasAnchor) return;
         foreach (var a in _rpAct)
         {
-            if (a.Model == null || !a.Placed) continue;
+            if (a.Model == null || !a.Placed || !RpActOn(a)) continue;
             if (t < a.Ent.SpawnT || t >= a.Ent.DespawnT) continue;   // the tick recycles it after the grace
             RpActMove(a, t, RpActFrameMoveEps, RpActFrameYawEps);
         }
@@ -226,7 +241,7 @@ public sealed partial class Plugin
         if (!a.Ent.TrySampleSmooth(t, out float x, out float y, out float z, out float yaw)) return;
         yaw = RpSmoothYaw(ref a.YawS, ref a.YawT, a.Placed, a.LastYaw, yaw, t);
         if (float.IsNaN(yaw)) yaw = a.LastYaw;
-        var at = RpAnchorEff + (new Vector3(x, y, z) - _rpCentre);
+        var at = RpAnchorEff + (new Vector3(x, y - a.Sink, z) - _rpCentre);   // Sink: the death fallback (Deaths.cs)
         bool moved = !a.Placed || (at - a.Last).sqrMagnitude >= eps * eps;
         bool turned = !a.Placed || MathF.Abs(ReplayEnt.LerpYaw(a.LastYaw, yaw, 1f) - a.LastYaw) >= yawEps;
         if (moved) { _rpSetPos!(a.Model!, at); a.Last = at; }

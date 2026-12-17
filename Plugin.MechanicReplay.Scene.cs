@@ -127,7 +127,8 @@ public sealed partial class Plugin
 
     // ── game config tables (cold, cached per id; misses cached too) ───────────────────────────────────────────────
     private static readonly RpTable RpTblScene = new("Bokura.SceneTableBase"), RpTblRes = new("Bokura.SceneResourceTableBase"),
-                                    RpTblMon = new("Bokura.MonsterTableBase"), RpTblModel = new("Bokura.ModelTableBase");
+                                    RpTblMon = new("Bokura.MonsterTableBase"), RpTblModel = new("Bokura.ModelTableBase"),
+                                    RpTblField = new("Bokura.FieldTableBase");
 
     /// <summary>One Bokura.&lt;X&gt;TableBase: row by id, then int / float / string columns by name. GetTable(false) first, then
     /// GetTable(true) once (loads a table the client never needed so far — cold, dev tool only).</summary>
@@ -159,6 +160,7 @@ public sealed partial class Plugin
 
         public int Int(int id, string col) => Row(id) is { } r && Col(r, col)?.GetValue(r) is int v ? v : 0;
         public float Float(int id, string col) => Row(id) is { } r && Col(r, col)?.GetValue(r) is float v ? v : 0f;
+        public long Long(int id, string col) => Row(id) is { } r && Col(r, col)?.GetValue(r) is long v ? v : 0L;
         public string Str(int id, string col) => Row(id) is { } r ? Col(r, col)?.GetValue(r) as string ?? "" : "";
 
         private PropertyInfo? Col(object row, string col)

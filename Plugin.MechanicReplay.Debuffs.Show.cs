@@ -35,6 +35,7 @@ public sealed partial class Plugin
         public Vector3 Off, Scale = Vector3.one;
         public Quaternion Rot = Quaternion.identity;
         public bool Scaled, Loop;
+        public int StartMs, DurMs;                               // BaseShare start / duration (player skills: when to play)
     }
     private static readonly RpDbFx[] RpDbNone = Array.Empty<RpDbFx>();
     private readonly Dictionary<int, RpDbFx[]> _rpDbDefs = new();   // buff id → its effects (empty = none)
@@ -66,32 +67,7 @@ public sealed partial class Plugin
         if (_rpDbTryShow!.Invoke(mgr, args) is not true || args[2] is not { } core) { why = "no show data loaded"; return RpDbNone; }
 
         var found = new List<RpDbFx>();
-        var largs = new object?[] { 0L, _rpDbEEffect, null };
-        bool listed = _rpDbTryList != null && _rpDbTryList.Invoke(core, largs) is true && largs[2] != null;
-        if (listed)
-        {
-            var items = largs[2]!;
-            for (int i = 0, n = StellarInterop.Count(items); i < n; i++)
-            {
-                var ed = StellarInterop.Item(items, i) is Il2CppObjectBase o ? _rpDbCast!.Invoke(o, null) : null;
-                if (ed == null) continue;
-                var d = new RpDbFx { Path = _rpDbFxPath!.GetValue(ed) as string ?? "" };
-                if (d.Path.Length == 0) continue;
-                if (_rpDbAttach!.GetValue(ed) is string at && at.Length > 0) d.Point = at;
-                var share = _rpDbShare?.GetValue(ed);
-                if (share != null)
-                {
-                    if (_rpDbOffset?.GetValue(share) is Vector3 off) d.Off = off;
-                    if (_rpDbRotate?.GetValue(share) is Vector3 rot) d.Rot = Quaternion.Euler(rot);
-                    if (_rpDbScale?.GetValue(share) is Vector3 sc && sc.x > 0f && sc.y > 0f && sc.z > 0f)
-                    { d.Scale = sc; d.Scaled = (sc - Vector3.one).sqrMagnitude > 1e-4f; }
-                }
-                var bs = _rpDbBaseShare?.GetValue(ed);
-                d.Loop = bs != null && _rpDbIsLoop?.GetValue(bs) is true;
-                found.Add(d);
-            }
-            why = $"show data, {found.Count} effect entr{(found.Count == 1 ? "y" : "ies")}";
-        }
+        if (RpDbEffectsOf(core, found)) why = $"show data, {found.Count} effect entr{(found.Count == 1 ? "y" : "ies")}";
         else
         {
             var paths = _rpDbEffectList?.GetValue(core);
@@ -101,6 +77,41 @@ public sealed partial class Plugin
         }
         if (found.Count == 0) why += RpDbOtherKinds(core);
         return RpDbChoose(found);
+    }
+
+    /// <summary>Every EffectData of a show-data core (a buff's here, a player skill's / ground zone's in PlayerSkills.cs /
+    /// Fields.cs) with its mount point, Share offset / rotate / scale and BaseShare loop + start / duration (seconds in the
+    /// data → ms). False = the list call is unavailable / failed (the caller falls back).</summary>
+    private static bool RpDbEffectsOf(object core, List<RpDbFx> found)
+    {
+        var largs = new object?[] { 0L, _rpDbEEffect, null };
+        if (_rpDbTryList == null || _rpDbTryList.Invoke(core, largs) is not true || largs[2] == null) return false;
+        var items = largs[2]!;
+        for (int i = 0, n = StellarInterop.Count(items); i < n; i++)
+        {
+            var ed = StellarInterop.Item(items, i) is Il2CppObjectBase o ? _rpDbCast!.Invoke(o, null) : null;
+            if (ed == null) continue;
+            var d = new RpDbFx { Path = _rpDbFxPath!.GetValue(ed) as string ?? "" };
+            if (d.Path.Length == 0) continue;
+            if (_rpDbAttach!.GetValue(ed) is string at && at.Length > 0) d.Point = at;
+            var share = _rpDbShare?.GetValue(ed);
+            if (share != null)
+            {
+                if (_rpDbOffset?.GetValue(share) is Vector3 off) d.Off = off;
+                if (_rpDbRotate?.GetValue(share) is Vector3 rot) d.Rot = Quaternion.Euler(rot);
+                if (_rpDbScale?.GetValue(share) is Vector3 sc && sc.x > 0f && sc.y > 0f && sc.z > 0f)
+                { d.Scale = sc; d.Scaled = (sc - Vector3.one).sqrMagnitude > 1e-4f; }
+            }
+            var bs = _rpDbBaseShare?.GetValue(ed);
+            if (bs != null)
+            {
+                d.Loop = _rpDbIsLoop?.GetValue(bs) is true;
+                if (_rpDbStart?.GetValue(bs) is float s0) d.StartMs = (int)(s0 * 1000f);
+                if (_rpDbDur?.GetValue(bs) is float d0) d.DurMs = (int)(d0 * 1000f);
+            }
+            found.Add(d);
+        }
+        return true;
     }
 
     // No plain effect: say which other show kinds the buff has (diagnostic, cold). The two seen on Twilight's Edge:
@@ -174,7 +185,7 @@ public sealed partial class Plugin
     private static MethodInfo? _rpDbTryShow, _rpDbTryList, _rpDbCast;
     private static object? _rpDbEBuff, _rpDbEEffect;
     private static PropertyInfo? _rpDbFxPath, _rpDbAttach, _rpDbShare, _rpDbOffset, _rpDbRotate, _rpDbScale,
-                                 _rpDbBaseShare, _rpDbIsLoop, _rpDbEffectList;
+                                 _rpDbBaseShare, _rpDbIsLoop, _rpDbStart, _rpDbDur, _rpDbEffectList;
 
     private bool RpDbBind()
     {
@@ -215,6 +226,8 @@ public sealed partial class Plugin
                 _rpDbRotate = shT?.GetProperty("rotate", I);
                 _rpDbScale = shT?.GetProperty("scale", I);
                 _rpDbIsLoop = _rpDbBaseShare?.PropertyType.GetProperty("IsLoop", I);
+                _rpDbStart = _rpDbBaseShare?.PropertyType.GetProperty("start", I);
+                _rpDbDur = _rpDbBaseShare?.PropertyType.GetProperty("duration", I);
             }
             if (_rpDbFxPath == null || _rpDbAttach == null)
             {
