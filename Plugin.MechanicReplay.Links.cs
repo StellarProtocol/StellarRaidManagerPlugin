@@ -17,10 +17,15 @@ namespace Stellar.RaidManager;
 // to target ENTITIES. That is why Debuffs.cs logs "no effect" for it.
 // WHY OUR OWN BEAM (not the game's line): the line effect needs entity-bound end points and an EffectContext.Rent(address)
 // (the TempStruct path we avoid); our replay models have no entity, and the target list is not recorded (BuffInfo has no
-// such field — it comes through a logic effect). So each link is a plugin-drawn glowing beam: two crossed quads (one flat,
+// such field — it comes through a logic effect; recorded since 2026-12-17 as buff_add / buff_change "tgt"). So each link is a
+// plugin-drawn glowing beam: two crossed quads (one flat,
 // one upright) stretched between the two models' chest height, bright warm core fading to transparent at the sides, vertex
 // colours from the show data colour (read at runtime once; the offline value as default), Warnings.cs's material.
-// PAIRING (INFERRED — the minimap's rule, Minimap.Twilight.cs PhantomRegions): holders of a link buff grouped by phantom
+// PAIRING, RECORDED (files from 2026-12-17 on, both recorder modes): the buff's own target list (ReplayDebuff.Tgt, decoded
+// from the wire LinkingInfo by McBuffEffectPatch.Linking.cs) — holder → each recorded target that is an actor, shown while
+// the holder's record (a list change starts a new record) and, when the target holds a link buff too, the target's own
+// buff range both cover t; A→B and B→A collapse into one beam. Used whenever ANY link buff in the file carries a list.
+// PAIRING, FALLBACK (older files; INFERRED — the minimap's rule, Minimap.Twilight.cs PhantomRegions): holders of a link buff grouped by phantom
 // wave (ReplayEnt.Wave from MechanicCalloutTracker.PrepareReplay), sorted by spawn angle, each linked to its next angular
 // neighbour (cyclic) when the two spawn slots are ≤ RpLnMaxGapDeg apart. A link shows while the buff is live on BOTH (the
 // intersection of their recorded buff ranges — a phantom killed early loses its buff, so its 2 links go = the breach).
@@ -68,6 +73,7 @@ public sealed partial class Plugin
         }
         if (ranges.Count == 0) return;
         var links = new List<(int A, int B, int S, int E)>();
+        if (RpLinksRecorded(slot, ranges, links)) { RpLinksPublish(links, $"from the recorded target lists ({ranges.Count} holder(s))"); return; }
         var waves = new Dictionary<int, List<int>>();
         int noWave = 0;
         foreach (var s in ranges.Keys)
@@ -96,12 +102,41 @@ public sealed partial class Plugin
                     }
             }
         }
+        RpLinksPublish(links, $"between {ranges.Count - noWave} phantom(s) in {waves.Count} wave(s) (neighbour rule — no recorded target list)" +
+                              (noWave > 0 ? $", {noWave} link-buff holder(s) without a wave skipped" : ""));
+    }
+
+    // Recorded pairing (see the header). False = no link buff in this file carries a target list → the neighbour rule.
+    private bool RpLinksRecorded(Dictionary<long, int> slot, Dictionary<int, List<(int S, int E)>> ranges, List<(int A, int B, int S, int E)> links)
+    {
+        bool any = false;
+        var seen = new HashSet<(int, int, int, int)>();
+        foreach (ref readonly var r in _rp!.Debuffs.AsSpan())
+        {
+            if (r.Tgt == null || Array.IndexOf(RpLnBuffs, r.Id) < 0 || !slot.TryGetValue(r.Target, out int a) || r.End <= r.Start) continue;
+            any = true;
+            foreach (long tu in r.Tgt)
+            {
+                if (!slot.TryGetValue(tu, out int b) || b == a) continue;
+                int lo = Math.Min(a, b), hi = Math.Max(a, b);
+                if (!ranges.TryGetValue(b, out var rb)) { if (seen.Add((lo, hi, r.Start, r.End))) links.Add((lo, hi, r.Start, r.End)); continue; }
+                foreach (var x in rb)
+                {
+                    int st = Math.Max(r.Start, x.S), en = Math.Min(r.End, x.E);
+                    if (en > st && seen.Add((lo, hi, st, en))) links.Add((lo, hi, st, en));
+                }
+            }
+        }
+        return any;
+    }
+
+    private void RpLinksPublish(List<(int A, int B, int S, int E)> links, string how)
+    {
         links.Sort((x, y) => x.S.CompareTo(y.S));
         int c = links.Count;
         _rpLnA = new int[c]; _rpLnB = new int[c]; _rpLnStart = new int[c]; _rpLnEnd = new int[c];
         for (int i = 0; i < c; i++) { _rpLnA[i] = links[i].A; _rpLnB[i] = links[i].B; _rpLnStart[i] = links[i].S; _rpLnEnd[i] = links[i].E; }
-        _services.Log.Info($"[MechReplay] link lines: {c} link(s) between {ranges.Count - noWave} phantom(s) in {waves.Count} wave(s)" +
-                           (noWave > 0 ? $", {noWave} link-buff holder(s) without a wave skipped" : ""));
+        _services.Log.Info($"[MechReplay] link lines: {c} link(s) {how}");
     }
 
     // ── 10 Hz (ReplayTick, after the actors) ───────────────────────────────────────────────────────────────────────

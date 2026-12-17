@@ -196,8 +196,10 @@ internal struct ReplayTip { public int T, Id; }
 
 /// <summary>A monster-sourced buff on a recorded player / monster (the replay's "Debuff effects"): from its add
 /// to its remove, the target's despawn, its own remaining duration (dur − (srv − create)) or the end of the file. Rune
-/// Wheel ring buffs are not here (Runes.cs plays those).</summary>
-internal struct ReplayDebuff { public long Target, Fire; public int Id, Start, End; }
+/// Wheel ring buffs are not here (Runes.cs plays those). Tgt = the buff's recorded target list (buff_add / buff_change "tgt",
+/// recordings from 2026-12-17 on; null = none recorded) — the Phantom Ring link 829438 draws its line from Target to each of
+/// these (Plugin.MechanicReplay.Links.cs). A target-list change splits the buff into consecutive records, each with its list.</summary>
+internal struct ReplayDebuff { public long Target, Fire; public int Id, Start, End; public long[]? Tgt; }
 
 /// <summary>One recorded ground warning (recorder <c>warn</c>, ZWarningEffectShowInfo.Init): start + duration, shape
 /// (Share2.WarningType 0 = box, 1 = sector; Sector = SectorRange, a 0..1 fraction of 360° — 1 = a full circle), the

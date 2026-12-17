@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Text;
 using System.Collections.Generic;
 
 namespace Stellar.RaidManager;
@@ -38,7 +39,41 @@ internal static partial class MechReplayLoader
             end = (int)Math.Min(int.MaxValue, t + dur);
         }
         st.OpenDebuffs[key] = st.Debuffs.Count;
-        st.Debuffs.Add(new ReplayDebuff { Target = u, Fire = fire, Id = id, Start = t, End = end });
+        st.Debuffs.Add(new ReplayDebuff { Target = u, Fire = fire, Id = id, Start = t, End = end, Tgt = Longs(s, "\"tgt\":["u8) });
+    }
+
+    // buff_change {u, bu, id, …, tgt?}: only a changed TARGET LIST matters to the replay (link lines). The open debuff is
+    // closed here and continues as a new record carrying the new list (same id / fire / planned end). Rare: a few per link buff.
+    private static void DebuffTargets(State st, ReadOnlySpan<byte> s, int t)
+    {
+        if (s.IndexOf("\"tgt\":["u8) < 0) return;
+        if (!TryLong(s, "\"u\":"u8, out long u) || !TryLong(s, "\"bu\":"u8, out long bu)) return;
+        var key = (u, (int)bu);
+        if (!st.OpenDebuffs.TryGetValue(key, out int i)) return;
+        var r = st.Debuffs[i];
+        var tgt = Longs(s, "\"tgt\":["u8);
+        if (r.Start == t) { r.Tgt = tgt; st.Debuffs[i] = r; return; }   // same tick as its add: just replace
+        int plannedEnd = r.End;
+        Close(st, i, t);
+        st.OpenDebuffs[key] = st.Debuffs.Count;
+        st.Debuffs.Add(new ReplayDebuff { Target = r.Target, Fire = r.Fire, Id = r.Id, Start = t, End = plannedEnd, Tgt = tgt });
+    }
+
+    // An int64 array value after the key (which ends with '['), exact (Utf8Parser long, not double); null when absent / empty.
+    private static long[]? Longs(ReadOnlySpan<byte> s, ReadOnlySpan<byte> key)
+    {
+        int i = s.IndexOf(key);
+        if (i < 0) return null;
+        i += key.Length;
+        List<long>? list = null;
+        while (i < s.Length && s[i] != (byte)']')
+        {
+            if (!Utf8Parser.TryParse(s.Slice(i), out long v, out int used)) break;
+            (list ??= new List<long>(4)).Add(v);
+            i += used;
+            if (i < s.Length && s[i] == (byte)',') i++;
+        }
+        return list?.ToArray();
     }
 
     private static void DebuffEnd(State st, (long, int) key, int t)

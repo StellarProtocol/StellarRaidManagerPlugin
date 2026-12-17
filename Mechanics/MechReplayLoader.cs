@@ -114,6 +114,7 @@ internal static partial class MechReplayLoader
         if (ev.SequenceEqual("pos"u8)) Pos(st, s, t);
         else if (ev.SequenceEqual("buff_add"u8)) BuffAdd(st, s, t);
         else if (ev.SequenceEqual("buff_remove"u8)) BuffRemove(st, s, t);
+        else if (ev.SequenceEqual("buff_change"u8)) DebuffTargets(st, s, t);   // Events.cs: only a changed target list matters
         else if (ev.SequenceEqual("buff_fx"u8)) BuffFx(st, s);
         else if (ev.SequenceEqual("cast"u8)) Cast(st, s, t);
         else if (ev.SequenceEqual("ent_spawn"u8)) Spawn(st, s, t);
