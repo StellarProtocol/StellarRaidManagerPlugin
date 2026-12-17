@@ -51,7 +51,7 @@ public sealed partial class Plugin
 
     private void RemoveReplayWindow()
     {
-        RpTownRestore("window removed");                       // Map.Town.cs: town scenery back first
+        RpTownRestore("window removed", raidGoing: true);     // Map.Town.cs: town back first (the map goes next)
         RpMapRelease("window removed", final: true);          // Map.cs: no watcher survives this — release now
         UnloadReplay();
         _rpCenter?.Stop(); _rpCenter = null;

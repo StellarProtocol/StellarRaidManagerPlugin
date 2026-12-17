@@ -164,7 +164,7 @@ public sealed partial class Plugin
         _rpLoading = false;
         _rpTick?.Dispose(); _rpTick = null;
         RpCamEnd("replay unload");                             // Camera.cs: the free camera ends with the replay
-        RpTownRestore("replay unload");                        // Map.Town.cs: town scenery back
+        RpTownRestore("replay unload", raidGoing: true);      // Map.Town.cs: town back (the map is released below)
         RemoveReplayWorld();                                   // World.cs: recycle models, drop the per-frame tick
         RpPlayersClear("unload");                              // Players.cs: release every player summon
         RpMapRelease("replay unload");                         // Map.cs: the additive raid map goes with the replay

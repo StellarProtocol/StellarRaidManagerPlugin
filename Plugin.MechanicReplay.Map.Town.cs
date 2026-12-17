@@ -1,11 +1,7 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Reflection;
-using Il2CppInterop.Runtime.InteropTypes;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
-using Stellar.Abstractions.Services;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -14,49 +10,51 @@ namespace Stellar.RaidManager;
 // ── Mechanic Replay — SHOW IN WORLD › "Hide town" (approved prototype 2026-12-17, rm-replay-hidetown-APPROVED.html, with
 // the user's amendment: it only takes effect WHILE THE RAID MAP IS LOADED) ──────────────────────────────────────────────
 //
-// Active while (raid map Loaded) AND chip ON AND Developer Mode. Hides the town's scenery on this client only: for every
-// loaded Unity scene that is NOT one of ours (Map.cs _rpMapOurs; SceneManager never lists DontDestroyOnLoad) each Renderer
-// (Mesh / Skinned / particle / other) gets `enabled = false`, and each active Unity Terrain stops drawing
-// (drawHeightmap / drawTreesAndFoliage = false). Colliders are never touched — you still stand on the real ground.
-// Only items that were ENABLED are changed, and each one is recorded, so restore re-enables exactly those (a destroyed
-// one is skipped by the Unity null check). Restore runs on: chip OFF, the raid map unloading (Map.cs RpMapReset — every
-// release / failure path goes through it), replay Unload, window close / remove, scene change / loading screen / Developer
-// Mode off (ReplayTick → UnloadReplay) and plugin dispose (RemoveDevWindows → RemoveReplayWindow).
-// Not hidden: renderers on the game's character / effect / UI layers (Panda.Utility.ZLayerUtils LAYER_PLAYER, CHARACTER,
-// BOSS, MONSTER, NPC, FX, UI, CUTSCENE, ULTCAMERA — read at runtime; static readonly → PROPERTIES under Il2CppInterop),
-// anything named "*sky*" (a sky dome), and the whole hierarchy our ring models (+ their rune glyph effects) live under
-// (ModelGoComp.UGo → transform.root). ECS characters have no Unity Renderer anyway (Model-Rendering-Control.md); uGUI draws
-// through CanvasRenderer, not Renderer.
-// Cost: the 10 Hz replay tick. Every 500 ms (≤ 2 Hz) a zero-allocation structure check (sceneCount + per-scene rootCount);
-// only a scene whose rootCount changed has its roots fetched, and only roots never seen before are walked. Walking is
-// time-sliced (3 ms per tick; one GetComponentsInChildren per root — a single huge root can't be split). Each 500 ms a
-// slice of 256 recorded renderers is re-checked and re-hidden if the game re-enabled one (no allocation).
+// Active while (raid map Loaded) AND chip ON AND Developer Mode. Hides the town on this client only.
+// ⚠️ Disabling Renderers does NOT work (first try, cc2c372: 883 renderers off, town still fully drawn): the town's static
+// props / buildings are streamed by Panda.Streaming into ECS entities drawn by Unity Entities Graphics — not Renderers.
+// Entities Graphics filters by RenderFilterSettings.Layer against the camera's cullingMask, so the CAMERA MASK is the lever:
+//   1. the raid map's renderers that sit on a world layer are moved to a "keep" layer first (Town.Diag.cs RpTownPickKeep;
+//      gameObject.layer per Renderer GO, time-sliced 3 ms/tick, originals recorded) — otherwise culling hides it too;
+//   2. the world layers (ZLayerUtils DEFAULT, SCENE_OBJECT, SMALL_OBJECT, FARVIEW, WATER, BLOCK, CULL) are cleared from the
+//      game camera's cullingMask (the keep layer is added if the mask lacked it);
+//   3. terrain is a GPU render pass that ignores the mask → ZScriptableRendererPassSingleton<ZTerrainGpuDrawPass>
+//      .IsRuntimeActive = false; vegetation → ZVegetationMgr.ForceInvisible = true.
+// The sky is drawn by a pass (untouched). Characters / summons / FX / UI layers are never culled. Colliders keep working
+// (camera culling is render-only) — you still stand on the real ground.
+// The game recomputes the mask when UI opens / closes (CameraManager.RefreshCameraCullingMask) → every 400 ms (2.5 Hz) the
+// mask and both flags are compared (no allocation) and re-applied only when they differ.
+// Restore puts back ONLY the mask bits we removed / added (game changes to other bits survive), both flags, and the raid
+// map's layers (skipped when the map is about to unload). Restore runs on: chip OFF, the raid map unloading (Map.cs
+// RpMapReset — every release / failure path goes through it), replay Unload, window close / remove, scene change / loading
+// screen / Developer Mode off (ReplayTick → UnloadReplay) and plugin dispose (RemoveDevWindows → RemoveReplayWindow) — with
+// or without the free camera (the mask lives on the game camera either way).
 public sealed partial class Plugin
 {
-    private const long   RpTownCheckMs = 500;
+    private const long   RpTownCheckMs = 400;
     private const double RpTownSliceMs = 3.0;
-    private const int    RpTownReassertPerCheck = 256;
 
     private bool _rpTown = true;                              // SHOW IN WORLD "Hide town" (session only, like the chips)
-    private bool _rpTownActive, _rpTownBatchOpen, _rpTownFirstLogged;
+    private bool _rpTownActive, _rpTownHidden;                // active: started (walking or hidden); hidden: mask applied
     private long _rpTownCheckAt;
-    private readonly List<Renderer> _rpTownR = new();
-    private readonly HashSet<IntPtr> _rpTownRSet = new();
-    private readonly List<Component> _rpTownTer = new();     // Terrain (TerrainModule isn't referenced → reflection)
-    private readonly List<byte> _rpTownTerFlags = new();     // bit 0 drawHeightmap, bit 1 drawTreesAndFoliage (what WE turned off)
-    private readonly HashSet<IntPtr> _rpTownTerSet = new();
-    private readonly HashSet<int> _rpTownRoots = new();      // root GameObject instance ids already queued / skipped
-    private readonly Dictionary<int, int> _rpTownRootCount = new();   // scene handle → rootCount at the last walk
+    private Camera? _rpTownCam;
+    private int _rpTownKeep = -1, _rpTownAddBit;              // keep layer; its bit when the mask lacked it at start
+    private int _rpTownRemoved, _rpTownAdded, _rpTownReapplies;
+    private object? _rpTownVeg;                               // ZVegetationMgr instance (null = absent)
+    private Func<bool>? _rpTownVegGet;
+    private Action<bool>? _rpTownVegSet;
+    private bool _rpTownVegOrig, _rpTownVegChanged, _rpTownTerOrig, _rpTownTerChanged;
+    // renderer GameObjects moved to the keep layer, with their original layer: raid map / our ring models (kept apart so a
+    // map unload can skip the first without touching the second)
+    private readonly List<GameObject> _rpTownGo = new(), _rpTownMGo = new();
+    private readonly List<byte> _rpTownGoLayer = new(), _rpTownMGoLayer = new();
     private readonly List<GameObject> _rpTownPending = new();
-    private readonly HashSet<IntPtr> _rpTownSkipRoots = new();        // our ring models' hierarchy roots
-    private readonly object?[] _rpTownSkipFor = new object?[3];       // ring model the skip root was resolved for
-    private int _rpTownPendIdx, _rpTownArrIdx, _rpTownReIdx;
+    private int _rpTownPendIdx, _rpTownArrIdx, _rpTownWalkTicks;
+    private double _rpTownWalkMs;
     private Il2CppArrayBase<Component>? _rpTownArr;
+    private readonly int[] _rpTownHist = new int[32];         // raid map renderers by layer (diagnostics)
+    private readonly object?[] _rpTownModelFor = new object?[3];   // ring model already checked
     private readonly Stopwatch _rpTownSw = new();
-    // stats for the log (per batch = one run of the pending queue)
-    private int _rpTownMesh, _rpTownSkin, _rpTownOther, _rpTownSkipLayer, _rpTownSkipSky, _rpTownBatchNew, _rpTownBatchTicks,
-                _rpTownReasserted;
-    private double _rpTownBatchMs;
 
     private int RpTownStatusIdx() => !_rpTown ? 0 : _rpTownActive ? 1 : 2;
 
@@ -85,20 +83,17 @@ public sealed partial class Plugin
         }
         try
         {
-            if (!_rpTownActive)
+            if (!_rpTownActive && !RpTownStart()) { _rpTown = false; return; }
+            if (!_rpTownHidden)
             {
-                if (!RpTownBind()) { _rpTown = false; return; }
-                _rpTownActive = true; _rpTownFirstLogged = false; _rpTownCheckAt = 0;
+                if (RpTownWalk()) RpTownHide();                // raid map on the keep layer first, then cull
+                return;
             }
             long now = Environment.TickCount64;
-            if (now >= _rpTownCheckAt)
-            {
-                _rpTownCheckAt = now + RpTownCheckMs;
-                RpTownRefreshSkipRoots();
-                RpTownFindNew();
-                RpTownReassert();
-            }
-            if (_rpTownBatchOpen) RpTownWork();
+            if (now < _rpTownCheckAt) return;
+            _rpTownCheckAt = now + RpTownCheckMs;
+            RpTownModels();
+            RpTownReassert();
         }
         catch (Exception ex)
         {
@@ -108,50 +103,46 @@ public sealed partial class Plugin
         }
     }
 
-    // Zero allocation unless a scene's root set changed (then: its roots, once).
-    private void RpTownFindNew()
+    private bool RpTownStart()
     {
-        bool changed = false;
+        if (!RpTownBind()) return false;                       // Town.Diag.cs
+        _rpTownCam = RpTownCamera(out string camSrc);
+        if (_rpTownCam == null) { _services.Log.Warning("[MechMap] hide town: no game camera — chip off"); return false; }
+        int mask = _rpTownCam.cullingMask;
+        _rpTownKeep = RpTownPickKeep(mask, out string why);    // Town.Diag.cs
+        _rpTownAddBit = (mask & (1 << _rpTownKeep)) == 0 ? 1 << _rpTownKeep : 0;
+        _services.Log.Info($"[MechMap] hide town: camera {camSrc} \"{_rpTownCam.name}\" mask 0x{mask:X8}, cull 0x{_rpTownCullBits:X8}, " +
+                           $"keep layer {_rpTownKeep} ({RpTownLayerName(_rpTownKeep)}; {why}{(_rpTownAddBit != 0 ? "; added to the mask" : "")})");
+        RpTownDiagnose(mask);                                  // Town.Diag.cs (once per session)
+        RpTownBindVeg();                                       // Town.Diag.cs (the instance can change per scene)
+        _rpTownActive = true; _rpTownHidden = false;
+        _rpTownRemoved = _rpTownAdded = _rpTownReapplies = 0;
+        Array.Clear(_rpTownHist); Array.Clear(_rpTownModelFor);
+        _rpTownWalkMs = 0; _rpTownWalkTicks = 0;
+        _rpTownPending.Clear(); _rpTownPendIdx = 0; _rpTownArr = null;
         int n = SceneManager.sceneCount;
         for (int i = 0; i < n; i++)
         {
             var s = SceneManager.GetSceneAt(i);
-            int h = s.handle;
-            if (!s.isLoaded || _rpMapOurs.Contains(h)) continue;
-            int rc = s.rootCount;
-            if (_rpTownRootCount.TryGetValue(h, out int seen) && seen == rc) continue;
-            _rpTownRootCount[h] = rc;
-            changed = true;
+            if (!s.isLoaded || !_rpMapOurs.Contains(s.handle)) continue;
             var roots = s.GetRootGameObjects();
-            for (int r = 0; r < roots.Length; r++)
-            {
-                var root = roots[r];
-                if (root == null || !_rpTownRoots.Add(root.GetInstanceID())) continue;
-                if (_rpTownSkipRoots.Contains(root.Pointer)) continue;
-                if (root.name.IndexOf("sky", StringComparison.OrdinalIgnoreCase) >= 0) { _rpTownSkipSky++; continue; }
-                _rpTownPending.Add(root);
-            }
+            for (int r = 0; r < roots.Length; r++) if (roots[r] != null) _rpTownPending.Add(roots[r]);
         }
-        if (!changed) return;
-        RpTownTerrains();
-        if (_rpTownPendIdx < _rpTownPending.Count && !_rpTownBatchOpen)
-        {
-            _rpTownBatchOpen = true;
-            _rpTownBatchNew = 0; _rpTownBatchMs = 0; _rpTownBatchTicks = 0;
-        }
+        return true;
     }
 
-    // Time-sliced: walks the pending roots, disables each enabled scenery renderer and records it.
-    private void RpTownWork()
+    // Time-sliced: moves the raid map's renderers that sit on a culled layer to the keep layer. True when done.
+    private bool RpTownWalk()
     {
         _rpTownSw.Restart();
-        _rpTownBatchTicks++;
-        int skipLayers = _rpTownSkipLayers;
+        _rpTownWalkTicks++;
+        int cull = _rpTownCullBits, keep = _rpTownKeep;
+        bool done = false;
         while (_rpTownSw.Elapsed.TotalMilliseconds < RpTownSliceMs)
         {
             if (_rpTownArr == null)
             {
-                if (_rpTownPendIdx >= _rpTownPending.Count) { RpTownBatchDone(); break; }
+                if (_rpTownPendIdx >= _rpTownPending.Count) { done = true; break; }
                 var root = _rpTownPending[_rpTownPendIdx++];
                 if (root == null) continue;                    // destroyed while queued
                 _rpTownArr = root.GetComponentsInChildren(_rpMapRendererType!, true);
@@ -159,216 +150,157 @@ public sealed partial class Plugin
             }
             var arr = _rpTownArr;
             int len = arr.Length;
-            int stop = Math.Min(len, _rpTownArrIdx + 64);      // re-check the budget every 64 renderers
+            int stop = Math.Min(len, _rpTownArrIdx + 128);     // re-check the budget every 128 renderers
             for (; _rpTownArrIdx < stop; _rpTownArrIdx++)
             {
-                var r = arr[_rpTownArrIdx]?.TryCast<Renderer>();
-                if (r == null || !r.enabled) continue;         // only what is drawn now (and so ours to restore)
-                var go = r.gameObject;
-                if ((skipLayers & (1 << go.layer)) != 0) { _rpTownSkipLayer++; continue; }
-                if (go.name.IndexOf("sky", StringComparison.OrdinalIgnoreCase) >= 0) { _rpTownSkipSky++; continue; }
-                if (!_rpTownRSet.Add(r.Pointer)) continue;
-                r.enabled = false;
-                _rpTownR.Add(r);
-                _rpTownBatchNew++;
-                if (r.TryCast<MeshRenderer>() != null) _rpTownMesh++;
-                else if (r.TryCast<SkinnedMeshRenderer>() != null) _rpTownSkin++;
-                else _rpTownOther++;
+                var c = arr[_rpTownArrIdx];
+                if (c == null) continue;
+                var go = c.gameObject;
+                int l = go.layer;
+                _rpTownHist[l]++;
+                if ((cull & (1 << l)) == 0) continue;          // not on a culled layer → stays visible as it is
+                go.layer = keep;                               // a GO with two renderers is seen twice: 2nd time l == keep
+                _rpTownGo.Add(go); _rpTownGoLayer.Add((byte)l);
             }
             if (_rpTownArrIdx >= len) _rpTownArr = null;
         }
-        _rpTownBatchMs += _rpTownSw.Elapsed.TotalMilliseconds;
-    }
-
-    private void RpTownBatchDone()
-    {
-        _rpTownBatchOpen = false;
+        _rpTownWalkMs += _rpTownSw.Elapsed.TotalMilliseconds;
+        if (!done) return false;
         _rpTownPending.Clear(); _rpTownPendIdx = 0;
-        if (!_rpTownFirstLogged)
-        {
-            _rpTownFirstLogged = true;
-            _services.Log.Info($"[MechMap] hide town: {_rpTownR.Count} renderers (mesh {_rpTownMesh}, skinned {_rpTownSkin}, " +
-                               $"other/particle {_rpTownOther}), {_rpTownTer.Count} terrains, scan {_rpTownBatchMs:0.0} ms over " +
-                               $"{_rpTownBatchTicks} tick(s); roots {_rpTownRoots.Count}, skipped character/fx/ui layers " +
-                               $"{_rpTownSkipLayer}, sky {_rpTownSkipSky}, ring roots {_rpTownSkipRoots.Count}");
-        }
-        else if (_rpTownBatchNew > 0)
-            _services.Log.Info($"[MechMap] hide town: +{_rpTownBatchNew} streamed-in renderers (total {_rpTownR.Count}), " +
-                               $"scan {_rpTownBatchMs:0.0} ms");
+        int total = 0;
+        for (int i = 0; i < 32; i++) total += _rpTownHist[i];
+        _services.Log.Info($"[MechMap] hide town: raid map {total} renderers, {_rpTownGo.Count} moved to layer {keep} " +
+                           $"({_rpTownWalkMs:0.0} ms over {_rpTownWalkTicks} tick(s)); by layer {RpTownTop(_rpTownHist, 8)}");
+        return true;
     }
 
-    // A slice of the record per check: the game may re-enable a renderer (streaming / culling scripts) → hide it again.
+    private void RpTownHide()
+    {
+        _rpTownHidden = true;
+        _rpTownCheckAt = 0;
+        RpTownModels();
+        RpTownReassert();                                      // first apply = the same compare-and-set
+        if (_rpTownVeg != null && _rpTownVegGet != null && _rpTownVegSet != null)
+        {
+            _rpTownVegOrig = _rpTownVegGet();
+            _rpTownVegSet(true); _rpTownVegChanged = true;
+        }
+        if (_rpTerPassGet != null && _rpTerPassSet != null)
+        {
+            _rpTownTerOrig = _rpTerPassGet();
+            _rpTerPassSet(false); _rpTownTerChanged = true;
+        }
+        _services.Log.Info($"[MechMap] hide town ON: mask 0x{(_rpTownCam != null ? _rpTownCam.cullingMask : 0):X8} (removed " +
+                           $"0x{_rpTownRemoved:X8}, added 0x{_rpTownAdded:X8}); vegetation ForceInvisible " +
+                           $"{(_rpTownVegChanged ? $"{_rpTownVegOrig}→True" : "n/a")}; terrain pass IsRuntimeActive " +
+                           $"{(_rpTownTerChanged ? $"{_rpTownTerOrig}→False" : "n/a")}");
+    }
+
+    // Compare-and-set, zero allocation. Every 400 ms while hidden (the game rewrites the mask on UI open / close).
     private void RpTownReassert()
     {
-        int n = _rpTownR.Count;
-        if (n == 0) return;
-        for (int k = 0; k < RpTownReassertPerCheck && k < n; k++)
+        var cam = _rpTownCam;
+        if (cam == null)                                       // camera destroyed / replaced → the new one starts clean
         {
-            if (_rpTownReIdx >= n) _rpTownReIdx = 0;
-            var r = _rpTownR[_rpTownReIdx++];
-            if (r != null && r.enabled) { r.enabled = false; _rpTownReasserted++; }
+            cam = _rpTownCam = RpTownCamera(out string src);
+            _rpTownRemoved = _rpTownAdded = 0;
+            if (cam == null) return;
+            _services.Log.Info($"[MechMap] hide town: game camera replaced → {src} \"{cam.name}\"");
         }
-    }
-
-    // Unity Terrain: drawing off (its collider stays). Only on a structure change.
-    private void RpTownTerrains()
-    {
-        if (_rpTerActive == null || _rpTerHeightmap == null || _rpTerTrees == null) return;
-        if (_rpTerActive.GetValue(null) is not IEnumerable all) return;
-        foreach (var o in all)
+        int m = cam.cullingMask;
+        int want = (m & ~_rpTownCullBits) | _rpTownAddBit;
+        if (want != m)
         {
-            if (o is not Component t || t == null || !_rpTownTerSet.Add(t.Pointer)) continue;
-            if (_rpMapOurs.Contains(t.gameObject.scene.handle)) continue;
-            byte f = 0;
-            if ((bool)_rpTerHeightmap.GetValue(t)!) { _rpTerHeightmap.SetValue(t, false); f |= 1; }
-            if ((bool)_rpTerTrees.GetValue(t)!) { _rpTerTrees.SetValue(t, false); f |= 2; }
-            if (f == 0) continue;
-            _rpTownTer.Add(t); _rpTownTerFlags.Add(f);
+            _rpTownRemoved |= m & _rpTownCullBits;
+            _rpTownAdded |= _rpTownAddBit & ~m;
+            cam.cullingMask = want;
+            if (_rpTownHidden && (++_rpTownReapplies == 1 || _rpTownReapplies % 25 == 0))
+                _services.Log.Info($"[MechMap] hide town: the game reset the camera mask (0x{m:X8}) — re-applied " +
+                                   $"(#{_rpTownReapplies})");
         }
-    }
-
-    // ── restore ───────────────────────────────────────────────────────────────────────────────────────────────────
-    /// <summary>Re-enables exactly what "Hide town" turned off; destroyed objects are skipped. Safe to call any time.</summary>
-    private void RpTownRestore(string why)
-    {
-        if (!_rpTownActive && _rpTownR.Count == 0 && _rpTownTer.Count == 0) return;
-        _rpTownActive = false;
-        int back = 0, gone = 0;
-        for (int i = 0; i < _rpTownR.Count; i++)
-        {
-            try
-            {
-                var r = _rpTownR[i];
-                if (r == null) { gone++; continue; }           // destroyed (Unity null)
-                if (!r.enabled) { r.enabled = true; back++; }
-            }
-            catch { gone++; }
-        }
-        int ter = 0;
-        for (int i = 0; i < _rpTownTer.Count; i++)
-        {
-            try
-            {
-                var t = _rpTownTer[i];
-                if (t == null) continue;
-                if ((_rpTownTerFlags[i] & 1) != 0) _rpTerHeightmap?.SetValue(t, true);
-                if ((_rpTownTerFlags[i] & 2) != 0) _rpTerTrees?.SetValue(t, true);
-                ter++;
-            }
-            catch { }
-        }
-        _services.Log.Info($"[MechMap] town restored: {back} ({why}; {gone} gone, re-hidden after the game re-enabled them " +
-                           $"{_rpTownReasserted}), terrains {ter}");
-        _rpTownR.Clear(); _rpTownRSet.Clear(); _rpTownTer.Clear(); _rpTownTerFlags.Clear(); _rpTownTerSet.Clear();
-        _rpTownRoots.Clear(); _rpTownRootCount.Clear(); _rpTownPending.Clear(); _rpTownSkipRoots.Clear();
-        Array.Clear(_rpTownSkipFor);
-        _rpTownArr = null; _rpTownPendIdx = _rpTownArrIdx = _rpTownReIdx = 0; _rpTownBatchOpen = false;
-        _rpTownMesh = _rpTownSkin = _rpTownOther = _rpTownSkipLayer = _rpTownSkipSky = _rpTownReasserted = 0;
+        if (_rpTownVegChanged && _rpTownVegGet != null && !_rpTownVegGet()) _rpTownVegSet!(true);
+        if (_rpTownTerChanged && _rpTerPassGet != null && _rpTerPassGet()) _rpTerPassSet!(false);
     }
 
     // ── our ring models stay visible ──────────────────────────────────────────────────────────────────────────────
-    // Resolved once per ring model (cold reflection, retried at ≤ 2 Hz only until its GameObject exists). A root found after
-    // its hierarchy was already hidden gets its renderers back.
-    private void RpTownRefreshSkipRoots()
+    // Once per ring model (cold, ≤ 2.5 Hz until its GameObject exists): logs its renderer layers and moves any renderer on
+    // a culled layer to the keep layer (recorded like the raid map's). The rune glyph effects sit on FX (never culled).
+    private void RpTownModels()
     {
         for (int i = 0; i < _rpModels.Length; i++)
         {
             var m = _rpModels[i].Model;
-            if (m == null || ReferenceEquals(m, _rpTownSkipFor[i])) continue;
-            IntPtr root = RpTownModelRoot(m, out bool final);
-            if (final) _rpTownSkipFor[i] = m;
-            if (root == IntPtr.Zero || !_rpTownSkipRoots.Add(root)) continue;
-            RpTownUnhideUnder(root);
+            if (m == null || ReferenceEquals(m, _rpTownModelFor[i])) continue;
+            var go = RpTownModelGo(m, out bool final);         // Town.Diag.cs
+            if (final) _rpTownModelFor[i] = m;
+            if (go == null) continue;
+            var arr = go.GetComponentsInChildren(_rpMapRendererType!, true);
+            int moved = 0, layers = 0;
+            for (int k = 0; k < arr.Length; k++)
+            {
+                var c = arr[k];
+                if (c == null) continue;
+                var g = c.gameObject;
+                int l = g.layer;
+                layers |= 1 << l;
+                if ((_rpTownCullBits & (1 << l)) == 0) continue;
+                g.layer = _rpTownKeep;
+                _rpTownMGo.Add(g); _rpTownMGoLayer.Add((byte)l);
+                moved++;
+            }
+            _services.Log.Info($"[MechMap] hide town: ring model {i} GO layer {go.layer} ({RpTownLayerName(go.layer)}), " +
+                               $"{arr.Length} renderer(s) on layers 0x{layers:X8}, {moved} moved to the keep layer");
         }
     }
 
-    private IntPtr RpTownModelRoot(object model, out bool final)
+    // ── restore ───────────────────────────────────────────────────────────────────────────────────────────────────
+    /// <summary>Puts back exactly what "Hide town" changed. <paramref name="raidGoing"/>: the raid map is about to unload,
+    /// so its layers aren't worth restoring (the ring models' still are). Safe to call any time.</summary>
+    private void RpTownRestore(string why, bool raidGoing = false)
     {
-        final = true;
+        if (!_rpTownActive && _rpTownGo.Count == 0 && _rpTownMGo.Count == 0) return;
+        _rpTownActive = false; _rpTownHidden = false;
+        string mask = "-";
         try
         {
-            if (_rpTownMgcType == null || _rpTownUGo == null) return IntPtr.Zero;
-            var comp = model.GetType().GetProperty("ModelGoComp", BindingFlags.Public | BindingFlags.Instance)?.GetValue(model)
-                       as Il2CppObjectBase;
-            if (comp == null) { final = false; return IntPtr.Zero; }
-            var mgc = Activator.CreateInstance(_rpTownMgcType, comp.Pointer);
-            if (_rpTownUGo.GetValue(mgc) is not GameObject go || go == null) { final = false; return IntPtr.Zero; }
-            return go.transform.root.gameObject.Pointer;
-        }
-        catch (Exception ex)
-        {
-            _services.Log.Warning($"[MechMap] hide town: ring model root unresolved ({ex.InnerException?.Message ?? ex.Message}) — its layer filter only");
-            return IntPtr.Zero;
-        }
-    }
-
-    private void RpTownUnhideUnder(IntPtr root)
-    {
-        int back = 0;
-        for (int i = _rpTownR.Count - 1; i >= 0; i--)
-        {
-            var r = _rpTownR[i];
-            try
+            var cam = _rpTownCam;
+            if (cam != null && (_rpTownRemoved | _rpTownAdded) != 0)
             {
-                if (r == null || r.transform.root.gameObject.Pointer != root) continue;
-                r.enabled = true;
+                int m = cam.cullingMask;
+                cam.cullingMask = (m | _rpTownRemoved) & ~_rpTownAdded;
+                mask = $"0x{m:X8}→0x{cam.cullingMask:X8}";
             }
-            catch { continue; }
-            _rpTownRSet.Remove(r.Pointer);
-            _rpTownR.RemoveAt(i);
-            back++;
         }
-        if (back > 0) _services.Log.Info($"[MechMap] hide town: {back} renderer(s) under a ring model's root shown again");
+        catch (Exception ex) { mask = "err " + ex.Message; }
+        try { if (_rpTownVegChanged && _rpTownVeg != null) _rpTownVegSet?.Invoke(_rpTownVegOrig); } catch { }
+        try { if (_rpTownTerChanged) _rpTerPassSet?.Invoke(_rpTownTerOrig); } catch { }
+        _rpTownSw.Restart();
+        int back = 0, gone = 0;
+        RpTownLayersBack(_rpTownMGo, _rpTownMGoLayer, ref back, ref gone);
+        if (!raidGoing) RpTownLayersBack(_rpTownGo, _rpTownGoLayer, ref back, ref gone);
+        _services.Log.Info($"[MechMap] town restored ({why}): mask {mask}, vegetation {(_rpTownVegChanged ? _rpTownVegOrig : "n/a")}, " +
+                           $"terrain pass {(_rpTownTerChanged ? _rpTownTerOrig : "n/a")}, layers back {back} " +
+                           $"({(raidGoing ? "raid map unloading — skipped" : $"{_rpTownSw.Elapsed.TotalMilliseconds:0.0} ms")}; {gone} gone), " +
+                           $"mask re-applied {_rpTownReapplies}×");
+        _rpTownGo.Clear(); _rpTownGoLayer.Clear(); _rpTownMGo.Clear(); _rpTownMGoLayer.Clear(); _rpTownPending.Clear();
+        _rpTownArr = null; _rpTownPendIdx = _rpTownArrIdx = 0;
+        _rpTownCam = null; _rpTownVeg = null; _rpTownVegGet = null; _rpTownVegSet = null;
+        _rpTownRemoved = _rpTownAdded = _rpTownAddBit = 0;
+        _rpTownVegChanged = _rpTownTerChanged = false;
+        Array.Clear(_rpTownModelFor);
     }
 
-    // ── bind (once) ───────────────────────────────────────────────────────────────────────────────────────────────
-    private static bool _rpTownBound, _rpTownBindOk;
-    private static int _rpTownSkipLayers;
-    private static Type? _rpTownMgcType;
-    private static PropertyInfo? _rpTownUGo, _rpTerActive, _rpTerHeightmap, _rpTerTrees;
-
-    private static readonly string[] RpTownSkipLayerNames =
-        { "LAYER_PLAYER", "LAYER_CHARACTER", "LAYER_BOSS", "LAYER_MONSTER", "LAYER_NPC", "LAYER_FX", "LAYER_UI", "LAYER_CUTSCENE", "LAYER_ULTCAMERA" };
-
-    private bool RpTownBind()
+    private void RpTownLayersBack(List<GameObject> gos, List<byte> layers, ref int back, ref int gone)
     {
-        if (_rpTownBound) return _rpTownBindOk;
-        _rpTownBound = true;
-        if (_rpMapRendererType == null) { _services.Log.Warning("[MechMap] hide town unavailable: Renderer type unresolved"); return false; }
-        const BindingFlags S = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.FlattenHierarchy;
-        int mask = 1 << 5;                                     // Unity's built-in "UI" layer, whatever the game says
-        int found = 0;
-        var lu = StellarInterop.FindType("Panda.Utility.ZLayerUtils");
-        foreach (var name in RpTownSkipLayerNames)
+        for (int i = 0; i < gos.Count; i++)
         {
             try
             {
-                object? v = lu?.GetProperty(name, S)?.GetValue(null) ?? lu?.GetField(name, S)?.GetValue(null);
-                if (v is int l && l >= 0 && l < 32) { mask |= 1 << l; found++; }
+                var go = gos[i];
+                if (go == null) { gone++; continue; }          // destroyed (Unity null)
+                if (go.layer == _rpTownKeep) { go.layer = layers[i]; back++; }   // the game didn't re-layer it meanwhile
             }
-            catch { }
+            catch { gone++; }
         }
-        _rpTownSkipLayers = mask;
-        _services.Log.Info($"[MechMap] hide town: skip-layer mask 0x{mask:X8} ({found}/{RpTownSkipLayerNames.Length} ZLayerUtils layers read)");
-
-        try
-        {
-            _rpTownMgcType = StellarInterop.FindType("Panda.ZGame.ModelGoComp");
-            _rpTownUGo = _rpTownMgcType?.GetProperty("UGo", BindingFlags.Public | BindingFlags.Instance);
-        }
-        catch { _rpTownMgcType = null; _rpTownUGo = null; }
-        if (_rpTownUGo == null) _services.Log.Warning("[MechMap] hide town: ModelGoComp.UGo not found — ring models rely on the layer filter");
-
-        try
-        {
-            var ter = StellarInterop.FindType("UnityEngine.Terrain");
-            _rpTerActive = ter?.GetProperty("activeTerrains", BindingFlags.Public | BindingFlags.Static);
-            _rpTerHeightmap = ter?.GetProperty("drawHeightmap", BindingFlags.Public | BindingFlags.Instance);
-            _rpTerTrees = ter?.GetProperty("drawTreesAndFoliage", BindingFlags.Public | BindingFlags.Instance);
-        }
-        catch { _rpTerActive = null; }
-        if (_rpTerActive == null) _services.Log.Info("[MechMap] hide town: UnityEngine.Terrain not found — terrains not handled");
-        _rpTownBindOk = true;
-        return true;
     }
 }
