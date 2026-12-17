@@ -36,7 +36,7 @@ public sealed partial class Plugin
     private readonly Stopwatch _rpClock = new();              // real time since the last clock advance
     private IDisposable? _rpTick;
     private int _rpScene;                                     // scene the replay was loaded in (a change unloads it)
-    private bool _rpRings = true, _rpPlayers = true;          // SHOW IN WORLD chips (session only, default ON)
+    private bool _rpObjects = true, _rpPlayers = true;        // IN THE REPLAY chips (session only, default ON)
 
     // Minimap: the replay view (rebuilt at ≤ 10 Hz) + its version vs what the painter last drew.
     private MinimapView? _rpView;
@@ -146,6 +146,8 @@ public sealed partial class Plugin
         _rpViewBuiltT = -1; _rpViewPainted = -1;
         _rpTicks?.Paint(data.Events, data.DurationMs, RpTickInset);
         RpBuildEventOptions();
+        RpResolveScene();                                      // Scene.cs: map address, mechanic object set (game tables)
+        RpComputeCentre();                                     // Scene.cs: the recorded point that lands on the anchor
         RpPlaceAnchor();                                       // world anchor = 12 m ahead of me (World.cs)
         _rpTick ??= _services.Framework.Every(TimeSpan.FromMilliseconds(100), ReplayTick);
         ApplyReplayWorld();
@@ -170,6 +172,7 @@ public sealed partial class Plugin
         RpMapRelease("replay unload");                         // Map.cs: the additive raid map goes with the replay
         bool had = _rp != null;
         _rp = null; _rpView = null; _rpPlaying = false; _rpClock.Reset(); _rpT = 0;
+        _rpObj = null; _rpMapAddr = _rpMapScene = "";
         RpSyncFrame();                                         // Frame.cs: drops the per-frame handler
         _rpEventLabels = Array.Empty<string>();
         if (had)

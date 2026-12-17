@@ -88,7 +88,7 @@ public sealed partial class Plugin
     // 10 Hz (RpWorldTick, after placement): converge each placed ring's glyph effects to its recorded buff state.
     private void RpRunesTick(long now)
     {
-        if (_rpFxDead || !RpFxBind()) return;
+        if (_rpFxDead || _rpModels.Length < 3 || !RpFxBind()) return;   // exactly three rings (inner → outer)
         for (int i = 0; i < 3; i++)
         {
             var m = _rpModels[i];

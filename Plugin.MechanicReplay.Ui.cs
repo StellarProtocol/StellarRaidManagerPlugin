@@ -143,7 +143,7 @@ public sealed partial class Plugin
 
     private HudElement BuildReplayWorldPanel() => SectionPanel(() => _loc.T(RpWorldSection), null,
         SettingRow("rm.mech.replay.world.rings", RpLabelW, RpTip("rm.mech.replay.world.rings", RpWorldSection, "rm.mech.replay.help.rings"),
-            null, false, OnOffChip(() => _rpRings, v => { _rpRings = v; ApplyReplayWorld(); })),
+            null, false, OnOffChip(() => _rpObjects, v => { _rpObjects = v; ApplyReplayWorld(); })),
         SettingRow("rm.mech.replay.world.players", RpLabelW, RpTip("rm.mech.replay.world.players", RpWorldSection, "rm.mech.replay.help.players"),
             null, false, OnOffChip(() => _rpPlayers, RpSetPlayers)),
         // Phantoms in the world: not in v1 (approved "may leave disabled") — recessed OFF chip.
@@ -162,7 +162,7 @@ public sealed partial class Plugin
             RowLabel("rm.mech.replay.map", RpLabelW, null),
             new ConditionalElement(RpMapBusy,
                 DangerButton(() => _loc.T("rm.mech.replay.map.unload"), () => RpMapRelease("button"), LabelIn(150f)),
-                NeutralButton(() => _loc.T("rm.mech.replay.map.load"), RpMapLoad, LabelIn(150f), () => _rpMap != RpMapState.Abandon)),
+                NeutralButton(() => _loc.T("rm.mech.replay.map.load"), RpMapLoad, LabelIn(150f), () => _rpMap != RpMapState.Abandon && _rpMapAddr.Length > 0)),
             new TextElement(RpMapStatus, Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
         }, Gap: RowGap),
         // Hide town (Map.Town.cs): the town's scenery stops drawing on this screen — only while the raid map is loaded.

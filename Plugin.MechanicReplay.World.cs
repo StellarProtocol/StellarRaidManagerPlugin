@@ -4,13 +4,14 @@ using UnityEngine;
 
 namespace Stellar.RaidManager;
 
-// ── Mechanic Replay — SHOW IN WORLD: the rune-wheel rings as the game's own models, spawned LOCALLY ──────────────────
+// ── Mechanic Replay — IN THE REPLAY › Mechanic objects: the scene's mechanic objects as the game's own models, LOCAL ──
 //
-// "Rings (game models)" ON + a Twilight's Edge recording: the three ring models 103401 / 103402 / 103403 (MonsterTable
-// ModelID = the monster id; ESimple → a classic ZModelSimple, so the Normal creator — never ECS) are made with
+// "Mechanic objects" ON + a recording whose scene has an object set (Scene.cs RpObjSets — today Twilight's Edge: the three
+// rune-wheel ring models 103401 / 103402 / 103403; MonsterTable ModelID = the monster id; ESimple → a classic
+// ZModelSimple, so the Normal creator — never ECS). They come out with the recording (no separate step) and are made with
 // ZSingleton<Panda.ZGame.ZModelManager>.GenerateModel(modelId, inCutscene false, EModelCreator.Normal, null,
 // EModelLod.ELod0, isManualUpdate false) (dump.cs 264409). Nothing goes to the server: a local model, no entity.
-// Placement: once Loaded, ONE position write — the recording's arena centre (0, floor 350, 0) maps to the EFFECTIVE anchor
+// Placement: once Loaded, ONE position write — the replay centre (Scene.cs _rpCentre) maps to the EFFECTIVE anchor
 // (RpAnchorEff: "My position" = 12 m ahead of the local player, on their ground height, + 30 m while "Lift above town" is
 // on), each ring at its recorded offset from the centre. Rings, rune glyphs (on the rings), player summons and the raid map
 // (Map.Move.cs) all place through RpAnchorEff — never _rpAnchor directly.
@@ -25,7 +26,7 @@ namespace Stellar.RaidManager;
 // (harmless if already default). If the models still don't draw, the next step is the layer fix (SetAttrGoLayer) from
 // ECS-Animation-Rukhanka.md — not applied blind because a wrong layer changes collisions. The collision floor 103404 /
 // 103405 is never spawned. Players: summoned as their real characters (Plugin.MechanicReplay.Players.cs, same anchor
-// transform). Phantoms: not in v1.
+// transform). Boss / adds: Actors.cs (same model binding, World.Bind.cs).
 // Every model is recycled (RecycleModelByLua, RecycleModel fallback) on Unload / window close / scene change /
 // Developer Mode off / dispose (UnloadReplay → RemoveReplayWorld).
 public sealed partial class Plugin
@@ -33,11 +34,11 @@ public sealed partial class Plugin
     private const float RpAnchorAhead = 12f;
     private const float RpLiftM = 30f;                        // "Lift above town": town buildings stop poking through
     private const long  RpLoadTimeoutMs = 10_000;
-    private static readonly int[] RpRingModels = { 103401, 103402, 103403 };
 
     private sealed class RpModel { public object? Model; public bool Placed, Shown; public float LastYaw = float.NaN; public long Born; }
-    private readonly RpModel[] _rpModels = { new(), new(), new() };
-    private readonly ReplayEnt?[] _rpRingEnt = new ReplayEnt?[3];
+    // One per object of the loaded set (_rpObj.Bases, same index); sized on spawn, emptied with the world.
+    private RpModel[] _rpModels = Array.Empty<RpModel>();
+    private ReplayEnt?[] _rpRingEnt = Array.Empty<ReplayEnt?>();
     private Vector3 _rpAnchor;
     private bool _rpHasAnchor, _rpWorldOn;                    // _rpWorldOn = the ring models are wanted / out
     private bool _rpLift = false;                             // SHOW IN WORLD "Lift above town" (session only, like the chips)
@@ -85,15 +86,22 @@ public sealed partial class Plugin
     // ── spawn / remove ────────────────────────────────────────────────────────────────────────────────────────────
     private void ApplyReplayWorld()
     {
-        bool want = _rp != null && _rp.IsTwilight && _rpRings && _rpHasAnchor && _devMode;
+        var set = _rpObj;
+        bool want = _rp != null && set != null && _rpObjects && _rpHasAnchor && _devMode;
         if (!want) { RemoveReplayWorld(); return; }
         if (!RpBind()) return;
+        if (_rpModels.Length != set!.Bases.Length)
+        {
+            _rpModels = new RpModel[set.Bases.Length];
+            for (int i = 0; i < _rpModels.Length; i++) _rpModels[i] = new RpModel();
+            _rpRingEnt = new ReplayEnt?[set.Bases.Length];
+        }
         long now = Environment.TickCount64;
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < _rpModels.Length; i++)
         {
             var m = _rpModels[i];
             if (m.Model != null) continue;
-            m.Model = RpGenerate(RpRingModels[i]);
+            m.Model = RpGenerate(set.Bases[i]);                // ESimple object models: ModelID == the monster id
             m.Placed = m.Shown = false; m.LastYaw = float.NaN; m.Born = now;
         }
         _rpWorldOn = true;
@@ -109,19 +117,22 @@ public sealed partial class Plugin
             if (m.Model != null) RpRecycle(m.Model);
             m.Model = null; m.Placed = m.Shown = false; m.LastYaw = float.NaN;
         }
-        Array.Clear(_rpRingEnt); Array.Clear(_rpRingLayout); Array.Clear(_rpRingLit);
+        _rpModels = Array.Empty<RpModel>(); _rpRingEnt = Array.Empty<ReplayEnt?>();
+        Array.Clear(_rpRingLayout); Array.Clear(_rpRingLit);
     }
 
     // 10 Hz part (ReplayTick): which recorded ring entity is live now, load timeouts, the one-time placement.
     private void RpWorldTick()
     {
-        if (!_rpWorldOn || _rp == null) return;
+        var set = _rpObj;
+        if (!_rpWorldOn || _rp == null || set == null) return;
         int t = (int)_rpT;
         long now = Environment.TickCount64;
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < _rpModels.Length; i++)
         {
-            _rpRingEnt[i] = _rp.FindBase(RpRingModels[i], t) ?? _rpRingEnt[i];
-            RpRingState(i, _rpRingEnt[i], t);
+            int baseId = set.Bases[i];
+            _rpRingEnt[i] = _rp.FindBase(baseId, t) ?? _rpRingEnt[i];
+            if (set.Runes && i < 3) RpRingState(i, _rpRingEnt[i], t);
             var m = _rpModels[i];
             if (m.Model == null || m.Placed) continue;
             bool loaded;
@@ -129,13 +140,13 @@ public sealed partial class Plugin
             if (!loaded)
             {
                 if (now - m.Born > RpLoadTimeoutMs)
-                { _services.Log.Warning($"[MechReplay] ring model {RpRingModels[i]} did not load"); RpRecycle(m.Model); m.Model = null; }
+                { _services.Log.Warning($"[MechReplay] object model {baseId} did not load"); RpRecycle(m.Model); m.Model = null; }
                 continue;
             }
-            var ring = _rpRingEnt[i] ?? _rp.FindBase(RpRingModels[i], int.MaxValue / 2) ?? FirstOfBase(RpRingModels[i]);
+            var ring = _rpRingEnt[i] ?? _rp.FindBase(baseId, int.MaxValue / 2) ?? FirstOfBase(baseId);
             Vector3 off = Vector3.zero;
             if (ring != null && ring.X.Length > 0)
-                off = new Vector3(ring.X[0], ring.Y[0] - MechanicCalloutTracker.TeFloorY, ring.Z[0]);   // centre (0, 350, 0)
+                off = new Vector3(ring.X[0], ring.Y[0], ring.Z[0]) - _rpCentre;   // its recorded offset from the replay centre
             try
             {
                 if (!m.Shown) { m.Shown = true; RpShow(m.Model); }          // first placement: visibility pass once
@@ -144,7 +155,7 @@ public sealed partial class Plugin
             }
             catch (Exception ex) { _services.Log.Warning($"[MechReplay] place failed: {ex.Message}"); RpRecycle(m.Model); m.Model = null; }
         }
-        RpRunesTick(now);                                      // Runes.cs: glyph effects follow the recorded ring buffs
+        if (set.Runes) RpRunesTick(now);                       // Runes.cs: glyph effects follow the recorded ring buffs
     }
 
     private ReplayEnt? FirstOfBase(int baseId)
@@ -174,7 +185,7 @@ public sealed partial class Plugin
     private void RpRingsApply(int t, float eps)
     {
         if (!_rpWorldOn) return;
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < _rpModels.Length; i++)
         {
             var m = _rpModels[i];
             var ring = _rpRingEnt[i];

@@ -14,8 +14,8 @@ namespace Stellar.RaidManager;
 // 14650049152 → charId 223542, low 16 bits 640). Options: no Unique (we track our own handles), no HideReal (the real
 // players are usually not around — and the local player stays visible), SceneBound (a cutscene / zone change ends it; the
 // next tick summons again).
-// Placement = the ring transform (World.cs): world = anchor + (recorded − origin); origin = the Twilight arena centre
-// (0, floor 350, 0), else the minimap's centre at the local player's first recorded height. Yaw = the recorded yaw as is
+// Placement = the ring transform (World.cs): world = anchor + (recorded − origin); origin = the replay centre computed from
+// the recording (Scene.cs RpComputeCentre — the boss's first position, …). Yaw = the recorded yaw as is
 // (same convention as ISummoned.MoveTo: 0 = +Z, 90 = +X). Motion: ReplayEnt.TrySampleSmooth (a curve through the samples)
 // + a gently following yaw — per frame while playing (Plugin.MechanicReplay.Frame.cs), from this 10 Hz tick for the first
 // placement and while paused; MoveTo only past a small epsilon, so a paused replay costs nothing. Presence and the walk /
@@ -113,14 +113,8 @@ public sealed partial class Plugin
         else RpPlayersTick();
     }
 
-    // The arena point that maps onto the anchor (the same transform the ring models use).
-    private Vector3 RpOrigin()
-    {
-        if (_rp!.IsTwilight) return new Vector3(0f, MechanicCalloutTracker.TeFloorY, 0f);
-        var me = _rp.Ent(_rp.Local);
-        float y = me != null && me.Y.Length > 0 ? me.Y[0] : 0f;
-        return new Vector3(_rp.CenterX, y, _rp.CenterZ);
-    }
+    // The recorded point that maps onto the anchor (the same transform the objects / actors / map use; Scene.cs).
+    private Vector3 RpOrigin() => _rpCentre;
 
     // 10 Hz (ReplayTick): presence, staggered summon requests, MoveTo on change.
     private void RpPlayersTick()

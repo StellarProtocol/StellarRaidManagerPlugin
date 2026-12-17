@@ -10,10 +10,11 @@ using UnityEngine.SceneManagement;
 
 namespace Stellar.RaidManager;
 
-// ── Mechanic Replay — "Raid map (experimental)": the Twilight's Edge arena loaded ADDITIVELY, client only (SPIKE) ────
+// ── Mechanic Replay — "Map": the recording's own scene loaded ADDITIVELY, client only ─────────────────────────────────
 //
-// Question this answers: does the real raid arena (`scenes/dng_raid_004`, SceneResourceTable row 13031) render while I
-// stand in town? KB Mechanic-Callouts.md "Replay on the real raid map — local additive scene load".
+// GENERIC: the address is the recording scene's SceneResourceTable SceneFile (Scene.cs RpResolveScene — 13031 →
+// `scenes/dng_raid_004`); no file → the button is off and the row says so. KB Mechanic-Callouts.md "Replay on the real
+// raid map — local additive scene load".
 // Load: ZSingleton<ZResource.Loader.ZResLoader>.LoadSceneAsync(address, token, LoadSceneMode.Additive = 1,
 //   activateOnLoad true, priority 100, progress null, allowFail true, externalFlag 0) → UniTask<int> scene token
 //   (dump.cs 1729541). ⚠️ mode 0 = Single would unload the town. The token is a FRESH ZUtil.ZCancelSource token —
@@ -41,7 +42,6 @@ namespace Stellar.RaidManager;
 // ("abandon") so a late completion is released at once; 60 s load timeout, 120 s abandon cap.
 public sealed partial class Plugin
 {
-    private const string RpMapAddress = "scenes/dng_raid_004", RpMapName = "dng_raid_004";
     private const long RpMapTimeoutMs = 60_000, RpMapAbandonMs = 120_000, RpMapPollMs = 100;
 
     private enum RpMapState { Off, Loading, Loaded, Failed, Abandon }
@@ -68,7 +68,7 @@ public sealed partial class Plugin
     // ── load ──────────────────────────────────────────────────────────────────────────────────────────────────────
     private void RpMapLoad()
     {
-        if (!_devMode || _rp == null || _rpMap is RpMapState.Loading or RpMapState.Loaded or RpMapState.Abandon) return;
+        if (!_devMode || _rp == null || _rpMapAddr.Length == 0 || _rpMap is RpMapState.Loading or RpMapState.Loaded or RpMapState.Abandon) return;
         if (!RpMapBind()) { _rpMap = RpMapState.Failed; return; }
         try
         {
@@ -81,13 +81,13 @@ public sealed partial class Plugin
             int n = SceneManager.sceneCount;
             for (int i = 0; i < n; i++) _rpMapKnown.Add(SceneManager.GetSceneAt(i).handle);
             _rpMapCollectorBefore = RpMapCollectorPtr();
-            _rpMapTask = _rpMiLoad!.Invoke(loader, new object?[] { RpMapAddress, tok, _rpMapAdditive, true, 100, null, true, (byte)0 })
+            _rpMapTask = _rpMiLoad!.Invoke(loader, new object?[] { _rpMapAddr, tok, _rpMapAdditive, true, 100, null, true, (byte)0 })
                          ?? throw new InvalidOperationException("LoadSceneAsync returned null");
             _rpMapSource = src; _rpMapCancelTok = tok;
             _rpMap = RpMapState.Loading;
             _rpMapStart = Environment.TickCount64; _rpMapPollAt = 0;
             SetRpMapFrame(true);
-            _services.Log.Info($"[MechMap] LoadSceneAsync(\"{RpMapAddress}\", token {tok}, Additive) started");
+            _services.Log.Info($"[MechMap] LoadSceneAsync(\"{_rpMapAddr}\", token {tok}, Additive) started");
         }
         catch (Exception ex)
         {
@@ -196,10 +196,10 @@ public sealed partial class Plugin
     private void RpMapAdopt(Scene s, int h)
     {
         string name = s.name ?? "";                           // once per new handle
-        bool match = name.IndexOf(RpMapName, StringComparison.OrdinalIgnoreCase) >= 0;
+        bool match = _rpMapScene.Length > 0 && name.IndexOf(_rpMapScene, StringComparison.OrdinalIgnoreCase) >= 0;
         _rpMapOurs.Add(h);
         _services.Log.Info($"[MechMap] scene appeared: \"{name}\" (handle {h}, path \"{s.path}\")" +
-                           (match ? "" : $" — name lacks \"{RpMapName}\"; taken as ours (new since the load started)"));
+                           (match ? "" : $" — name lacks \"{_rpMapScene}\"; taken as ours (new since the load started)"));
     }
 
     // ── release ───────────────────────────────────────────────────────────────────────────────────────────────────

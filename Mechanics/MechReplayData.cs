@@ -14,6 +14,8 @@ internal sealed class ReplayEnt
     public long   Uuid;
     public int    Base;                  // monster / dummy config id (ZEntity.BaseId); 0 = player
     public bool   IsPlayer;
+    /// <summary>EEntityType from the uuid ((uuid &gt;&gt; 6) &amp; 31): 1 = monster (11 = dummy, 10 = player).</summary>
+    public bool   IsMonster => ((Uuid >> 6) & 31) == 1;
     public string Name = "";
     public int    SpawnT, DespawnT = int.MaxValue;
     // Samples (only while the entity was within the recorder's 80 m of the local player). Yaw = degrees, 0 = +Z, growing

@@ -10,8 +10,8 @@ namespace Stellar.RaidManager;
 // `_scratch/prototypes/rm-replay-freecam-APPROVED.html`: "Loaded · around the replay") ─────────────────────────────────
 //
 // The scene loads at its own world coordinates (arena centre (0, floor 350, 0) — far from town). Each ROOT GameObject of
-// every scene we loaded is shifted by delta = RpAnchorEff − (0, TeFloorY, 0): the SAME mapping the rings and summons use
-// (World.cs / Players.cs: anchor + (pos − (0, 350, 0))), so map, rings and players line up. Each root remembers the offset
+// every scene we loaded is shifted by delta = RpAnchorEff − _rpCentre: the SAME mapping the objects, actors and summons use
+// (anchor + (pos − centre); the centre comes from the recording, Scene.cs), so map, rings and players line up. Each root remembers the offset
 // already applied to it, so an anchor change ("My position", "Lift above town") moves it by the DIFFERENCE only, and a
 // scene scanned later than another still gets the full offset.
 // ⚠️ Static batching: renderers baked into a static batch draw a combined mesh in WORLD space — moving their transform
@@ -26,8 +26,6 @@ public sealed partial class Plugin
     private readonly List<Vector3> _rpMapRootOff = new();     // offset already applied, per root (same index)
     private bool _rpMapDiagDone;
     private Renderer? _rpMapSampleStatic, _rpMapSampleDyn;
-
-    private static readonly Vector3 RpMapArenaCentre = new(0f, MechanicCalloutTracker.TeFloorY, 0f);
 
     private void RpMapTrackRoots(Il2CppReferenceArray<GameObject> roots)
     {
@@ -56,7 +54,7 @@ public sealed partial class Plugin
         {
             if (!_rpMapDiagDone) RpMapDiagPick();
             string before = RpMapSampleText();
-            Vector3 want = RpAnchorEff - RpMapArenaCentre;
+            Vector3 want = RpAnchorEff - _rpCentre;
             int moved = 0;
             Vector3 last = Vector3.zero;
             for (int i = 0; i < _rpMapRoots.Count; i++)
