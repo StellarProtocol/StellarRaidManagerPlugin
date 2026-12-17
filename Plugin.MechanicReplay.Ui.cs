@@ -62,7 +62,7 @@ public sealed partial class Plugin
         _rpWindow?.Remove(); _rpWindow = null;
         _rpTicks?.Dispose(); _rpTicks = null;
         RemoveReplayCamHint();
-        RpNamesRemove();                                       // Names.cs: the name label windows
+        RpNamesRemove();                                       // Names.Overlay.cs: the name overlay canvas
         RpWarningsDispose();                                   // Warnings.cs: pooled objects, cached meshes + material
         RpTipsRemove();                                        // Tips.cs: the fallback banner window
     }

@@ -8,53 +8,61 @@ namespace Stellar.RaidManager;
 
 // ── Mechanic Replay — IN THE REPLAY › Names: a name above each replay character, drawn by us ─────────────────────────
 //
-// Our local models have no entity, so the game never draws a nameplate for them. Each name is one small PASSIVE overlay
-// window (click-through, HudOverlay surface, borderless — the Photo Studio lamp-marker pattern, Plugin.LampMarkers.cs)
-// moved every frame over the character's head: world = its last written position + its head height, projected with
-// ICameraOverride.TryProjectToScreen (the free camera or the game camera, whichever renders), screen px → canvas units.
-// Look: bold 13 px text on a dark translucent pill (the toolkit has no text outline) — players white, the boss gold
-// (#FFCC73, as the approved prototype rm-replay-real.html). Adds get no name.
+// Our local models have no entity, so the game never draws a nameplate for them. The names are labels on OUR OWN
+// screen-space uGUI canvas (Names.Overlay.cs — the MinimalNameplate / legacy ClassIconOverlay pattern), moved every
+// frame over the character's head: world = its last written position + its head height, projected with
+// ICameraOverride.TryProjectToScreen (the free camera or the game camera, whichever renders), screen px → anchoredPosition.
+// ⚠️ NOT framework windows: they were one passive window per name moved with IWindowControl.SetRect, and SetRect PERSISTS
+// the rect to the layout config — a moving camera = one cfg-save per label per frame, ~200 ms frames (2026-12-17,
+// Plugin-Performance-Rules §5). Never track world positions with SetRect.
+// Look: bold 13 pt (scaled like the window canvas) with a dark outline — players white, the boss gold (#FFCC73, as the
+// approved prototype rm-replay-real.html). Adds get no name.
 // Head height: ModelGoComp.HeadPos.y − the written position, read at most once a second until it gives a sane value
 // (0.5–20 m), then kept; until then 1.8 m (players) / 2 m × ModelScale (boss).
-// Hidden: behind the camera, off screen, character not out, chip OFF, replay unloaded (RpNamesSync). Windows are made
-// lazily per slot (≤ RpNameMax) and removed with the replay window.
+// Hidden: behind the camera, off screen, character not out, chip OFF, replay unloaded (RpNamesSync). The canvas is made
+// on the first ON and destroyed with the replay window (RpNamesRemove).
 // PERFORMANCE EXCEPTION (Plugin-Performance-Rules §1): per frame ONLY while a replay is loaded + Developer Mode + Names ON +
 // something is out — a dev tool; the camera can move while the replay is paused, so this is not tied to playback. Per
-// frame: ≤ RpNameMax projections + a SetRect only when a label moved > 0.5 canvas units; strings are the recorded / table
-// names already held (no formatting), so nothing allocates.
+// frame: ≤ RpNameMax projections; anchoredPosition only when a label moved > 0.5 px, text / colour only when they change,
+// SetActive only on a state change. Strings are the recorded / table names already held, so nothing allocates.
 public sealed partial class Plugin
 {
     private const int   RpNameMax = 24;
-    private const float RpNameW = 200f, RpNameH = 26f, RpNameMoveEps = 0.5f, RpNameLift = 0.35f;
+    private const float RpNameMargin = 200f, RpNameMoveEps = 0.5f, RpNameLift = 0.35f;
     private const float RpNamePlayerH = 1.8f, RpNameBossH = 2f;
-    private static readonly ColorRgba RpNameGold = new(1f, 0.8f, 0.45f, 1f), RpNameWhite = new(1f, 1f, 1f, 1f),
-                                      RpNamePill = new(0f, 0f, 0f, 0.5f);
+    private static readonly ColorRgba RpNamePill = new(0f, 0f, 0f, 0.5f);       // Tips.cs banner fill
+    private static readonly Color RpNameGold = new(1f, 0.8f, 0.45f, 1f), RpNameWhite = Color.white;
 
-    private readonly IWindowControl?[] _rpNameWin = new IWindowControl?[RpNameMax];
-    private readonly string[] _rpNameText = CreateEmpty(RpNameMax);
-    private readonly bool[] _rpNameBoss = new bool[RpNameMax];
-    private readonly (float X, float Y)[] _rpNameAt = new (float, float)[RpNameMax];
+    private readonly string[] _rpNameText = CreateEmpty(RpNameMax);   // what each label shows now (reference compare)
+    private readonly bool[] _rpNameBoss = new bool[RpNameMax];        // label colour now (false = white)
+    private readonly bool[] _rpNameOn = new bool[RpNameMax];          // label GameObject active now
+    private readonly Vector2[] _rpNameAt = new Vector2[RpNameMax];    // label anchoredPosition now
     private bool _rpNames = true, _rpNamesSub;               // IN THE REPLAY "Names" chip (session only, default ON)
+    private long _rpNameFrame = -1;                          // last frame drawn (the canvas hook can fire twice)
 
     private static string[] CreateEmpty(int n) { var a = new string[n]; Array.Fill(a, ""); return a; }
 
-    // State-based subscription (called from the 10 Hz tick, the chip and UnloadReplay): no double +=, nothing while off.
+    // State-based subscription (called from the 10 Hz tick, the chip and UnloadReplay): no double hook, nothing while off.
     private void RpNamesSync()
     {
         bool want = _rp != null && _devMode && _rpNames && (_rpPlLive > 0 || _rpActLive > 0);
         if (want == _rpNamesSub) return;
         _rpNamesSub = want;
-        if (want) _services.Framework.Update += OnRpNamesFrame;
-        else { _services.Framework.Update -= OnRpNamesFrame; RpNamesHideFrom(0); }
+        if (want) RpNameDriverOn();                          // Names.Overlay.cs: canvas + per-frame hook
+        else { RpNameDriverOff(); RpNamesHideFrom(0); }
     }
 
     private void RpSetNames(bool on) { _rpNames = on; RpNamesSync(); }
 
-    private void OnRpNamesFrame(float dt)
+    private void OnRpNamesFrame()
     {
+        long f = _services.Framework.FrameCount;
+        if (f == _rpNameFrame) return;                       // once per frame
+        _rpNameFrame = f;
         try
         {
             if (_rp == null || !_rpNames || !_devMode) { RpNamesHideFrom(0); return; }
+            RpNameApplyScale();                              // Names.Overlay.cs: font px only when the UI scale changed
             int n = 0, t = (int)_rpT;
             long now = Environment.TickCount64;
             foreach (var p in _rpPl)
@@ -85,45 +93,28 @@ public sealed partial class Plugin
             return false;
         var fw = _services.Framework;
         int sw = fw.ScreenWidth, sh = fw.ScreenHeight;
-        if (sp.X < -RpNameW || sp.Y < -RpNameH || (sw > 0 && sp.X > sw + RpNameW) || (sh > 0 && sp.Y > sh + RpNameH)) return false;
-        float cx = sw > 0 ? sp.X * fw.CanvasWidth / sw : sp.X, cy = sh > 0 ? sp.Y * fw.CanvasHeight / sh : sp.Y;
-        _rpNameText[i] = name; _rpNameBoss[i] = boss;
-        var w = _rpNameWin[i] ??= RpNameRegister(i);
-        float x = cx - RpNameW / 2f, y = cy - RpNameH;      // bottom-centre of the label on the head point
-        if (MathF.Abs(x - _rpNameAt[i].X) > RpNameMoveEps || MathF.Abs(y - _rpNameAt[i].Y) > RpNameMoveEps || !w.IsShown)
+        if (sp.X < -RpNameMargin || sp.Y < -RpNameMargin || (sw > 0 && sp.X > sw + RpNameMargin) || (sh > 0 && sp.Y > sh + RpNameMargin))
+            return false;
+        var text = RpNameLabel(i);                           // Names.Overlay.cs: pooled, made on first use
+        if (text == null) return false;
+        if (!ReferenceEquals(_rpNameText[i], name)) { _rpNameText[i] = name; text.text = name; }
+        if (_rpNameBoss[i] != boss) { _rpNameBoss[i] = boss; text.color = boss ? RpNameGold : RpNameWhite; }
+        // Overlay canvas, no scaler: 1 unit = 1 screen px. Anchor top-left + pivot bottom-centre → (x, −y) puts the label's
+        // bottom-centre on the head point.
+        var at = new Vector2(sp.X, -sp.Y);
+        if (!_rpNameOn[i] || MathF.Abs(at.x - _rpNameAt[i].x) > RpNameMoveEps || MathF.Abs(at.y - _rpNameAt[i].y) > RpNameMoveEps)
         {
-            w.SetRect(new WindowRect(x, y, RpNameW, RpNameH));
-            _rpNameAt[i] = (x, y);
+            _rpNameRt[i]!.anchoredPosition = at;
+            _rpNameAt[i] = at;
         }
-        if (!w.IsShown) w.SetVisible(true);
+        if (!_rpNameOn[i]) { _rpNameOn[i] = true; _rpNameGo[i]!.SetActive(true); }
         return true;
     }
 
     private void RpNamesHideFrom(int from)
     {
-        for (int i = from; i < RpNameMax; i++) if (_rpNameWin[i] is { IsShown: true } w) w.SetVisible(false);
-    }
-
-    private IWindowControl RpNameRegister(int i) => _services.Windows.Register(new WindowRegistration(
-        new WindowSpec($"raidmanager.mech.replay.name.{i}", _loc.T("rm.mech.replay.in.names"), new WindowRect(0f, 0f, RpNameW, RpNameH),
-            WindowCategory.HUD, WindowPanelStyle.Borderless)
-        {
-            Surface = SurfaceStyle.HudOverlay, ShowTitleBar = false, StartVisible = false, Draggable = false,
-            Passive = true, Anchor = WindowAnchor.TopLeft, ShouldRender = () => _rpNamesSub,
-        },
-        new RowElement(new HudElement[]
-        {
-            new SpacerElement(0f),
-            new BubbleElement(new TextElement(() => _rpNameText[i], Color: () => _rpNameBoss[i] ? RpNameGold : RpNameWhite,
-                                              NoWrap: true, FontSize: 13) { Bold = true })
-                { FillColor = RpNamePill, CornerRadius = 6f, PaddingX = 6f, PaddingY = 1f },
-            new SpacerElement(0f),
-        }, Gap: 0f)));
-
-    private void RpNamesRemove()
-    {
-        if (_rpNamesSub) { _rpNamesSub = false; _services.Framework.Update -= OnRpNamesFrame; }
-        for (int i = 0; i < RpNameMax; i++) { _rpNameWin[i]?.Remove(); _rpNameWin[i] = null; }
+        for (int i = from; i < RpNameMax; i++)
+            if (_rpNameOn[i]) { _rpNameOn[i] = false; try { _rpNameGo[i]?.SetActive(false); } catch { } }
     }
 
     // ── head height: ModelGoComp.HeadPos (abstract on ModelGoCompBase, virtual dispatch natively) ───────────────────
