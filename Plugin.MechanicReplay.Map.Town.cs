@@ -24,11 +24,12 @@ namespace Stellar.RaidManager;
 // (camera culling is render-only) — you still stand on the real ground.
 // The game recomputes the mask when UI opens / closes (CameraManager.RefreshCameraCullingMask) → every 400 ms (2.5 Hz) the
 // mask and both flags are compared (no allocation) and re-applied only when they differ.
-// Restore puts back ONLY the mask bits we removed / added (game changes to other bits survive), both flags, and the raid
-// map's layers (skipped when the map is about to unload). Restore runs on: chip OFF, the raid map unloading (Map.cs
-// RpMapReset — every release / failure path goes through it), replay Unload, window close / remove, scene change / loading
-// screen / Developer Mode off (ReplayTick → UnloadReplay) and plugin dispose (RemoveDevWindows → RemoveReplayWindow) — with
-// or without the free camera (the mask lives on the game camera either way).
+// Our own models and their effects (rings, rune glyphs, boss / adds) are kept on the keep layer by Map.Town.Keep.cs.
+// Restore puts back ONLY the mask bits we removed / added (game changes to other bits survive), both flags, the raid
+// map's layers (skipped when the map is about to unload) and our models' / effects' layers. Restore runs on: chip OFF,
+// the raid map unloading (Map.cs RpMapReset — every release / failure path goes through it), replay Unload, window close /
+// remove, scene change / loading screen / Developer Mode off (ReplayTick → UnloadReplay) and plugin dispose
+// (RemoveDevWindows → RemoveReplayWindow) — with or without the free camera (the mask lives on the game camera either way).
 public sealed partial class Plugin
 {
     private const long   RpTownCheckMs = 400;
@@ -44,16 +45,15 @@ public sealed partial class Plugin
     private Func<bool>? _rpTownVegGet;
     private Action<bool>? _rpTownVegSet;
     private bool _rpTownVegOrig, _rpTownVegChanged, _rpTownTerOrig, _rpTownTerChanged;
-    // renderer GameObjects moved to the keep layer, with their original layer: raid map / our ring models (kept apart so a
-    // map unload can skip the first without touching the second)
-    private readonly List<GameObject> _rpTownGo = new(), _rpTownMGo = new();
-    private readonly List<byte> _rpTownGoLayer = new(), _rpTownMGoLayer = new();
+    // raid map renderer GameObjects moved to the keep layer, with their original layer (our own models / effects keep
+    // their own records, Map.Town.Keep.cs — so a map unload can skip these without touching those)
+    private readonly List<GameObject> _rpTownGo = new();
+    private readonly List<byte> _rpTownGoLayer = new();
     private readonly List<GameObject> _rpTownPending = new();
     private int _rpTownPendIdx, _rpTownArrIdx, _rpTownWalkTicks;
     private double _rpTownWalkMs;
     private Il2CppArrayBase<Component>? _rpTownArr;
     private readonly int[] _rpTownHist = new int[32];         // raid map renderers by layer (diagnostics)
-    private readonly object?[] _rpTownModelFor = new object?[3];   // ring model already checked
     private readonly Stopwatch _rpTownSw = new();
 
     private int RpTownStatusIdx() => !_rpTown ? 0 : _rpTownActive ? 1 : 2;
@@ -92,7 +92,7 @@ public sealed partial class Plugin
             long now = Environment.TickCount64;
             if (now < _rpTownCheckAt) return;
             _rpTownCheckAt = now + RpTownCheckMs;
-            RpTownModels();
+            RpTownKeepTick(now);                               // Town.Keep.cs: our models + effects stay drawn
             RpTownReassert();
             RpTownVcams(force: false);                       // Town.Vcam.cs: vcams on a culled layer → keep layer
         }
@@ -118,7 +118,7 @@ public sealed partial class Plugin
         RpTownBindVeg();                                       // Town.Diag.cs (the instance can change per scene)
         _rpTownActive = true; _rpTownHidden = false;
         _rpTownRemoved = _rpTownAdded = _rpTownReapplies = 0;
-        Array.Clear(_rpTownHist); Array.Clear(_rpTownModelFor);
+        Array.Clear(_rpTownHist);
         _rpTownWalkMs = 0; _rpTownWalkTicks = 0;
         _rpTownPending.Clear(); _rpTownPendIdx = 0; _rpTownArr = null;
         int n = SceneManager.sceneCount;
@@ -179,7 +179,7 @@ public sealed partial class Plugin
     {
         _rpTownHidden = true;
         _rpTownCheckAt = 0;
-        RpTownModels();
+        RpTownKeepTick(Environment.TickCount64);
         RpTownReassert();                                      // first apply = the same compare-and-set
         RpTownVcams(force: true);                              // Town.Vcam.cs: else the brain sees no vcam (frozen view)
         if (_rpTownVeg != null && _rpTownVegGet != null && _rpTownVegSet != null)
@@ -224,43 +224,12 @@ public sealed partial class Plugin
         if (_rpTownTerChanged && _rpTerPassGet != null && _rpTerPassGet()) _rpTerPassSet!(false);
     }
 
-    // ── our ring models stay visible ──────────────────────────────────────────────────────────────────────────────
-    // Once per ring model (cold, ≤ 2.5 Hz until its GameObject exists): logs its renderer layers and moves any renderer on
-    // a culled layer to the keep layer (recorded like the raid map's). The rune glyph effects sit on FX (never culled).
-    private void RpTownModels()
-    {
-        for (int i = 0; i < _rpModels.Length; i++)
-        {
-            var m = _rpModels[i].Model;
-            if (m == null || ReferenceEquals(m, _rpTownModelFor[i])) continue;
-            var go = RpTownModelGo(m, out bool final);         // Town.Diag.cs
-            if (final) _rpTownModelFor[i] = m;
-            if (go == null) continue;
-            var arr = go.GetComponentsInChildren(_rpMapRendererType!, true);
-            int moved = 0, layers = 0;
-            for (int k = 0; k < arr.Length; k++)
-            {
-                var c = arr[k];
-                if (c == null) continue;
-                var g = c.gameObject;
-                int l = g.layer;
-                layers |= 1 << l;
-                if ((_rpTownCullBits & (1 << l)) == 0) continue;
-                g.layer = _rpTownKeep;
-                _rpTownMGo.Add(g); _rpTownMGoLayer.Add((byte)l);
-                moved++;
-            }
-            _services.Log.Info($"[MechMap] hide town: ring model {i} GO layer {go.layer} ({RpTownLayerName(go.layer)}), " +
-                               $"{arr.Length} renderer(s) on layers 0x{layers:X8}, {moved} moved to the keep layer");
-        }
-    }
-
     // ── restore ───────────────────────────────────────────────────────────────────────────────────────────────────
     /// <summary>Puts back exactly what "Hide town" changed. <paramref name="raidGoing"/>: the raid map is about to unload,
     /// so its layers aren't worth restoring (the ring models' still are). Safe to call any time.</summary>
     private void RpTownRestore(string why, bool raidGoing = false)
     {
-        if (!_rpTownActive && _rpTownGo.Count == 0 && _rpTownMGo.Count == 0 && _rpTownVGo.Count == 0) return;
+        if (!_rpTownActive && _rpTownGo.Count == 0 && _rpKeep.Count == 0 && _rpTownVGo.Count == 0) return;
         _rpTownActive = false; _rpTownHidden = false;
         string mask = "-";
         try
@@ -278,19 +247,18 @@ public sealed partial class Plugin
         try { if (_rpTownTerChanged) _rpTerPassSet?.Invoke(_rpTownTerOrig); } catch { }
         _rpTownSw.Restart();
         int back = 0, gone = 0;
-        RpTownLayersBack(_rpTownMGo, _rpTownMGoLayer, ref back, ref gone);
+        RpKeepRestoreAll(ref back, ref gone);                  // Town.Keep.cs: our models / effects
         RpTownVcamsBack(ref back, ref gone);                   // Town.Vcam.cs (always: destroyed ones count as gone)
         if (!raidGoing) RpTownLayersBack(_rpTownGo, _rpTownGoLayer, ref back, ref gone);
         _services.Log.Info($"[MechMap] town restored ({why}): mask {mask}, vegetation {(_rpTownVegChanged ? _rpTownVegOrig : "n/a")}, " +
                            $"terrain pass {(_rpTownTerChanged ? _rpTownTerOrig : "n/a")}, layers back {back} " +
                            $"({(raidGoing ? "raid map unloading — skipped" : $"{_rpTownSw.Elapsed.TotalMilliseconds:0.0} ms")}; {gone} gone), " +
                            $"mask re-applied {_rpTownReapplies}×");
-        _rpTownGo.Clear(); _rpTownGoLayer.Clear(); _rpTownMGo.Clear(); _rpTownMGoLayer.Clear(); _rpTownPending.Clear();
+        _rpTownGo.Clear(); _rpTownGoLayer.Clear(); _rpTownPending.Clear();
         _rpTownArr = null; _rpTownPendIdx = _rpTownArrIdx = 0;
         _rpTownCam = null; _rpTownVeg = null; _rpTownVegGet = null; _rpTownVegSet = null;
         _rpTownRemoved = _rpTownAdded = _rpTownAddBit = 0;
         _rpTownVegChanged = _rpTownTerChanged = false;
-        Array.Clear(_rpTownModelFor);
     }
 
     private void RpTownLayersBack(List<GameObject> gos, List<byte> layers, ref int back, ref int gone)

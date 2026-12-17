@@ -108,6 +108,7 @@ public sealed partial class Plugin
 
     private void RpRecycle(object model)
     {
+        RpKeepForget(model);                                   // Map.Town.Keep.cs: Hide town layers back BEFORE it is pooled
         try
         {
             var mgr = StellarInterop.GetSingleton(_rpMiGenerate!.DeclaringType!);

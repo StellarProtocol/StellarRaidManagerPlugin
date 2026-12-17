@@ -178,6 +178,7 @@ public sealed partial class Plugin
     {
         if (uid == 0) return;
         if (uid == _rpFxProbeUid) _rpFxProbeUid = 0;           // removed by us, not a load failure — re-probe on the next spawn
+        RpKeepForgetFx(uid);                                   // Map.Town.Keep.cs: its layers back before it is pooled
         try
         {
             var mgr = StellarInterop.GetSingleton(_rpFxMgrType!);
@@ -244,6 +245,18 @@ public sealed partial class Plugin
     private static Action<object, long>? _rpFxRemove;
     private static Func<object, long, int>? _rpFxStatus;
     private static Action<object, long, Vector3>? _rpFxSetScale;
+    private static Func<object, long, object?>? _rpFxGo;      // GetEffect(uid)?.GetGo() — Hide town keeps it drawn
+
+    /// <summary>The GameObject of one of our effects (null while not loaded / gone). Cold: Hide town's 1–2 Hz re-check.</summary>
+    private GameObject? RpFxGoOf(long uid)
+    {
+        try
+        {
+            var mgr = _rpFxGo != null && _rpFxMgrType != null ? StellarInterop.GetSingleton(_rpFxMgrType) : null;
+            return mgr != null ? _rpFxGo!(mgr, uid) as GameObject : null;
+        }
+        catch { return null; }
+    }
 
     private bool RpFxBind()
     {
@@ -323,6 +336,13 @@ public sealed partial class Plugin
                         Expression.IfThen(Expression.NotEqual(go, Expression.Constant(null, getGo.ReturnType)),
                             Expression.Assign(Expression.Property(Expression.Property(go, "transform"), "localScale"), s)))));
             _rpFxSetScale = Expression.Lambda<Action<object, long, Vector3>>(scaleBody, oMgr, uid, s).Compile();
+
+            var goBody = Expression.Block(new[] { fx },
+                Expression.Assign(fx, Expression.Call(mgr, get, uid)),
+                Expression.Condition(Expression.Equal(fx, Expression.Constant(null, get.ReturnType)),
+                    Expression.Constant(null, typeof(object)),
+                    Expression.Convert(Expression.Call(fx, getGo), typeof(object))));
+            _rpFxGo = Expression.Lambda<Func<object, long, object?>>(goBody, oMgr, uid).Compile();
 
             _rpFxMgrType = mgrT;
             _rpFxBindOk = true;
