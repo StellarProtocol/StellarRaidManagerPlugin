@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Analyze a Mechanic Recorder capture (mechrec_<scene>_<time>.jsonl) into a Markdown report.
+"""Analyze a Mechanic Recorder capture (mechrec_<scene>_<time>[_<mode>].jsonl[.gz]) into a Markdown report.
 
 Usage:
     python tools/mechrec_analyze.py <capture.jsonl> [-o report.md] [--resources DIR] [--scene-config]
@@ -34,6 +34,7 @@ workspace's Knowledge Base/Resources/release_3.7.
 Stdlib only.
 """
 import argparse
+import gzip
 import json
 import os
 import statistics
@@ -88,16 +89,23 @@ def monster_name(mons, base, fallback=""):
 
 
 def read_events(path):
+    # .jsonl.gz (Recorder modes, 2026-12-17): a file cut short (crash / still recording) ends at its last flushed block —
+    # gzip raises EOFError there; keep what was read. Event types this report doesn't use (hp, death, revive, dmg, pcast,
+    # pskill) are simply never counted.
     events = []
-    with open(path, encoding="utf-8") as f:
-        for n, line in enumerate(f, 1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                events.append(json.loads(line))
-            except ValueError:
-                print(f"warning: line {n} is not valid JSON, skipped", file=sys.stderr)
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8") as f:
+        try:
+            for n, line in enumerate(f, 1):
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    events.append(json.loads(line))
+                except ValueError:
+                    print(f"warning: line {n} is not valid JSON, skipped", file=sys.stderr)
+        except EOFError:
+            print("warning: compressed file ends early (truncated) — read up to the last complete block", file=sys.stderr)
     return events
 
 

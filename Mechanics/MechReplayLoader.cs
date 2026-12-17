@@ -2,6 +2,7 @@ using System;
 using System.Buffers.Text;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Threading;
 
 namespace Stellar.RaidManager;
@@ -14,6 +15,11 @@ namespace Stellar.RaidManager;
 // skipped), the buffs in BuffIds, tips, party markers, the Pacman fan warns (event ticks), and — MechReplayLoader.Events.cs —
 // the monster-sourced buffs (Debuff effects) and every ground warning (Warnings).
 // The writer is ours (compact, no spaces, invariant numbers, NaN → null), so a field lookup is a plain key search.
+// Compressed recordings (.jsonl.gz, Recorder modes 2026-12-17) are detected by the gzip magic (1f 8b) and decompressed by a
+// GZipStream into the SAME byte pipeline. A .gz cut short (game crash, or a recording still being written) ends at its
+// last ~2 s sync-flush block: the decompressor's end / error there is the end of the file, and the trailing partial line
+// is dropped (our writer ends every line with '\n'). Event types the replay doesn't show yet (hp, death, revive, dmg,
+// pcast, pskill, buff_change without a target list) fall through Line() untouched.
 internal static partial class MechReplayLoader
 {
     // Buffs the replay reads: Rune Wheel target rune (829506 = rune 1, 829509 = rune 4) + ring layout / lit runes, Phantom
@@ -60,11 +66,14 @@ internal static partial class MechReplayLoader
         int have = 0;
         using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16))
         {
+            bool gz = fs.ReadByte() == 0x1f && fs.ReadByte() == 0x8b;
+            fs.Position = 0;
+            using Stream src = gz ? new GZipStream(fs, CompressionMode.Decompress, leaveOpen: true) : fs;
             while (true)
             {
                 if (ct.IsCancellationRequested) return null;
                 if (have == buf.Length) Array.Resize(ref buf, buf.Length * 2);   // a line longer than the buffer
-                int read = fs.Read(buf, have, buf.Length - have);
+                int read = gz ? ReadGz(src, buf, have, buf.Length - have) : src.Read(buf, have, buf.Length - have);
                 int end = have + read;
                 int start = 0;
                 for (int i = have; i < end; i++)
@@ -75,7 +84,7 @@ internal static partial class MechReplayLoader
                 }
                 if (read == 0)
                 {
-                    if (end > start) Line(st, new ReadOnlySpan<byte>(buf, start, end - start));   // last line, no '\n'
+                    if (end > start && !gz) Line(st, new ReadOnlySpan<byte>(buf, start, end - start));   // last line, no '\n'
                     break;
                 }
                 have = end - start;
@@ -83,6 +92,15 @@ internal static partial class MechReplayLoader
             }
         }
         return Finish(st);
+    }
+
+    // A truncated .gz (no final block / trailer) ends with an InvalidDataException or EndOfStreamException from the
+    // decompressor, depending on the runtime: that is the end of the readable data, not a failed load.
+    private static int ReadGz(Stream gz, byte[] buf, int off, int count)
+    {
+        try { return gz.Read(buf, off, count); }
+        catch (InvalidDataException) { return 0; }
+        catch (EndOfStreamException) { return 0; }
     }
 
     // ── one line ──────────────────────────────────────────────────────────────────────────────────────────────────

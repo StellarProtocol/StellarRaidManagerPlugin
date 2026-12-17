@@ -14,16 +14,16 @@ namespace Stellar.RaidManager;
 //
 // User rules (2026-11-24):
 //   • Every developer switch defaults OFF (Mechanic logs, Log unknown buffs, Telegraph sizes + warnings, Countdown vs
-//     game timers, Death Recap). Only "Record bullets" (a recording option, inert without a recording) defaults ON.
+//     game timers, Death Recap). The recorder Mode (a recording option, inert without a recording) defaults to Replay.
 //   • Developer Mode OFF — at startup or switched off later — turns every switch OFF and SAVES it off, stops a running
 //     recording ("developer mode off"), uninstalls the telegraph hook and removes the developer windows + Death Recap
-//     overlay. Switching Developer Mode back on restores NOTHING: everything starts off again. "Record bullets" keeps
+//     overlay. Switching Developer Mode back on restores NOTHING: everything starts off again. The recorder Mode keeps
 //     its value; stored hit-offset overrides (mechhit_*) are kept but ignored while Developer Mode is off.
 //   • Normal players pay ~nothing: no windows registered, no hotkey declared, no Harmony hook, no combat subscription,
 //     no per-frame work (Plugin-Performance-Rules §7). The only cost is a handful of static bool reads in the engine.
 //
 // Config keys (plugin "settings" section): mechdev_logs / mechdev_unknown / mechdev_telegraph / mechdev_timer /
-// mechdev_rec_bullets, deathrecap_enabled / deathrecap_auto_open (Plugin.DeathRecap.cs), mechhit_<key> (HitOffset.Dev.cs).
+// mechdev_rec_mode ("mech" | "replay"), deathrecap_enabled / deathrecap_auto_open (Plugin.DeathRecap.cs), mechhit_<key> (HitOffset.Dev.cs).
 // Windows: raidmanager.mech.dev (this tool, Plugin.MechanicDev.Ui.cs), raidmanager.mech.hitoffsets
 // (Plugin.MechanicHitOffsets.cs), raidmanager.deathrecap(.session) (Plugin.DeathRecap*.cs), raidmanager.mech.replay
 // (Mechanic Replay, Plugin.MechanicReplay*.cs).
@@ -40,7 +40,7 @@ public sealed partial class Plugin
     private void InitMechanicDev()
     {
         _mechTracker.Cfg = _cfg;
-        _mechTracker.RecordBullets = _cfg.Get<bool>("mechdev_rec_bullets", true);
+        _mechTracker.ReplayMode = !string.Equals(_cfg.Get<string>("mechdev_rec_mode", "replay"), "mech", StringComparison.Ordinal);
         _devLogs      = _cfg.Get<bool>("mechdev_logs", false);
         _devUnknown   = _cfg.Get<bool>("mechdev_unknown", false);
         _devTelegraph = _cfg.Get<bool>("mechdev_telegraph", false);
@@ -181,10 +181,13 @@ public sealed partial class Plugin
         else _mechTracker.StartRecording(MechRecFolder());
     }
 
-    private void SetRecordBullets(bool v)
+    // Mode for the next Start (Mech | Replay, Recorder.Tick.cs header). Locked while recording: the running file keeps the
+    // mode it started with, so a click then does nothing (the chips show it recessed).
+    private void SetRecMode(bool replay)
     {
-        _mechTracker.RecordBullets = v;
-        _cfg.Set<bool>("mechdev_rec_bullets", v);
+        if (_mechTracker.Recording || _mechTracker.ReplayMode == replay) return;
+        _mechTracker.ReplayMode = replay;
+        _cfg.Set<string>("mechdev_rec_mode", replay ? "replay" : "mech");
         _cfg.Save();
     }
 
@@ -212,7 +215,7 @@ public sealed partial class Plugin
         try
         {
             string folder = MechRecFolder();
-            _recFileCount = Directory.Exists(folder) ? Directory.GetFiles(folder, "mechrec_*.jsonl").Length : 0;
+            _recFileCount = Directory.Exists(folder) ? MechRecName.Files(folder).Length : 0;
         }
         catch { _recFileCount = 0; }
         return _recFileCount;

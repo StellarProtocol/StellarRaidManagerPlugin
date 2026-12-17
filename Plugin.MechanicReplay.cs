@@ -68,7 +68,7 @@ public sealed partial class Plugin
         try
         {
             string folder = MechRecFolder();
-            files = Directory.Exists(folder) ? Directory.GetFiles(folder, "mechrec_*.jsonl") : Array.Empty<string>();
+            files = Directory.Exists(folder) ? MechRecName.Files(folder) : Array.Empty<string>();   // .jsonl + .jsonl.gz
         }
         catch { files = Array.Empty<string>(); }
         Array.Sort(files, (a, b) => string.CompareOrdinal(Stamp(b), Stamp(a)));
@@ -88,16 +88,16 @@ public sealed partial class Plugin
         return true;
     }
 
-    // mechrec_<scene>_<yyyyMMdd_HHmmss>.jsonl → "<yyyyMMdd_HHmmss>" (the sort key: newest first across scenes).
+    // mechrec_<scene>_<yyyyMMdd_HHmmss>[_<mode>].jsonl[.gz] → "<yyyyMMdd_HHmmss>" (the sort key: newest first across scenes).
     private static string Stamp(string path)
     {
-        string n = Path.GetFileNameWithoutExtension(path);
+        string n = MechRecName.Stem(path, out _);
         return n.Length >= 15 ? n.Substring(n.Length - 15) : n;
     }
 
     private string FileLabel(string path)
     {
-        string n = Path.GetFileNameWithoutExtension(path);   // mechrec_13031_20261216_211642
+        string n = MechRecName.Stem(path, out string mode);   // mechrec_13031_20261216_211642 (+ mode from the suffix)
         var parts = n.Split('_');
         string scene = parts.Length >= 4 ? parts[1] : "?";
         string when = parts.Length >= 4 && parts[2].Length == 8 && parts[3].Length >= 4
@@ -108,7 +108,8 @@ public sealed partial class Plugin
         long bytes = 0;
         try { bytes = new FileInfo(path).Length; } catch { }
         string mb = Math.Max(1L, (bytes + 512 * 1024) / (1024 * 1024)).ToString(CultureInfo.InvariantCulture);
-        return _loc.TFormat("rm.mech.replay.file", name.Length > 0 ? scene + " " + name : scene, when, mb);
+        string label = _loc.TFormat("rm.mech.replay.file", name.Length > 0 ? scene + " " + name : scene, when, mb);
+        return mode.Length > 0 ? label + " · " + _loc.T(mode == "mech" ? "rm.mech.dev.rec.mode.mech" : "rm.mech.dev.rec.mode.replay") : label;
     }
 
     // ── load / unload ─────────────────────────────────────────────────────────────────────────────────────────────
