@@ -67,6 +67,68 @@ internal sealed class ReplayEnt
         return true;
     }
 
+    // Consecutive samples further apart than this = a teleport / respawn / cutscene move: snap, never curve through it.
+    private const float TeleportM = 8f;
+
+    /// <summary>Like <see cref="TrySample"/> but on a CURVE through the samples (only the summoned replay players use it;
+    /// the minimap, rings and rule logic keep the raw linear one). Position = a time-parameterised monotone cubic Hermite
+    /// (PCHIP, Fritsch–Butland tangents) per axis: it passes through every sample, has no corners at the ~4.5 Hz sample
+    /// points, and never overshoots a sample on any axis (a tangent is 0 where an axis turns back or stands still). Same
+    /// MaxGapMs semantics as TrySample; a segment longer than TeleportM is held at its start and snaps at its end, and is
+    /// never used as a neighbour for the tangents. Yaw = the shortest-arc lerp (the player pass smooths it further).
+    /// Allocation-free: binary search + a few multiplies.</summary>
+    public bool TrySampleSmooth(double t, out float x, out float y, out float z, out float yaw)
+    {
+        x = y = z = 0f; yaw = float.NaN;
+        int n = T.Length;
+        if (n == 0 || t < T[0] - MaxGapMs) return false;
+        int i = Floor((int)Math.Floor(t));
+        if (i < 0) { x = X[0]; y = Y[0]; z = Z[0]; yaw = Yaw[0]; return true; }
+        if (i == n - 1 || T[i + 1] - T[i] > MaxGapMs)
+        {
+            if (t - T[i] > MaxGapMs) return false;
+            x = X[i]; y = Y[i]; z = Z[i]; yaw = Yaw[i];
+            return true;
+        }
+        if (Jump(i)) { x = X[i]; y = Y[i]; z = Z[i]; yaw = Yaw[i]; return true; }   // teleport: hold, snap at T[i+1]
+        float h = Math.Max(1, T[i + 1] - T[i]);
+        float u = Math.Clamp((float)((t - T[i]) / h), 0f, 1f);
+        bool prev = i > 0 && Linked(i - 1), next = i + 2 < n && Linked(i + 1);
+        x = Hermite(X, i, u, h, prev, next);
+        y = Hermite(Y, i, u, h, prev, next);
+        z = Hermite(Z, i, u, h, prev, next);
+        yaw = LerpYaw(Yaw[i], Yaw[i + 1], u);
+        return true;
+    }
+
+    // Segment k → k+1 is a normal stretch: no out-of-range hole and no teleport.
+    private bool Linked(int k) => T[k + 1] - T[k] <= MaxGapMs && !Jump(k);
+
+    private bool Jump(int k)
+    {
+        float dx = X[k + 1] - X[k], dy = Y[k + 1] - Y[k], dz = Z[k + 1] - Z[k];
+        return dx * dx + dy * dy + dz * dz > TeleportM * TeleportM;
+    }
+
+    // Cubic Hermite on segment i (h = its length in ms). Missing neighbour → the segment's own slope as that end's tangent.
+    private float Hermite(float[] v, int i, float u, float h, bool prev, bool next)
+    {
+        float d = (v[i + 1] - v[i]) / h;
+        float m0 = prev ? Tangent((v[i] - v[i - 1]) / Math.Max(1, T[i] - T[i - 1]), Math.Max(1, T[i] - T[i - 1]), d, h) : d;
+        float m1 = next ? Tangent(d, h, (v[i + 2] - v[i + 1]) / Math.Max(1, T[i + 2] - T[i + 1]), Math.Max(1, T[i + 2] - T[i + 1])) : d;
+        float u2 = u * u, u3 = u2 * u;
+        return (2f * u3 - 3f * u2 + 1f) * v[i] + (u3 - 2f * u2 + u) * h * m0
+             + (-2f * u3 + 3f * u2) * v[i + 1] + (u3 - u2) * h * m1;
+    }
+
+    // Fritsch–Butland (PCHIP) tangent between slopes dA (segment length hA) and dB (hB): a weighted harmonic mean, 0 at a
+    // local extremum or a flat side — the property that keeps the curve from overshooting the samples.
+    private static float Tangent(float dA, float hA, float dB, float hB)
+    {
+        if (dA * dB <= 0f) return 0f;
+        return 3f * (hA + hB) / ((2f * hB + hA) / dA + (hB + 2f * hA) / dB);
+    }
+
     /// <summary>Last recorded sample at or before t (the phantom BREACH spot). False when there is none.</summary>
     public bool TryLast(int t, out float x, out float z)
     {
@@ -96,6 +158,14 @@ internal sealed class ReplayEnt
         float d = (b - a) % 360f;
         if (d > 180f) d -= 360f; else if (d < -180f) d += 360f;
         return a + d * f;
+    }
+
+    // Degrees into (−180, 180] (a repeatedly lerped yaw would otherwise drift without bound).
+    internal static float WrapYaw(float a)
+    {
+        a %= 360f;
+        if (a > 180f) a -= 360f; else if (a <= -180f) a += 360f;
+        return a;
     }
 }
 

@@ -19,8 +19,9 @@ namespace Stellar.RaidManager;
 // down (playback stopped, models recycled, minimap back to live) on Unload, closing the window, a scene change / loading
 // screen, logout, Developer Mode off and plugin dispose.
 // Performance (Plugin-Performance-Rules §7): one 10 Hz tick while loaded (clock + minimap view + UI values); a per-frame
-// Update only while the ring models are out (cheap rotation writes through bound delegates); nothing allocates per tick
-// once warm (labels are cached and re-made only when the shown second / speed / language change).
+// Update only while PLAYING with rings or summons out (smooth motion, Plugin.MechanicReplay.Frame.cs — a dev-tool
+// exception to the ≤ 10 Hz rule); nothing allocates per tick or frame once warm (labels are cached and re-made only when
+// the shown second / speed / language change).
 public sealed partial class Plugin
 {
     private ReplayData? _rp;                                  // the loaded recording (game thread only)
@@ -167,6 +168,7 @@ public sealed partial class Plugin
         RpMapRelease("replay unload");                         // Map.cs: the additive raid map goes with the replay
         bool had = _rp != null;
         _rp = null; _rpView = null; _rpPlaying = false; _rpClock.Reset(); _rpT = 0;
+        RpSyncFrame();                                         // Frame.cs: drops the per-frame handler
         _rpEventLabels = Array.Empty<string>();
         if (had)
         {
@@ -176,7 +178,7 @@ public sealed partial class Plugin
     }
 
     // ── clock ─────────────────────────────────────────────────────────────────────────────────────────────────────
-    // Advances by real elapsed time × speed. Called from the 10 Hz tick and, while the rings are out, every frame — both
+    // Advances by real elapsed time × speed. Called from the 10 Hz tick and, while playing, every frame (Frame.cs) — both
     // read the same Stopwatch, so it never double-counts.
     private void RpAdvance()
     {
@@ -190,9 +192,10 @@ public sealed partial class Plugin
     private void RpTogglePlay()
     {
         if (_rp == null) return;
-        if (_rpPlaying) { RpAdvance(); _rpPlaying = false; _rpClock.Reset(); return; }
+        if (_rpPlaying) { RpAdvance(); _rpPlaying = false; _rpClock.Reset(); RpSyncFrame(); return; }
         if (_rpT >= _rp.DurationMs - 1) _rpT = 0;              // at the end: Play starts over
         _rpPlaying = true; _rpClock.Restart();
+        RpSyncFrame();                                         // smooth per-frame motion from the next frame
     }
 
     private void RpSeek(double ms)
@@ -223,6 +226,8 @@ public sealed partial class Plugin
             RpBuildView();
             RpWorldTick();                                     // World.cs: model load → place (10 Hz part)
             RpPlayersTick();                                   // Players.cs: summons follow the recording
+            if (!_rpFrameSub) RpRingsApply((int)_rpT, RpRingTickEps);   // paused / scrubbing: rings at 10 Hz
+            RpSyncFrame();                                     // Frame.cs: per-frame pass on / off by state
         }
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] tick failed: {ex.Message}"); UnloadReplay(); }
     }

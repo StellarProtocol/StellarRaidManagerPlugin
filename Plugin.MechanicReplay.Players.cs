@@ -16,9 +16,10 @@ namespace Stellar.RaidManager;
 // next tick summons again).
 // Placement = the ring transform (World.cs): world = anchor + (recorded − origin); origin = the Twilight arena centre
 // (0, floor 350, 0), else the minimap's centre at the local player's first recorded height. Yaw = the recorded yaw as is
-// (same convention as ISummoned.MoveTo: 0 = +Z, 90 = +X). Motion at 10 Hz (ReplayTick): ReplayEnt.TrySample interpolates
-// (linear position, shortest-arc yaw); MoveTo only past a small epsilon, so a paused replay costs nothing. Walk / run loops from the
-// recorded speed: Plugin.MechanicReplay.Players.Anim.cs. PlayIdle after Ready and on every return to Idle (retried each
+// (same convention as ISummoned.MoveTo: 0 = +Z, 90 = +X). Motion: ReplayEnt.TrySampleSmooth (a curve through the samples)
+// + a gently following yaw — per frame while playing (Plugin.MechanicReplay.Frame.cs), from this 10 Hz tick for the first
+// placement and while paused; MoveTo only past a small epsilon, so a paused replay costs nothing. Presence and the walk /
+// run speed still use the raw linear TrySample. Walk / run loops from the recorded speed: Plugin.MechanicReplay.Players.Anim.cs. PlayIdle after Ready and on every return to Idle (retried each
 // tick while the idle clip still loads).
 // Presence: alive in the recording (SpawnT ≤ t < DespawnT) AND sampled at t (the recorder only samples within 80 m).
 // Absent for > RpPlGraceMs (real time) → released; present again → summoned again. New requests are staggered: at most ONE
@@ -45,6 +46,8 @@ public sealed partial class Plugin
         public bool Idled, Placed;
         public Vector3 Last;
         public float LastYaw;
+        public float YawS = float.NaN;                      // smoothed yaw + the replay time it was last stepped at (Frame.cs)
+        public double YawT;
         public long AbsentSince, RetryAt;
         // walk / run (Players.Anim.cs)
         public bool AnReady;
@@ -161,10 +164,8 @@ public sealed partial class Plugin
             if (p.H.State != SummonState.Ready) continue;
             RpPlAnim(p, x, z, t, now);                        // Anim.cs: walk / run from the recorded speed
             if (!p.Idled && p.Anim == RpAnIdle) p.Idled = p.H.PlayIdle();   // false while the idle clip loads → next tick
-            if (p.Placed && (at - p.Last).sqrMagnitude < RpPlMoveEps * RpPlMoveEps
-                && MathF.Abs(ReplayEnt.LerpYaw(p.LastYaw, yaw, 1f) - p.LastYaw) < RpPlYawEps) continue;
-            p.Last = at; p.LastYaw = yaw; p.Placed = true;
-            p.H.MoveTo(new Position3D(at.x, at.y, at.z), yaw);
+            if (p.Placed && _rpFrameSub) continue;           // playing: the per-frame pass moves it (Frame.cs)
+            RpPlMove(p, _rpT, origin, RpPlMoveEps, RpPlYawEps); // first placement, or paused / scrubbing
         }
     }
 

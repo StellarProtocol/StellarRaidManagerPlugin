@@ -15,7 +15,8 @@ namespace Stellar.RaidManager;
 // Placement: once Loaded, ONE position write — the recording's arena centre (0, floor 350, 0) maps to the anchor ("My
 // position" = 12 m ahead of the local player, on their ground height), each ring at its recorded offset from the centre.
 // Rotation: Quaternion.Euler(0, recordedYaw, 0) — the recorder's yaw IS Unity's: forward = (sin yaw, 0, cos yaw), 0 = +Z,
-// clockwise from above (MechanicCalloutTracker.TryGoYaw) — written per frame only while it changed by > 0.05°.
+// clockwise from above (MechanicCalloutTracker.TryGoYaw) — written per frame while playing (Plugin.MechanicReplay.Frame.cs),
+// at 10 Hz while paused, each time only when it moved past a small epsilon (RpRingsApply).
 // Writes go through the INSTANCE ZModel.SetAttrGoPosition(Vector3) / SetAttrGoRotation(Quaternion) (by value, dump.cs
 // 262560 / 262568 — the KB-recommended form, ECS-Animation-Rukhanka.md "Repositioning a photo copy"), bound once into
 // typed delegates (no per-frame Invoke / boxing). The static EntityAttrExtensions overloads take `in` structs; the
@@ -37,7 +38,7 @@ public sealed partial class Plugin
     private readonly RpModel[] _rpModels = { new(), new(), new() };
     private readonly ReplayEnt?[] _rpRingEnt = new ReplayEnt?[3];
     private Vector3 _rpAnchor;
-    private bool _rpHasAnchor, _rpFrameOn;
+    private bool _rpHasAnchor, _rpWorldOn;                    // _rpWorldOn = the ring models are wanted / out
 
     // ── anchor ────────────────────────────────────────────────────────────────────────────────────────────────────
     private void RpPlaceAnchor()
@@ -72,13 +73,14 @@ public sealed partial class Plugin
             m.Model = RpGenerate(RpRingModels[i]);
             m.Placed = m.Shown = false; m.LastYaw = float.NaN; m.Born = now;
         }
-        SetRpFrame(true);
+        _rpWorldOn = true;
+        RpSyncFrame();                                         // Frame.cs: per-frame pass if playing
     }
 
     private void RemoveReplayWorld()
     {
-        SetRpFrame(false);
-        RpRunesClear();                                        // glyph effects off BEFORE their models are recycled
+        _rpWorldOn = false;                                    // the frame pass skips the rings from now on
+        RpRunesClear();                                       // glyph effects off BEFORE their models are recycled
         foreach (var m in _rpModels)
         {
             if (m.Model != null) RpRecycle(m.Model);
@@ -87,18 +89,10 @@ public sealed partial class Plugin
         Array.Clear(_rpRingEnt); Array.Clear(_rpRingLayout); Array.Clear(_rpRingLit);
     }
 
-    private void SetRpFrame(bool on)
-    {
-        if (on == _rpFrameOn) return;
-        _rpFrameOn = on;
-        if (on) _services.Framework.Update += OnRpFrame;
-        else    _services.Framework.Update -= OnRpFrame;
-    }
-
     // 10 Hz part (ReplayTick): which recorded ring entity is live now, load timeouts, the one-time placement.
     private void RpWorldTick()
     {
-        if (!_rpFrameOn || _rp == null) return;
+        if (!_rpWorldOn || _rp == null) return;
         int t = (int)_rpT;
         long now = Environment.TickCount64;
         for (int i = 0; i < 3; i++)
@@ -152,26 +146,21 @@ public sealed partial class Plugin
         if (McDiag.Logs) McDiag.Info($"[MechReplay] ring {i} t={t / 1000}s layout={layout} lit={lit}");
     }
 
-    // Per frame while the models are out: advance the clock, write each placed ring's recorded yaw when it changed.
-    private void OnRpFrame(float dt)
+    // Writes each placed ring's recorded yaw (LINEAR — the rings turn at a constant rate) when it moved by ≥ eps degrees.
+    // Per frame while playing (Frame.cs), else from the 10 Hz tick (paused / scrubbing).
+    private void RpRingsApply(int t, float eps)
     {
-        try
+        if (!_rpWorldOn) return;
+        for (int i = 0; i < 3; i++)
         {
-            if (_rp == null) return;
-            RpAdvance();
-            int t = (int)_rpT;
-            for (int i = 0; i < 3; i++)
-            {
-                var m = _rpModels[i];
-                var ring = _rpRingEnt[i];
-                if (m.Model == null || !m.Placed || ring == null) continue;
-                if (!ring.TrySample(t, out _, out _, out _, out float yaw) || float.IsNaN(yaw)) continue;
-                if (!float.IsNaN(m.LastYaw) && MathF.Abs(yaw - m.LastYaw) < 0.05f) continue;
-                m.LastYaw = yaw;
-                _rpSetRot!(m.Model, Quaternion.Euler(0f, yaw, 0f));
-            }
+            var m = _rpModels[i];
+            var ring = _rpRingEnt[i];
+            if (m.Model == null || !m.Placed || ring == null) continue;
+            if (!ring.TrySample(t, out _, out _, out _, out float yaw) || float.IsNaN(yaw)) continue;
+            if (!float.IsNaN(m.LastYaw) && MathF.Abs(yaw - m.LastYaw) < eps) continue;
+            m.LastYaw = yaw;
+            _rpSetRot!(m.Model, Quaternion.Euler(0f, yaw, 0f));
         }
-        catch (Exception ex) { _services.Log.Warning($"[MechReplay] ring rotate failed: {ex.Message}"); RemoveReplayWorld(); }
     }
 
     // ── reflection (bound once; GenerateModel / Recycle are cold Invokes, the per-frame writes are delegates) ─────────
