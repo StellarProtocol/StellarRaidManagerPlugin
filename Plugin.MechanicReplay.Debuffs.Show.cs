@@ -22,6 +22,8 @@ namespace Stellar.RaidManager;
 // Choice rule (explicit, Rule 12): when any entry loops (BaseShare.IsLoop) only the looping ones are played — the start /
 // end bursts (e.g. "…_buff_end") would otherwise all fire at once; else every entry; de-duplicated by path + attach, at
 // most RpDbFxPerBuff. Everything cold: once per buff id per session, cached hit or miss.
+// No plain effect → the log line names the other show kinds the buff has (RpDbOtherKinds): link lines (LineRendererData)
+// are drawn by Links.cs, the warning-effect buffs by Warnings.cs from the recorded warn rows.
 public sealed partial class Plugin
 {
     private const int RpDbFxPerBuff = 4;
@@ -97,7 +99,55 @@ public sealed partial class Plugin
                 if (StellarInterop.Item(paths!, i) is string p && p.Length > 0) found.Add(new RpDbFx { Path = p });
             why = $"effect list fallback on '{RpDbDefaultPoint}', {found.Count} path(s)";
         }
+        if (found.Count == 0) why += RpDbOtherKinds(core);
         return RpDbChoose(found);
+    }
+
+    // No plain effect: say which other show kinds the buff has (diagnostic, cold). The two seen on Twilight's Edge:
+    // ELineRenderer = 37 (829438 phantom links → Links.cs) and EWarningEffect = 32 (829517 / 829524 / 829525 = the red
+    // `p_fx_yujing_shanxing` sector on the holder — the recorded `warn` rows, drawn by Warnings.cs).
+    private static string RpDbOtherKinds(object core)
+    {
+        if (_rpDbTryList == null || _rpDbEEffect == null) return "";
+        var et = _rpDbEEffect.GetType();
+        var sb = new StringBuilder();
+        foreach (var (kind, what) in RpDbKinds)
+        {
+            var a = new object?[] { 0L, Enum.ToObject(et, kind), null };
+            bool has;
+            try { has = _rpDbTryList.Invoke(core, a) is true && a[2] != null && StellarInterop.Count(a[2]!) > 0; }
+            catch { has = false; }
+            if (has) sb.Append(sb.Length == 0 ? "; has " : ", ").Append(what);
+        }
+        return sb.ToString();
+    }
+    private static readonly (int Kind, string What)[] RpDbKinds =
+    {
+        (37, "a line renderer (drawn as link lines when known — Links.cs)"), (32, "a warning effect (Warnings.cs)"),
+        (25, "a multi-effect"), (29, "a bullet"), (4, "a material"),
+    };
+
+    /// <summary>The first LineRendererData of a buff (Links.cs): a readable summary + its colour. Cold, once per session.</summary>
+    private string RpDbLineInfo(int buffId, out Color? color)
+    {
+        color = null;
+        if (!RpDbBind() || _rpDbTryList == null || _rpDbEEffect == null) return "API not found";
+        var mgr = StellarInterop.GetSingleton(_rpDbBdmType!);
+        if (mgr == null) return "ZBattleDataMgr unavailable";
+        var args = new object?[] { (long)buffId, _rpDbEBuff, null };
+        if (_rpDbTryShow!.Invoke(mgr, args) is not true || args[2] is not { } core) return "not loaded";
+        var la = new object?[] { 0L, Enum.ToObject(_rpDbEEffect.GetType(), 37), null };   // ELineRenderer
+        if (_rpDbTryList.Invoke(core, la) is not true || la[2] is not { } items || StellarInterop.Count(items) == 0) return "has no line renderer";
+        var lrT = StellarInterop.FindType("Panda.ZGame.LineRendererData");
+        if (lrT == null || StellarInterop.Item(items, 0) is not Il2CppObjectBase o) return "line renderer type not found";
+        var lr = typeof(Il2CppObjectBase).GetMethod("TryCast", BindingFlags.Public | BindingFlags.Instance)!.MakeGenericMethod(lrT).Invoke(o, null);
+        var share = lr != null ? lrT.GetProperty("Share")?.GetValue(lr) : null;
+        if (share == null) return "line renderer without share data";
+        var st = share.GetType();
+        object? P(string n) => st.GetProperty(n)?.GetValue(share);
+        if (P("color") is Color c) color = c;
+        return $"line renderer '{P("lineFxpath")}' {P("startAttach")} → {P("endAttach")}, dataFrom {P("dataFrom")}, width {P("width")}, " +
+               $"colour {(color is { } k ? $"{k.r:0.###}/{k.g:0.###}/{k.b:0.###}" : "?")}";
     }
 
     // Loops only when there are any; de-duplicated by path + attach; at most RpDbFxPerBuff.

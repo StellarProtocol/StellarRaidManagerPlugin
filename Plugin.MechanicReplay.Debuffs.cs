@@ -24,7 +24,9 @@ namespace Stellar.RaidManager;
 // everything else is removed (a seek / scrub out of the range, the chip OFF, the model gone or replaced). Removed BEFORE a
 // model is recycled (RpDbDropModel from Actors.cs / Players.cs) and on Unload / window close / scene change / Developer Mode
 // off / dispose (UnloadReplay → RpDebuffsClear). Hide town keeps them drawn (Map.Town.Keep.cs RpDebuffsKeepMark).
-// Caps: RpDbMax effects at once, RpDbPerTick new spawns and RpDbResolvePerTick show-data resolutions per tick.
+// Caps: RpDbMax effects at once, RpDbPerTick new spawns and RpDbResolvePerTick show-data resolutions per tick. Link-line
+// buffs (829438 — show data is a LineRendererData, no effect, so they never take a slot here) are drawn by Links.cs from
+// its own pool under this same chip.
 // Performance (§7): the tick walks the kept record indices (sorted by start, stops at the first one in the future) with int
 // compares; the live set is a fixed array; spawns go through delegates bound once; nothing allocates per tick.
 public sealed partial class Plugin

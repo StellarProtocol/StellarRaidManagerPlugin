@@ -56,6 +56,7 @@ public sealed partial class Plugin
         }
         RpDebuffsKeepMark(now);                                // Debuffs.cs: buff effects on players / boss / adds
         RpWarningsKeepMark(now);                               // Warnings.cs: our own warning meshes (plain GameObjects)
+        RpLinksKeepMark(now);                                  // Links.cs: our link-line beams (plain GameObjects)
         for (int i = _rpKeep.Count - 1; i >= 0; i--)
         {
             var it = _rpKeep[i];

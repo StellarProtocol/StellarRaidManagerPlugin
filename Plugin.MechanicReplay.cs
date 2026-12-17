@@ -158,6 +158,7 @@ public sealed partial class Plugin
         RpPlayersInit();                                       // Players.cs: slots only — the tick summons
         RpActorsInit();                                        // Actors.cs: boss / adds slots — the tick spawns
         RpDebuffsInit();                                       // Debuffs.cs: monster-sourced buffs mapped onto those slots
+        RpLinksInit();                                         // Links.cs: Phantom Ring link lines between those slots
         RpTipsClear();                                         // Tips.cs: announcement cursor from the start
         RpBuildView();
         _mechMapPaintedVersion = int.MinValue;
@@ -176,6 +177,7 @@ public sealed partial class Plugin
         RpTownRestore("replay unload", raidGoing: true);      // Map.Town.cs: town back (the map is released below)
         RpDebuffsClear();                                      // Debuffs.cs: buff effects off BEFORE their models go
         RpWarningsClear();                                     // Warnings.cs: our warning meshes
+        RpLinksClear();                                        // Links.cs: our link-line beams
         RpTipsClear();                                         // Tips.cs: the fallback banner
         RemoveReplayWorld();                                   // World.cs: recycle models, drop the per-frame tick
         RpPlayersClear("unload");                              // Players.cs: release every player summon
@@ -245,6 +247,7 @@ public sealed partial class Plugin
             RpPlayersTick();                                   // Players.cs: summons follow the recording
             RpActorsTick();                                    // Actors.cs: boss / adds follow the recording
             RpDebuffsTick();                                   // Debuffs.cs: the game's buff effects on those models
+            RpLinksTick();                                     // Links.cs: link lines between those models
             RpWarningsTick();                                  // Warnings.cs: the recorded danger areas
             RpTipsTick();                                      // Tips.cs: announcements crossed going forward
             RpTownTick();                                      // Map.Town.cs: "Hide town" (raid map loaded only)

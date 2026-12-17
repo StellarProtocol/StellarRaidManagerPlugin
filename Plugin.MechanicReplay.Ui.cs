@@ -63,6 +63,7 @@ public sealed partial class Plugin
         _rpTicks?.Dispose(); _rpTicks = null;
         RemoveReplayCamHint();
         RpNamesRemove();                                       // Names.Overlay.cs: the name overlay canvas
+        RpLinksDispose();                                      // Links.cs: pooled beams + mesh (before the shared material goes)
         RpWarningsDispose();                                   // Warnings.cs: pooled objects, cached meshes + material
         RpTipsRemove();                                        // Tips.cs: the fallback banner window
     }

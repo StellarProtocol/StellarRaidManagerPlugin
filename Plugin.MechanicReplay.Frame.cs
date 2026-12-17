@@ -53,6 +53,7 @@ public sealed partial class Plugin
             RpRingsApply((int)t, RpRingFrameEps);
             RpPlayersMove(t);
             RpActorsMove(t);                                   // Actors.cs: boss / adds
+            RpLinksMove();                                     // Links.cs: link lines follow those models
         }
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] frame pass failed: {ex.Message}"); UnloadReplay(); }
     }
