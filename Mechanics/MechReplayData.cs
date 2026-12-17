@@ -138,6 +138,17 @@ internal sealed class ReplayEnt
         return true;
     }
 
+    /// <summary>True when t lies on REAL samples: between the first and the last one, and not inside a hole (two samples
+    /// more than MaxGapMs apart). TrySample also answers just outside / across those by holding a sample — right for
+    /// drawing, wrong for "how far will it move next" (a held sample reads as standing still).</summary>
+    public bool Covers(int t)
+    {
+        int n = T.Length;
+        if (n == 0 || t < T[0] || t > T[n - 1]) return false;
+        int i = Floor(t);
+        return i == n - 1 || T[i + 1] - T[i] <= MaxGapMs;
+    }
+
     // Index of the last sample with T ≤ t, −1 when t is before the first.
     private int Floor(int t)
     {

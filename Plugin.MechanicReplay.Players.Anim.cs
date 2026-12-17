@@ -22,21 +22,29 @@ namespace Stellar.RaidManager;
 // Clips per body (ZModel.ModelGender: 1 EM / 2 EF; unknown → the female set, else the male one):
 //   walk: as_{g}_base_emo_walk_loop; none → the run clip at the walk rate.
 //   run:  as_{g}_base_emo_run_loop → as_{g}_base_run → as_f_base_run.   Nothing loads → the old idle slide.
-// Speed: horizontal distance between the recording at t and t − RpAnWinMs, over that REPLAY time = the recorded speed
-// (so a seek or the playback speed never shows up as a speed spike), EMA-smoothed in real time (τ RpAnEmaMs). State:
-// Idle < 0.3 m/s ≤ Walk < 3.0 m/s ≤ Run, ±RpAnHyst hysteresis around each line + RpAnDwellMs dwell; a paused replay → Idle
-// at once. Rate = speed / clip speed (ModelTable 100001/100002: Walk 1.75, Run 4.0 m/s) clamped 0.6–1.5, × playback speed,
+// Speed: the replay knows the FUTURE, so it is measured over a CENTRED window — horizontal distance between the recording
+// at t − 150 ms and t + 150 ms, over that REPLAY time (a seek or the playback speed never shows up as a speed spike); an
+// end off the real samples (spawn / despawn / a hole) shrinks to t. EMA in real time, asymmetric: falling τ 60 ms, rising
+// τ 150 ms. State: Idle | Walk < 3.0 m/s ≤ Run (±0.25 hysteresis); Idle is left above 0.6 m/s and entered below 0.4 m/s.
+// Look-ahead (only on real samples — a held sample reads as standing): moved < 0.15 m from t to t + 250 ms → Idle AT ONCE
+// (no EMA wait, no dwell); idle and moved ≥ 0.25 m next → the look-ahead speed may lift it to Walk / Run. Into Idle has
+// no dwell; walk / run changes hold 150 ms. The 0.2 s crossfade is the clip blend. A paused replay → Idle at once.
+// (Was a backward t − 250 ms window + symmetric τ 200 ms + idle at < 0.05 m/s + 200 ms dwell: ~1–1.3 s late stops.)
+// Rate = speed / clip speed (ModelTable 100001/100002: Walk 1.75, Run 4.0 m/s) clamped 0.6–1.5, × playback speed,
 // clamped ≤ 3. All values are manual defaults (Rule 12), never learned.
-// Performance (§7): per tick per summon = two binary-searched samples, one MathF.Exp, compares; the layer-rate call is a
-// compiled delegate (no boxing). PlayClip / PlayIdle run only on a state change; LoadClip polling only while a load is
-// pending; uid + gender resolved once per Ready (cold reflection).
+// Performance (§7): per tick per summon = three binary-searched samples (+ their Covers checks), one MathF.Exp,
+// compares; the layer-rate call is a compiled delegate (no boxing). PlayClip / PlayIdle run only on a state change;
+// LoadClip polling only while a load is pending; uid + gender resolved once per Ready (cold reflection).
 public sealed partial class Plugin
 {
     private const int   RpAnIdle = 0, RpAnWalk = 1, RpAnRun = 2;
-    private const int   RpAnWinMs = 250;                         // replay-time window the speed is measured over
-    private const float RpAnEmaMs = 200f;                        // speed smoothing time constant (real time)
-    private const float RpAnIdleMax = 0.3f, RpAnWalkMax = 3.0f, RpAnHyst = 0.25f;   // m/s
-    private const long  RpAnDwellMs = 200;                       // a new state must hold this long (real time)
+    private const int   RpAnHalfMs = 150;                        // speed window = t ± this (replay time, centred)
+    private const int   RpAnAheadMs = 250;                       // look-ahead for the stop / start rule (replay time)
+    private const float RpAnStopM = 0.15f, RpAnGoM = 0.25f;      // m moved over the look-ahead: < stop = Idle now; ≥ go = may start
+    private const float RpAnEmaUpMs = 150f, RpAnEmaDownMs = 60f; // speed smoothing τ (real time): rising / falling
+    private const float RpAnIdleEnter = 0.4f, RpAnIdleLeave = 0.6f;   // m/s: walk/run → Idle below enter; Idle → walk above leave
+    private const float RpAnWalkMax = 3.0f, RpAnHyst = 0.25f;    // m/s: walk ↔ run line ± hysteresis
+    private const long  RpAnDwellMs = 150;                       // a new walk / run state must hold this long (real time); Idle: 0
     private const float RpAnWalkSpeed = 1.75f, RpAnRunSpeed = 4.0f;   // m/s the clips are authored for (ModelTable)
     private const float RpAnRateMin = 0.6f, RpAnRateMax = 1.5f, RpAnRateCap = 3f, RpAnRateFloor = 0.1f, RpAnRateEps = 0.05f;
     private const float RpAnFade = 0.2f;
@@ -154,28 +162,49 @@ public sealed partial class Plugin
         if (!p.AnReady && !RpAnResolve(p)) return;
         if (p.Uid == 0) return;                                  // not an ECS model: keep the idle slide
 
-        // Speed over the replay window, smoothed in real time.
+        // Speed over a CENTRED replay window [t − RpAnHalfMs, t + RpAnHalfMs] (the replay knows the future, so no lag);
+        // an end with no real samples (spawn / despawn / a hole / the recording's edge) shrinks to t itself.
+        var e = p.Ent;
         float s = 0f;
-        if (_rpPlaying && t - RpAnWinMs >= p.Ent.SpawnT && p.Ent.TrySample(t - RpAnWinMs, out float x0, out _, out float z0, out _))
+        if (_rpPlaying)
         {
-            float dx = x - x0, dz = z - z0;
-            s = MathF.Sqrt(dx * dx + dz * dz) / (RpAnWinMs / 1000f);
+            int ta = t - RpAnHalfMs, tb = t + RpAnHalfMs;
+            float xa = x, za = z, xb = x, zb = z;
+            if (!RpAnAt(e, ta, out xa, out za)) { ta = t; xa = x; za = z; }
+            if (!RpAnAt(e, tb, out xb, out zb)) { tb = t; xb = x; zb = z; }
+            if (tb - ta >= RpAnHalfMs) s = RpAnDist(xa, za, xb, zb) / ((tb - ta) / 1000f);
         }
+        // Asymmetric EMA in real time: slowing down follows fast (τ RpAnEmaDownMs), speeding up stays smooth (τ RpAnEmaUpMs).
         if (p.SpeedAt == 0) p.Speed = s;
-        else p.Speed += (s - p.Speed) * (1f - MathF.Exp(-(now - p.SpeedAt) / RpAnEmaMs));
+        else p.Speed += (s - p.Speed) * (1f - MathF.Exp(-(now - p.SpeedAt) / (s < p.Speed ? RpAnEmaDownMs : RpAnEmaUpMs)));
         p.SpeedAt = now;
 
         int want;
         if (!_rpPlaying) want = RpAnIdle;                        // paused: stand at once
         else
         {
-            float a = RpAnIdleMax + (p.Anim >= RpAnWalk ? -RpAnHyst : RpAnHyst);
-            float b = RpAnWalkMax + (p.Anim == RpAnRun ? -RpAnHyst : RpAnHyst);
-            int target = p.Speed < a ? RpAnIdle : p.Speed < b ? RpAnWalk : RpAnRun;
+            // Look-ahead: where the player is RpAnAheadMs from now (only on real samples — a held sample reads as standing).
+            float ahead = -1f;                                   // m moved over the look-ahead; < 0 = unknown
+            if (RpAnAt(e, t + RpAnAheadMs, out float xf, out float zf)) ahead = RpAnDist(x, z, xf, zf);
+            int target;
+            if (ahead >= 0f && ahead < RpAnStopM)
+            {
+                target = RpAnIdle;                               // stopped / about to stop: no EMA wait
+                if (s < p.Speed) p.Speed = s;
+            }
+            else
+            {
+                float a = p.Anim >= RpAnWalk ? RpAnIdleEnter : RpAnIdleLeave;
+                float b = RpAnWalkMax + (p.Anim == RpAnRun ? -RpAnHyst : RpAnHyst);
+                // Starting: clearly moving next → the faster of the two readings may lift it off Idle (normal dwell).
+                float v = p.Anim == RpAnIdle && ahead >= RpAnGoM ? MathF.Max(p.Speed, ahead / (RpAnAheadMs / 1000f)) : p.Speed;
+                target = v < a ? RpAnIdle : v < b ? RpAnWalk : RpAnRun;
+            }
             if (target != p.Anim)
             {
                 if (target != p.PendAnim) { p.PendAnim = target; p.PendSince = now; }
-                want = now - p.PendSince >= RpAnDwellMs ? target : p.Anim;
+                // Into Idle at once; any other change must hold RpAnDwellMs.
+                want = target == RpAnIdle || now - p.PendSince >= RpAnDwellMs ? target : p.Anim;
             }
             else { want = p.Anim; p.PendAnim = p.Anim; }
         }
@@ -230,6 +259,19 @@ public sealed partial class Plugin
         p.Anim = p.PendAnim = RpAnIdle;
         p.AnReady = false; p.Uid = 0; p.Gender = 0;
         p.Clip = null; p.Rate = float.NaN; p.Speed = 0f; p.SpeedAt = 0;
+    }
+
+    // Position at replay time t, only where the entity exists AND the recording has real samples (ReplayEnt.Covers).
+    private static bool RpAnAt(ReplayEnt e, int t, out float x, out float z)
+    {
+        x = z = 0f;
+        return t >= e.SpawnT && t < e.DespawnT && e.Covers(t) && e.TrySample(t, out x, out _, out z, out _);
+    }
+
+    private static float RpAnDist(float x0, float z0, float x1, float z1)
+    {
+        float dx = x1 - x0, dz = z1 - z0;
+        return MathF.Sqrt(dx * dx + dz * dz);
     }
 
     private static string RpAnName(int a) => a == RpAnRun ? "run" : a == RpAnWalk ? "walk" : "idle";
