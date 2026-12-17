@@ -163,6 +163,7 @@ public sealed partial class Plugin
         if (_rpCts != null) { try { _rpCts.Cancel(); } catch { } _rpCts.Dispose(); _rpCts = null; }
         _rpLoading = false;
         _rpTick?.Dispose(); _rpTick = null;
+        RpCamEnd("replay unload");                             // Camera.cs: the free camera ends with the replay
         RemoveReplayWorld();                                   // World.cs: recycle models, drop the per-frame tick
         RpPlayersClear("unload");                              // Players.cs: release every player summon
         RpMapRelease("replay unload");                         // Map.cs: the additive raid map goes with the replay

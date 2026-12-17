@@ -23,9 +23,11 @@ namespace Stellar.RaidManager;
 //
 // Completion: TWO signals, both from the game thread.
 //  • per frame while loading (Framework.Update, unsubscribed once done): SceneManager.sceneCount + GetSceneAt(i).handle
-//    vs the handles present before the load; a NEW scene whose name contains "dng_raid_004" is scanned + neutralised the
-//    first frame it reports isLoaded (= right after its Awake / OnEnable, before most of its frames render). The name is
-//    read once per new handle; no other per-frame allocation.
+//    vs the handles present before the load; ANY handle that was not there before the load started is ours (in-game
+//    12-17: Unity scenes went 2 → 3 but the new scene's name did NOT contain "dng_raid_004", so the old name filter never
+//    scanned it). The name is only logged (once per new handle, with whether it matches — a hint, not a filter). Each new
+//    scene is scanned + neutralised the first frame it reports isLoaded (= right after its Awake / OnEnable, before most of
+//    its frames render), then moved onto the replay (Map.Move.cs). No other per-frame allocation.
 //  • ≤ 10 Hz: the returned UniTask<int>.Status (instantiated for int, dump 1328323; UniTaskStatus 0 Pending /
 //    1 Succeeded / 2 Faulted / 3 Canceled) → on Succeeded GetAwaiter().GetResult() (1328526 / 1325872) = the scene token
 //    kept for ReleaseScene. Reflection Invoke here is a ≤ 60 s dev-only window at 10 Hz, not a steady hot path.
@@ -143,7 +145,7 @@ public sealed partial class Plugin
                 _rpMap = RpMapState.Loaded;
                 SetRpMapFrame(false);
                 RpMapWatchScenes();
-                if (_rpMapScanned.Count == 0) RpMapScanByName();      // never seen by the frame watch → scan late
+                if (_rpMapScanned.Count == 0) RpMapScanLate();        // never seen by the frame watch → scan late
                 _services.Log.Info($"[MechMap] loaded in {age} ms, scene token {token}, scenes {_rpMapScanned.Count}");
                 RpMapLogState("after load");
                 return;
@@ -167,30 +169,37 @@ public sealed partial class Plugin
             var s = SceneManager.GetSceneAt(i);
             int h = s.handle;
             if (_rpMapKnown.Contains(h) || _rpMapScanned.Contains(h)) continue;
-            if (!_rpMapOurs.Contains(h))
-            {
-                string name = s.name ?? "";                   // once per new handle
-                if (name.IndexOf(RpMapName, StringComparison.OrdinalIgnoreCase) < 0) { _rpMapKnown.Add(h); continue; }
-                _rpMapOurs.Add(h);
-                _services.Log.Info($"[MechMap] scene appeared: \"{name}\" (handle {h})");
-            }
+            if (!_rpMapOurs.Contains(h)) RpMapAdopt(s, h);  // new since the load started → ours, whatever its name
             if (!s.isLoaded) continue;
             _rpMapScanned.Add(h);
             RpMapScan(s);
         }
     }
 
-    private void RpMapScanByName()
+    // Same rule as the frame watch (any handle not in the pre-load set), for a load that finished between two watches.
+    private void RpMapScanLate()
     {
         int n = SceneManager.sceneCount;
         for (int i = 0; i < n; i++)
         {
             var s = SceneManager.GetSceneAt(i);
-            if (!s.isLoaded || _rpMapScanned.Contains(s.handle) || _rpMapKnown.Contains(s.handle)) continue;
-            if ((s.name ?? "").IndexOf(RpMapName, StringComparison.OrdinalIgnoreCase) < 0) continue;
-            _rpMapScanned.Add(s.handle); _rpMapOurs.Add(s.handle);
+            int h = s.handle;
+            if (!s.isLoaded || _rpMapScanned.Contains(h) || _rpMapKnown.Contains(h)) continue;
+            if (!_rpMapOurs.Contains(h)) RpMapAdopt(s, h);
+            _rpMapScanned.Add(h);
             RpMapScan(s);
         }
+        if (_rpMapScanned.Count == 0)
+            _services.Log.Warning($"[MechMap] load finished but no new Unity scene was found (scenes {n}) — nothing scanned / moved");
+    }
+
+    private void RpMapAdopt(Scene s, int h)
+    {
+        string name = s.name ?? "";                           // once per new handle
+        bool match = name.IndexOf(RpMapName, StringComparison.OrdinalIgnoreCase) >= 0;
+        _rpMapOurs.Add(h);
+        _services.Log.Info($"[MechMap] scene appeared: \"{name}\" (handle {h}, path \"{s.path}\")" +
+                           (match ? "" : $" — name lacks \"{RpMapName}\"; taken as ours (new since the load started)"));
     }
 
     // ── release ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -265,6 +274,7 @@ public sealed partial class Plugin
     private void RpMapReset(RpMapState to)
     {
         SetRpMapFrame(false);
+        RpMapForgetRoots();                                   // Map.Move.cs: the moved roots go with the scene
         _rpMap = to;
         _rpMapTask = null; _rpMapSource = null; _rpMapCancelTok = 0; _rpMapToken = 0;
     }

@@ -14,7 +14,9 @@ namespace Stellar.RaidManager;
 //              loaded: timeline slider + event ticks (ReplayTickStrip) + legend; -10s / Play|Pause (Primary) / +10s,
 //              Speed dropdown, time; "Jump to" dropdown of the mechanic events.
 //   SHOW IN WORLD (loaded only): Rings (game models) / Players (minimap + summoned characters, Players.cs) / Phantoms (v1:
-//   disabled) chips + "?", Place at "My position".
+//   disabled) chips + "?", Place at "My position" (recessed + "locked while camera is on" while the camera is held), Raid
+//   map (Map.cs), Lift above town chip + "+30 m" (World.cs), Camera: Primary "Free camera" ↔ Danger "Exit camera" +
+//   Neutral "Overview" (Camera.cs; approved prototype 2026-12-17 rm-replay-freecam-APPROVED.html).
 // Opened from Mechanic Developer › TOOLS › Replay recording › Open, centred on it. ✕ = Unload (nothing lingers).
 public sealed partial class Plugin
 {
@@ -41,6 +43,7 @@ public sealed partial class Plugin
             Spec: ToolSpec("raidmanager.mech.replay", "rm.mech.replay.title", new WindowRect(820f, 260f, RpWidth, 0f)),
             Root: BuildReplayRoot(),
             OnClose: CloseReplayWindow));
+        RegisterReplayCamHint();                               // Camera.Hint.cs: the bottom-centre key hint
         _rpCenter = _mechDevWindow != null
             ? new WindowCenterer(_services.Framework, _rpWindow, WindowCenterer.CentreOf(_mechDevWindow)) : null;
     }
@@ -53,6 +56,7 @@ public sealed partial class Plugin
         if (_rpWindow != null && _openTip != null && ReferenceEquals(_openTip.Owner(), _rpWindow)) CloseHelp();
         _rpWindow?.Remove(); _rpWindow = null;
         _rpTicks?.Dispose(); _rpTicks = null;
+        RemoveReplayCamHint();
     }
 
     private void OpenReplay() { _rpFilesAt = -10_000; _rpCenter?.OpenCentred(); }
@@ -60,6 +64,9 @@ public sealed partial class Plugin
     // ✕ / framework close: the replay ends with its window (approved: "removed on … closing the window").
     private void CloseReplayWindow()
     {
+        // The Esc that just ended the free camera (Camera.cs stamps the frame) must not also close this window: the camera
+        // reads Esc in its own frame callback, in no fixed order vs anything else reading the same press (±1 frame).
+        if (_services.Framework.FrameCount - _rpCamEscFrame <= 1) return;
         UnloadReplay();
         _rpWindow?.SetVisible(false);
     }
@@ -143,8 +150,9 @@ public sealed partial class Plugin
         new RowElement(new HudElement[]
         {
             RowLabel("rm.mech.replay.world.place", RpLabelW, null),
-            NeutralButton(() => _loc.T("rm.mech.replay.world.me"), RpPlaceHere, LabelIn(120f)),
-            new TextElement(() => _loc.T("rm.mech.replay.world.ahead"), Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
+            NeutralButton(() => _loc.T("rm.mech.replay.world.me"), RpPlaceHere, LabelIn(120f), () => !RpCamActive),
+            new TextElement(() => _loc.T(RpCamActive ? "rm.mech.replay.world.locked" : "rm.mech.replay.world.ahead"),
+                Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
         }, Gap: RowGap),
         // SPIKE (Map.cs): the real raid arena loaded additively, client only. The whole window is Developer Mode only.
         new RowElement(new HudElement[]
@@ -154,7 +162,18 @@ public sealed partial class Plugin
                 DangerButton(() => _loc.T("rm.mech.replay.map.unload"), () => RpMapRelease("button"), LabelIn(150f)),
                 NeutralButton(() => _loc.T("rm.mech.replay.map.load"), RpMapLoad, LabelIn(150f), () => _rpMap != RpMapState.Abandon)),
             new TextElement(RpMapStatus, Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
-        }, Gap: RowGap));
+        }, Gap: RowGap),
+        // Lift above town: the whole replay (map + rings + players) 30 m above my position (World.cs RpAnchorEff).
+        SettingRow("rm.mech.replay.world.lift", RpLabelW, RpTip("rm.mech.replay.world.lift", RpWorldSection, "rm.mech.replay.help.lift"),
+            null, false, OnOffChip(() => _rpLift, RpSetLift),
+            new TextElement(() => _loc.T("rm.mech.replay.world.liftValue"), Color: () => MutedColor(), NoWrap: true)),
+        // Free camera (Camera.cs) — shown with or without the raid map.
+        SettingRow("rm.mech.replay.cam", RpLabelW, RpTip("rm.mech.replay.cam", RpWorldSection, "rm.mech.replay.help.cam"),
+            null, false,
+            new ConditionalElement(() => RpCamActive,
+                DangerButton(() => _loc.T("rm.mech.replay.cam.exit"), () => RpCamEnd("button"), LabelIn(120f)),
+                PrimaryButton(() => _loc.T("rm.mech.replay.cam.free"), RpCamStart, LabelIn(120f))),
+            NeutralButton(() => _loc.T("rm.mech.replay.cam.overview"), RpCamOverview, LabelIn(96f))));
 
     // Legend swatch (8 px, the tick colour) + muted 11 px name.
     private HudElement LegendItem(int kind, string key) => new RowElement(new HudElement[]

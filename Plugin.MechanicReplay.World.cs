@@ -12,8 +12,10 @@ namespace Stellar.RaidManager;
 // ModelID = the monster id; ESimple → a classic ZModelSimple, so the Normal creator — never ECS) are made with
 // ZSingleton<Panda.ZGame.ZModelManager>.GenerateModel(modelId, inCutscene false, EModelCreator.Normal, null,
 // EModelLod.ELod0, isManualUpdate false) (dump.cs 264409). Nothing goes to the server: a local model, no entity.
-// Placement: once Loaded, ONE position write — the recording's arena centre (0, floor 350, 0) maps to the anchor ("My
-// position" = 12 m ahead of the local player, on their ground height), each ring at its recorded offset from the centre.
+// Placement: once Loaded, ONE position write — the recording's arena centre (0, floor 350, 0) maps to the EFFECTIVE anchor
+// (RpAnchorEff: "My position" = 12 m ahead of the local player, on their ground height, + 30 m while "Lift above town" is
+// on), each ring at its recorded offset from the centre. Rings, rune glyphs (on the rings), player summons and the raid map
+// (Map.Move.cs) all place through RpAnchorEff — never _rpAnchor directly.
 // Rotation: Quaternion.Euler(0, recordedYaw, 0) — the recorder's yaw IS Unity's: forward = (sin yaw, 0, cos yaw), 0 = +Z,
 // clockwise from above (MechanicCalloutTracker.TryGoYaw) — written per frame while playing (Plugin.MechanicReplay.Frame.cs),
 // at 10 Hz while paused, each time only when it moved past a small epsilon (RpRingsApply).
@@ -31,6 +33,7 @@ namespace Stellar.RaidManager;
 public sealed partial class Plugin
 {
     private const float RpAnchorAhead = 12f;
+    private const float RpLiftM = 30f;                        // "Lift above town": town buildings stop poking through
     private const long  RpLoadTimeoutMs = 10_000;
     private static readonly int[] RpRingModels = { 103401, 103402, 103403 };
 
@@ -39,6 +42,11 @@ public sealed partial class Plugin
     private readonly ReplayEnt?[] _rpRingEnt = new ReplayEnt?[3];
     private Vector3 _rpAnchor;
     private bool _rpHasAnchor, _rpWorldOn;                    // _rpWorldOn = the ring models are wanted / out
+    private bool _rpLift = true;                              // SHOW IN WORLD "Lift above town" (session only, like the chips)
+
+    /// <summary>Where the recording's arena centre lands in the world: the anchor, lifted while "Lift above town" is on.
+    /// The ONE accessor every placement uses (rings, summons, raid map, camera Overview).</summary>
+    private Vector3 RpAnchorEff => _rpLift ? _rpAnchor + new Vector3(0f, RpLiftM, 0f) : _rpAnchor;
 
     // ── anchor ────────────────────────────────────────────────────────────────────────────────────────────────────
     private void RpPlaceAnchor()
@@ -50,13 +58,30 @@ public sealed partial class Plugin
         _rpHasAnchor = true;
     }
 
-    // "My position": re-anchor 12 m ahead of where I stand now; placed models move there on the next tick.
+    // "My position": re-anchor 12 m ahead of where I stand now; placed models move there on the next tick. Locked while the
+    // free camera is on (the camera's start pose and leash were taken from this anchor / my position).
     private void RpPlaceHere()
     {
-        if (_rp == null) return;
+        if (_rp == null || RpCamActive) return;
         RpPlaceAnchor();
+        RpAnchorMoved("my position");
+    }
+
+    // "Lift above town" chip.
+    private void RpSetLift(bool on)
+    {
+        if (on == _rpLift) return;
+        _rpLift = on;
+        if (_rp != null) RpAnchorMoved(on ? "lift on" : "lift off");
+    }
+
+    // The effective anchor moved: rings re-place on the next tick, summons follow on their next move (the target moved past
+    // the move epsilon), the raid map shifts by the difference (Map.Move.cs).
+    private void RpAnchorMoved(string why)
+    {
         foreach (var m in _rpModels) m.Placed = false;
         ApplyReplayWorld();                                    // spawns them if the first anchor read had failed
+        RpMapApplyOffset(why);
     }
 
     // ── spawn / remove ────────────────────────────────────────────────────────────────────────────────────────────
@@ -116,7 +141,7 @@ public sealed partial class Plugin
             try
             {
                 if (!m.Shown) { m.Shown = true; RpShow(m.Model); }          // first placement: visibility pass once
-                _rpSetPos!(m.Model, _rpAnchor + off);
+                _rpSetPos!(m.Model, RpAnchorEff + off);
                 m.Placed = true;
             }
             catch (Exception ex) { _services.Log.Warning($"[MechReplay] place failed: {ex.Message}"); RpRecycle(m.Model); m.Model = null; }

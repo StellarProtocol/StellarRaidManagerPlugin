@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 namespace Stellar.RaidManager;
 
 // ── Mechanic Replay — raid map SPIKE: the one-shot scan / neutralise of the loaded scene + the reflection bind ─────
-// (Plugin.MechanicReplay.Map.cs has the load / watch / release flow and the why.)
+// (Plugin.MechanicReplay.Map.cs has the load / watch / release flow and the why; Map.Move.cs moves the scanned roots.)
 // One GetComponentsInChildren(type, includeInactive: true) per root per probe type, ONCE when the scene reports loaded —
 // never per tick. Types the plugin doesn't reference (URP Volume, AudioListener, game MonoBehaviours) are resolved by name
 // (StellarInterop.FindType → Il2CppType.From); an unresolved type is logged as "n/a" and skipped.
@@ -73,6 +73,9 @@ public sealed partial class Plugin
             if (collectors > 0 || now != _rpMapCollectorBefore)
                 _services.Log.Warning($"[MechMap] SceneStaticObjectCollector: {collectors} in the raid scene; static Instance " +
                                       (now == _rpMapCollectorBefore ? "unchanged (town's kept)" : "CHANGED — the raid's Awake took it (town's lost; not restored)"));
+
+            RpMapTrackRoots(roots);                            // Map.Move.cs: this scene's roots go onto the replay
+            RpMapApplyOffset("scene \"" + s.name + "\" loaded");
         }
         catch (Exception ex) { _services.Log.Warning($"[MechMap] scan failed: {ex.InnerException?.Message ?? ex.Message}"); }
     }

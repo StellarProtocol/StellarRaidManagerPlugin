@@ -155,7 +155,7 @@ public sealed partial class Plugin
             }
             p.AbsentSince = 0;
             if (float.IsNaN(yaw)) yaw = p.H != null && p.Placed ? p.LastYaw : 0f;
-            var at = _rpAnchor + new Vector3(x - origin.x, y - origin.y, z - origin.z);
+            var at = RpAnchorEff + new Vector3(x - origin.x, y - origin.y, z - origin.z);
             if (p.H == null)
             {
                 if (!requested && now >= p.RetryAt && _rpPlLive < SummonOptions.MaxSummons) requested = RpPlSummon(p, at, yaw, now);
