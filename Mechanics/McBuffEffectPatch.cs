@@ -41,7 +41,7 @@ internal static partial class McBuffEffectPatch
     // Keyed by entId (uuid >> 16), not the full uuid: the local player's entity uuid carries the isClient bit
     // (Threat-Aggro-Tracking.md) which a wire HostUuid may not — the entId part is the stable identity.
     public static bool TryGet(long host, int buffUuid, out int[] ids) => _ids.TryGetValue((host >> 16, buffUuid), out ids!);
-    public static void Clear() { _ids.Clear(); ClearDiag(); }
+    public static void Clear() { _ids.Clear(); _tgts.Clear(); ClearDiag(); }
 
     public static void Install(Harmony harmony, Action<string> log)
     {
@@ -153,7 +153,7 @@ internal static partial class McBuffEffectPatch
         int buff = PInt(info, "BuffUuid");
         if (buff == 0 || host == 0) return;
         var logic = Prop(info, "LogicEffect");
-        var ids = PlayEffectIds(logic, out _);
+        var ids = PlayEffectIds(logic, out _, host, buff);
         if (ids.Count > 0) Store(host, buff, ids);
         if (McDiag.Logs) Observe(via, host, buff, PInt(info, "BaseId"), -1, logic, ids);   // .Diag.cs
     }
@@ -165,8 +165,8 @@ internal static partial class McBuffEffectPatch
         if (buff == 0 || host == 0) return;
         int type  = PInt(eff, "Type");
         var logic = Prop(eff, "LogicEffect");
-        var ids = PlayEffectIds(logic, out bool addOrChange);
-        if (type == EventRemove) _ids.Remove((host >> 16, buff));
+        var ids = PlayEffectIds(logic, out bool addOrChange, host, buff);
+        if (type == EventRemove) { _ids.Remove((host >> 16, buff)); _tgts.Remove((host >> 16, buff)); }
         else
         {
             if (addOrChange && ids.Count > 0) Store(host, buff, ids);
@@ -182,8 +182,9 @@ internal static partial class McBuffEffectPatch
     }
 
     // ── Logic-entry decoding (mirrors decoder.rs) ────────────────────────────────────────────────────────────
-    // PlayEffect entries (EffectType 0) → BuffEffectLogicPlayEffect.effect_id (proto field 1, varint).
-    private static List<int> PlayEffectIds(object? logicList, out bool hasAddOrChange)
+    // PlayEffect entries (EffectType 0) → BuffEffectLogicPlayEffect.effect_id (proto field 1, varint). Linking entries
+    // (EffectType 3) → the buff's target list (McBuffEffectPatch.Linking.cs), same walk — no second pass over the list.
+    private static List<int> PlayEffectIds(object? logicList, out bool hasAddOrChange, long host = 0, int buff = 0)
     {
         hasAddOrChange = false;
         var res = new List<int>();
@@ -194,6 +195,7 @@ internal static partial class McBuffEffectPatch
             if (li == null) continue;
             int et = PInt(li, "EffectType");
             if (et == LogicAddBuff || et == LogicBuffChange) hasAddOrChange = true;
+            if (et == LogicLinking) { if (host != 0) Linking(host, buff, li); continue; }
             if (et != LogicPlayEffect) continue;
             var raw = Bytes(Prop(li, "RawData"));
             if (raw != null && TryDecodeEffectId(raw, out int id)) res.Add(id);
