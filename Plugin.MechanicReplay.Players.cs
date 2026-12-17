@@ -50,11 +50,11 @@ public sealed partial class Plugin
         public double YawT;
         public long AbsentSince, RetryAt;
         // walk / run (Players.Anim.cs)
+        public readonly RpLoco Lo = new();                    // idle / walk / run state (Loco.cs)
         public bool AnReady;
         public uint Uid;
-        public int Gender, Anim, PendAnim;
-        public long PendSince, SpeedAt;
-        public float Speed, Rate = float.NaN;
+        public int Gender;
+        public float Rate = float.NaN;
         public object? Clip;
     }
     private RpPlayer[] _rpPl = Array.Empty<RpPlayer>();
@@ -163,7 +163,7 @@ public sealed partial class Plugin
             }
             if (p.H.State != SummonState.Ready) continue;
             RpPlAnim(p, x, z, t, now);                        // Anim.cs: walk / run from the recorded speed
-            if (!p.Idled && p.Anim == RpAnIdle) p.Idled = p.H.PlayIdle();   // false while the idle clip loads → next tick
+            if (!p.Idled && p.Lo.Anim == RpAnIdle) p.Idled = p.H.PlayIdle();   // false while the idle clip loads → next tick
             if (p.Placed && _rpFrameSub) continue;           // playing: the per-frame pass moves it (Frame.cs)
             RpPlMove(p, _rpT, origin, RpPlMoveEps, RpPlYawEps); // first placement, or paused / scrubbing
         }
