@@ -10,9 +10,10 @@ namespace Stellar.RaidManager;
 // ── Mechanic Replay (Developer Mode tool, approved prototype 2026-12-16 `_scratch/prototypes/rm-mech-replay.html`) ─────
 //
 // Plays a Mechanic Recorder file back: the minimap shows the recorded scene (yellow REPLAY tag; the drawing seam is
-// MechanicCalloutTracker.Replay.cs), and the Twilight's Edge rune-wheel rings can be spawned locally in the world, turned
-// by their recorded yaw (Plugin.MechanicReplay.World.cs); the recorded players can be summoned as their real characters
-// and moved along their recorded paths (Plugin.MechanicReplay.Players.cs). Window: Plugin.MechanicReplay.Ui.cs. LOCAL ONLY — the file is
+// MechanicCalloutTracker.Replay.cs); in the world, around a centre computed from the recording (Scene.cs), the scene's
+// mechanic objects (World.cs — Twilight's Edge rune rings + glyphs), the boss / adds as game models (Actors.cs), the
+// recorded players as their real characters (Players.cs) with names over their heads (Names.cs), and the scene's own
+// map (Map.cs). Window: Plugin.MechanicReplay.Ui.cs. LOCAL ONLY — the file is
 // read from disk and nothing is sent to the server (no Lua, no network call).
 //
 // Lifecycle: Load parses OFF the main thread (MechReplayLoader on Task.Run → IFramework.Post back). Everything is torn
@@ -37,6 +38,8 @@ public sealed partial class Plugin
     private IDisposable? _rpTick;
     private int _rpScene;                                     // scene the replay was loaded in (a change unloads it)
     private bool _rpObjects = true, _rpPlayers = true;        // IN THE REPLAY chips (session only, default ON)
+    // IN THE REPLAY placeholders (settings only for now — the next part draws them): Debuff effects / Warnings / Announcements.
+    private bool _rpDebuffs = true, _rpWarnings = true, _rpAnnounce = true;
 
     // Minimap: the replay view (rebuilt at ≤ 10 Hz) + its version vs what the painter last drew.
     private MinimapView? _rpView;

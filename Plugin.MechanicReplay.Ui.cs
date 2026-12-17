@@ -13,11 +13,14 @@ namespace Stellar.RaidManager;
 //   PLAYBACK — nothing loaded: recessed -10s / Play / +10s + "--:-- / --:--" (as the prototype's state 1);
 //              loaded: timeline slider + event ticks (ReplayTickStrip) + legend; -10s / Play|Pause (Primary) / +10s,
 //              Speed dropdown, time; "Jump to" dropdown of the mechanic events.
-//   SHOW IN WORLD (loaded only): Rings (game models) / Players (minimap + summoned characters, Players.cs) / Phantoms (v1:
-//   disabled) chips + "?", Place at "My position" (recessed + "locked while camera is on" while the camera is held), Raid
-//   map (Map.cs), Hide town chip + status (Map.Town.cs; rm-replay-hidetown-APPROVED.html, raid map loaded only), Lift
-//   above town chip + "+30 m" (World.cs, default OFF), Camera: Primary "Free camera" ↔ Danger "Exit camera" +
-//   Neutral "Overview" (Camera.cs; approved prototype 2026-12-17 rm-replay-freecam-APPROVED.html).
+//   SHOW IN WORLD (loaded only; approved prototype 2026-12-17 rm-replay-real.html): Map "Load map" + the recording's scene
+//   name "… · from the recording" (Map.cs / Scene.cs; "No map found for this scene" when it can't be resolved), Place at
+//   "My position" (recessed + "locked while camera is on" while the camera is held), Hide town chip + status (Map.Town.cs;
+//   rm-replay-hidetown-APPROVED.html, map loaded only), Lift above town chip + "+30 m" (World.cs, default OFF), Camera:
+//   Primary "Free camera" ↔ Danger "Exit camera" + Neutral "Overview" (Camera.cs; rm-replay-freecam-APPROVED.html).
+//   IN THE REPLAY (loaded only, same prototype; chip + muted status + "?" each, all default ON): Players (Players.cs),
+//   Names (Names.cs), Boss & adds (Actors.cs), Mechanic objects (World.cs), Debuff effects / Warnings / Announcements
+//   (settings only for now — the next part implements them).
 // Opened from Mechanic Developer › TOOLS › Replay recording › Open, centred on it. ✕ = Unload (nothing lingers).
 public sealed partial class Plugin
 {
@@ -31,7 +34,7 @@ public sealed partial class Plugin
     private const float RpTickH   = 8f;
     private const float RpTickInset = 8f;                  // the slider knob's half width: its centre never reaches the track ends
     private const string RpRecSection = "rm.mech.replay.rec.title", RpPlaySection = "rm.mech.replay.play.title",
-                         RpWorldSection = "rm.mech.replay.world.title";
+                         RpWorldSection = "rm.mech.replay.world.title", RpInSection = "rm.mech.replay.in.title";
 
     private HelpTip RpTip(string titleKey, string section, string bodyKey)
         => new(titleKey, section, HelpText(bodyKey), () => _rpWindow);
@@ -92,6 +95,7 @@ public sealed partial class Plugin
                 }, Gap: RowGap)),
             new ConditionalElement(loaded, BuildReplayPlayback(), BuildReplayPlaybackIdle()),
             new ConditionalElement(loaded, BuildReplayWorldPanel(), new SpacerElement(0f, 0.01f)),
+            new ConditionalElement(loaded, BuildReplayInPanel(), new SpacerElement(0f, 0.01f)),
         }, Gap: 10f);
     }
 
@@ -142,22 +146,9 @@ public sealed partial class Plugin
             }, Gap: RowGap));
     }
 
+    // SHOW IN WORLD (approved prototype 2026-12-17, rm-replay-real.html): Map, Place at, Hide town, Lift above town, Camera.
     private HudElement BuildReplayWorldPanel() => SectionPanel(() => _loc.T(RpWorldSection), null,
-        SettingRow("rm.mech.replay.world.rings", RpLabelW, RpTip("rm.mech.replay.world.rings", RpWorldSection, "rm.mech.replay.help.rings"),
-            null, false, OnOffChip(() => _rpObjects, v => { _rpObjects = v; ApplyReplayWorld(); })),
-        SettingRow("rm.mech.replay.world.players", RpLabelW, RpTip("rm.mech.replay.world.players", RpWorldSection, "rm.mech.replay.help.players"),
-            null, false, OnOffChip(() => _rpPlayers, RpSetPlayers)),
-        // Phantoms in the world: not in v1 (approved "may leave disabled") — recessed OFF chip.
-        SettingRow("rm.mech.replay.world.phantoms", RpLabelW, RpTip("rm.mech.replay.world.phantoms", RpWorldSection, "rm.mech.replay.help.phantoms"),
-            null, false, OnOffChip(() => false, _ => { }, () => false)),
-        new RowElement(new HudElement[]
-        {
-            RowLabel("rm.mech.replay.world.place", RpLabelW, null),
-            NeutralButton(() => _loc.T("rm.mech.replay.world.me"), RpPlaceHere, LabelIn(120f), () => !RpCamActive),
-            new TextElement(() => _loc.T(RpCamActive ? "rm.mech.replay.world.locked" : "rm.mech.replay.world.ahead"),
-                Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
-        }, Gap: RowGap),
-        // SPIKE (Map.cs): the real raid arena loaded additively, client only. The whole window is Developer Mode only.
+        // Map (Map.cs): the recording scene's own map, loaded additively, client only. The whole window is Developer Mode only.
         new RowElement(new HudElement[]
         {
             RowLabel("rm.mech.replay.map", RpLabelW, null),
@@ -166,21 +157,46 @@ public sealed partial class Plugin
                 NeutralButton(() => _loc.T("rm.mech.replay.map.load"), RpMapLoad, LabelIn(150f), () => _rpMap != RpMapState.Abandon && _rpMapAddr.Length > 0)),
             new TextElement(RpMapStatus, Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
         }, Gap: RowGap),
-        // Hide town (Map.Town.cs): the town's scenery stops drawing on this screen — only while the raid map is loaded.
+        new RowElement(new HudElement[]
+        {
+            RowLabel("rm.mech.replay.world.place", RpLabelW, null),
+            NeutralButton(() => _loc.T("rm.mech.replay.world.me"), RpPlaceHere, LabelIn(120f), () => !RpCamActive),
+            new TextElement(() => _loc.T(RpCamActive ? "rm.mech.replay.world.locked" : "rm.mech.replay.world.ahead"),
+                Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
+        }, Gap: RowGap),
+        // Hide town (Map.Town.cs): the town's scenery stops drawing on this screen — only while the map is loaded.
         SettingRow("rm.mech.replay.world.town", RpLabelW, RpTip("rm.mech.replay.world.town", RpWorldSection, "rm.mech.replay.help.town"),
             null, false, OnOffChip(() => _rpTown, RpSetTown),
             new TextElement(RpTownStatus, Color: () => MutedColor(), NoWrap: true) { Ellipsize = true }),
-        // Lift above town (default OFF since Hide town): the whole replay (map + rings + players) 30 m above my position (World.cs RpAnchorEff).
+        // Lift above town (default OFF since Hide town): the whole replay (map + objects + actors + players) 30 m above my
+        // position (World.cs RpAnchorEff).
         SettingRow("rm.mech.replay.world.lift", RpLabelW, RpTip("rm.mech.replay.world.lift", RpWorldSection, "rm.mech.replay.help.lift"),
             null, false, OnOffChip(() => _rpLift, RpSetLift),
             new TextElement(() => _loc.T("rm.mech.replay.world.liftValue"), Color: () => MutedColor(), NoWrap: true)),
-        // Free camera (Camera.cs) — shown with or without the raid map.
+        // Free camera (Camera.cs) — shown with or without the map.
         SettingRow("rm.mech.replay.cam", RpLabelW, RpTip("rm.mech.replay.cam", RpWorldSection, "rm.mech.replay.help.cam"),
             null, false,
             new ConditionalElement(() => RpCamActive,
                 DangerButton(() => _loc.T("rm.mech.replay.cam.exit"), () => RpCamEnd("button"), LabelIn(120f)),
                 PrimaryButton(() => _loc.T("rm.mech.replay.cam.free"), RpCamStart, LabelIn(120f))),
             NeutralButton(() => _loc.T("rm.mech.replay.cam.overview"), RpCamOverview, LabelIn(96f))));
+
+    // IN THE REPLAY (same prototype): what of the recording is shown; every chip default ON, session only. Debuff effects /
+    // Warnings / Announcements are settings only for now (their behaviour is the next part — help says "not shown yet").
+    private HudElement BuildReplayInPanel() => SectionPanel(() => _loc.T(RpInSection), null,
+        RpInRow("rm.mech.replay.world.players", "rm.mech.replay.help.players", "rm.mech.replay.in.players.st", () => _rpPlayers, RpSetPlayers),
+        RpInRow("rm.mech.replay.in.names", "rm.mech.replay.help.names", "rm.mech.replay.in.names.st", () => _rpNames, RpSetNames),
+        RpInRow("rm.mech.replay.in.actors", "rm.mech.replay.help.actors", "rm.mech.replay.in.actors.st", () => _rpActors, RpSetActors),
+        RpInRow("rm.mech.replay.in.objects", "rm.mech.replay.help.objects", "rm.mech.replay.in.objects.st", () => _rpObjects,
+            v => { _rpObjects = v; ApplyReplayWorld(); }),
+        RpInRow("rm.mech.replay.in.debuffs", "rm.mech.replay.help.debuffs", "rm.mech.replay.in.debuffs.st", () => _rpDebuffs, v => _rpDebuffs = v),
+        RpInRow("rm.mech.replay.in.warnings", "rm.mech.replay.help.warnings", "rm.mech.replay.in.warnings.st", () => _rpWarnings, v => _rpWarnings = v),
+        RpInRow("rm.mech.replay.in.announce", "rm.mech.replay.help.announce", "rm.mech.replay.in.announce.st", () => _rpAnnounce, v => _rpAnnounce = v));
+
+    // Label + ON/OFF chip + muted status + "?" (the help title is the row label).
+    private HudElement RpInRow(string labelKey, string helpKey, string statusKey, Func<bool> get, Action<bool> set)
+        => SettingRow(labelKey, RpLabelW, RpTip(labelKey, RpInSection, helpKey), null, false, OnOffChip(get, set),
+            new TextElement(() => _loc.T(statusKey), Color: () => MutedColor(), NoWrap: true) { Ellipsize = true });
 
     // Legend swatch (8 px, the tick colour) + muted 11 px name.
     private HudElement LegendItem(int kind, string key) => new RowElement(new HudElement[]

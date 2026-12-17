@@ -62,8 +62,19 @@ public sealed partial class Plugin
         RpMapState.Loaded  => _loc.T("rm.mech.replay.map.loaded"),
         RpMapState.Failed  => _loc.T("rm.mech.replay.map.failed"),
         RpMapState.Abandon => _loc.T("rm.mech.replay.map.releasing"),
-        _ => "",
+        _ => _rpMapAddr.Length == 0 ? _loc.T("rm.mech.replay.map.none") : RpMapFromText(),
     };
+
+    // "Clash! Twilight's Edge · from the recording" — made once per scene name / language, not per refresh.
+    private string _rpMapFrom = "", _rpMapFromKey = "";
+    private string? _rpMapFromLang;
+
+    private string RpMapFromText()
+    {
+        if (ReferenceEquals(_rpMapFromKey, _rpSceneName) && string.Equals(_rpMapFromLang, _loc.Language, StringComparison.Ordinal)) return _rpMapFrom;
+        _rpMapFromKey = _rpSceneName; _rpMapFromLang = _loc.Language;
+        return _rpMapFrom = _loc.TFormat("rm.mech.replay.map.from", _rpSceneName);
+    }
 
     // ── load ──────────────────────────────────────────────────────────────────────────────────────────────────────
     private void RpMapLoad()
