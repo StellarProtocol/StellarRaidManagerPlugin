@@ -19,8 +19,8 @@ namespace Stellar.RaidManager;
 //   rm-replay-hidetown-APPROVED.html, map loaded only), Lift above town chip + "+30 m" (World.cs, default OFF), Camera:
 //   Primary "Free camera" ↔ Danger "Exit camera" + Neutral "Overview" (Camera.cs; rm-replay-freecam-APPROVED.html).
 //   IN THE REPLAY (loaded only, same prototype; chip + muted status + "?" each, all default ON): Players (Players.cs),
-//   Names (Names.cs), Boss & adds (Actors.cs), Mechanic objects (World.cs), Debuff effects / Warnings / Announcements
-//   (settings only for now — the next part implements them).
+//   Names (Names.cs), Boss & adds (Actors.cs), Mechanic objects (World.cs), Debuff effects (Debuffs.cs), Warnings
+//   (Warnings.cs), Announcements (Tips.cs).
 // Opened from Mechanic Developer › TOOLS › Replay recording › Open, centred on it. ✕ = Unload (nothing lingers).
 public sealed partial class Plugin
 {
@@ -63,6 +63,8 @@ public sealed partial class Plugin
         _rpTicks?.Dispose(); _rpTicks = null;
         RemoveReplayCamHint();
         RpNamesRemove();                                       // Names.cs: the name label windows
+        RpWarningsDispose();                                   // Warnings.cs: pooled objects, cached meshes + material
+        RpTipsRemove();                                        // Tips.cs: the fallback banner window
     }
 
     private void OpenReplay() { _rpFilesAt = -10_000; _rpCenter?.OpenCentred(); }
@@ -181,17 +183,17 @@ public sealed partial class Plugin
                 PrimaryButton(() => _loc.T("rm.mech.replay.cam.free"), RpCamStart, LabelIn(120f))),
             NeutralButton(() => _loc.T("rm.mech.replay.cam.overview"), RpCamOverview, LabelIn(96f))));
 
-    // IN THE REPLAY (same prototype): what of the recording is shown; every chip default ON, session only. Debuff effects /
-    // Warnings / Announcements are settings only for now (their behaviour is the next part — help says "not shown yet").
+    // IN THE REPLAY (same prototype): what of the recording is shown; every chip default ON, session only.
     private HudElement BuildReplayInPanel() => SectionPanel(() => _loc.T(RpInSection), null,
         RpInRow("rm.mech.replay.world.players", "rm.mech.replay.help.players", "rm.mech.replay.in.players.st", () => _rpPlayers, RpSetPlayers),
         RpInRow("rm.mech.replay.in.names", "rm.mech.replay.help.names", "rm.mech.replay.in.names.st", () => _rpNames, RpSetNames),
         RpInRow("rm.mech.replay.in.actors", "rm.mech.replay.help.actors", "rm.mech.replay.in.actors.st", () => _rpActors, RpSetActors),
         RpInRow("rm.mech.replay.in.objects", "rm.mech.replay.help.objects", "rm.mech.replay.in.objects.st", () => _rpObjects,
             v => { _rpObjects = v; ApplyReplayWorld(); }),
-        RpInRow("rm.mech.replay.in.debuffs", "rm.mech.replay.help.debuffs", "rm.mech.replay.in.debuffs.st", () => _rpDebuffs, v => _rpDebuffs = v),
-        RpInRow("rm.mech.replay.in.warnings", "rm.mech.replay.help.warnings", "rm.mech.replay.in.warnings.st", () => _rpWarnings, v => _rpWarnings = v),
-        RpInRow("rm.mech.replay.in.announce", "rm.mech.replay.help.announce", "rm.mech.replay.in.announce.st", () => _rpAnnounce, v => _rpAnnounce = v));
+        RpInRow("rm.mech.replay.in.debuffs", "rm.mech.replay.help.debuffs", "rm.mech.replay.in.debuffs.st", () => _rpDebuffs, RpSetDebuffs),
+        RpInRow("rm.mech.replay.in.warnings", "rm.mech.replay.help.warnings", "rm.mech.replay.in.warnings.st", () => _rpWarnings,
+            v => { _rpWarnings = v; if (!v) RpWarningsHide(); }),
+        RpInRow("rm.mech.replay.in.announce", "rm.mech.replay.help.announce", "rm.mech.replay.in.announce.st", () => _rpAnnounce, RpSetAnnounce));
 
     // Label + ON/OFF chip + muted status + "?" (the help title is the row label).
     private HudElement RpInRow(string labelKey, string helpKey, string statusKey, Func<bool> get, Action<bool> set)

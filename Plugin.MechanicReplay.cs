@@ -12,9 +12,10 @@ namespace Stellar.RaidManager;
 // Plays a Mechanic Recorder file back: the minimap shows the recorded scene (yellow REPLAY tag; the drawing seam is
 // MechanicCalloutTracker.Replay.cs); in the world, around a centre computed from the recording (Scene.cs), the scene's
 // mechanic objects (World.cs — Twilight's Edge rune rings + glyphs), the boss / adds as game models (Actors.cs), the
-// recorded players as their real characters (Players.cs) with names over their heads (Names.cs), and the scene's own
-// map (Map.cs). Window: Plugin.MechanicReplay.Ui.cs. LOCAL ONLY — the file is
-// read from disk and nothing is sent to the server (no Lua, no network call).
+// recorded players as their real characters (Players.cs) with names over their heads (Names.cs), the scene's own map
+// (Map.cs), the recorded debuff effects (Debuffs.cs), warnings (Warnings.cs) and announcements (Tips.cs). Window:
+// Plugin.MechanicReplay.Ui.cs. LOCAL ONLY — the file is read from disk and nothing is sent to the server (no network
+// call; the only Lua is Tips.cs's one-way, client-only call into the game's own tip view).
 //
 // Lifecycle: Load parses OFF the main thread (MechReplayLoader on Task.Run → IFramework.Post back). Everything is torn
 // down (playback stopped, models recycled, minimap back to live) on Unload, closing the window, a scene change / loading
@@ -38,7 +39,7 @@ public sealed partial class Plugin
     private IDisposable? _rpTick;
     private int _rpScene;                                     // scene the replay was loaded in (a change unloads it)
     private bool _rpObjects = true, _rpPlayers = true;        // IN THE REPLAY chips (session only, default ON)
-    // IN THE REPLAY placeholders (settings only for now — the next part draws them): Debuff effects / Warnings / Announcements.
+    // IN THE REPLAY Debuff effects (Debuffs.cs) / Warnings (Warnings.cs) / Announcements (Tips.cs).
     private bool _rpDebuffs = true, _rpWarnings = true, _rpAnnounce = true;
 
     // Minimap: the replay view (rebuilt at ≤ 10 Hz) + its version vs what the painter last drew.
@@ -156,6 +157,8 @@ public sealed partial class Plugin
         ApplyReplayWorld();
         RpPlayersInit();                                       // Players.cs: slots only — the tick summons
         RpActorsInit();                                        // Actors.cs: boss / adds slots — the tick spawns
+        RpDebuffsInit();                                       // Debuffs.cs: monster-sourced buffs mapped onto those slots
+        RpTipsClear();                                         // Tips.cs: announcement cursor from the start
         RpBuildView();
         _mechMapPaintedVersion = int.MinValue;
         _services.Log.Info($"[MechReplay] loaded {Path.GetFileName(path)}: scene {data.Scene}, {data.Ents.Length} entities, " +
@@ -171,6 +174,9 @@ public sealed partial class Plugin
         _rpTick?.Dispose(); _rpTick = null;
         RpCamEnd("replay unload");                             // Camera.cs: the free camera ends with the replay
         RpTownRestore("replay unload", raidGoing: true);      // Map.Town.cs: town back (the map is released below)
+        RpDebuffsClear();                                      // Debuffs.cs: buff effects off BEFORE their models go
+        RpWarningsClear();                                     // Warnings.cs: our warning meshes
+        RpTipsClear();                                         // Tips.cs: the fallback banner
         RemoveReplayWorld();                                   // World.cs: recycle models, drop the per-frame tick
         RpPlayersClear("unload");                              // Players.cs: release every player summon
         RpActorsClear("unload");                               // Actors.cs: recycle every boss / add model
@@ -238,6 +244,9 @@ public sealed partial class Plugin
             RpWorldTick();                                     // World.cs: model load → place (10 Hz part)
             RpPlayersTick();                                   // Players.cs: summons follow the recording
             RpActorsTick();                                    // Actors.cs: boss / adds follow the recording
+            RpDebuffsTick();                                   // Debuffs.cs: the game's buff effects on those models
+            RpWarningsTick();                                  // Warnings.cs: the recorded danger areas
+            RpTipsTick();                                      // Tips.cs: announcements crossed going forward
             RpTownTick();                                      // Map.Town.cs: "Hide town" (raid map loaded only)
             if (!_rpFrameSub) RpRingsApply((int)_rpT, RpRingTickEps);   // paused / scrubbing: rings at 10 Hz
             RpSyncFrame();                                     // Frame.cs: per-frame pass on / off by state

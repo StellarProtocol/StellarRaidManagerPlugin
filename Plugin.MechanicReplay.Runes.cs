@@ -242,6 +242,7 @@ public sealed partial class Plugin
     private static bool _rpFxBound, _rpFxBindOk;
     private static Type? _rpFxMgrType;
     private static Func<object, object, string, Vector3, Quaternion, long>? _rpFxAdd;
+    private static Func<object, object, string, string, Vector3, Quaternion, long>? _rpFxAddAt;   // + mount point (Debuffs.cs)
     private static Action<object, long>? _rpFxRemove;
     private static Func<object, long, int>? _rpFxStatus;
     private static Action<object, long, Vector3>? _rpFxSetScale;
@@ -294,6 +295,15 @@ public sealed partial class Plugin
                 Expression.Constant(Enum.ToObject(ap[5].ParameterType, 0), ap[5].ParameterType),
                 off, rot, Expression.Constant(true), Expression.Constant(0f));
             _rpFxAdd = Expression.Lambda<Func<object, object, string, Vector3, Quaternion, long>>(call, oMgr, oModel, path, off, rot).Compile();
+            // Same call with the mount point as a parameter (Debuffs.cs: the show_data attach of each buff effect).
+            var point = Expression.Parameter(typeof(string), "point");
+            var callAt = Expression.Call(mgr, add,
+                Expression.Convert(oModel, modelT),
+                Expression.Constant(Enum.ToObject(ap[1].ParameterType, 0), ap[1].ParameterType),
+                path, point, Expression.Constant(0),
+                Expression.Constant(Enum.ToObject(ap[5].ParameterType, 0), ap[5].ParameterType),
+                off, rot, Expression.Constant(true), Expression.Constant(0f));
+            _rpFxAddAt = Expression.Lambda<Func<object, object, string, string, Vector3, Quaternion, long>>(callAt, oMgr, oModel, path, point, off, rot).Compile();
 
             var uid = Expression.Parameter(typeof(long), "uid");
             _rpFxRemove = Expression.Lambda<Action<object, long>>(Expression.Call(mgr, remove, uid), oMgr, uid).Compile();

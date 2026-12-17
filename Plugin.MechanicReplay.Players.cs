@@ -99,6 +99,7 @@ public sealed partial class Plugin
     {
         var h = p.H;
         if (h == null) return;
+        RpDbDropModel(h.Model);                                 // Debuffs.cs: its buff effects go before the body
         if (p.OnState != null) h.StateChanged -= p.OnState;
         p.H = null; p.OnState = null; p.Idled = p.Placed = false; p.AbsentSince = 0;
         RpAnReset(p);
