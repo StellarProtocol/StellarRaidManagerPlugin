@@ -74,6 +74,7 @@ public sealed partial class Plugin
             control.Frame += _rpCamOnFrame;
             _services.CameraOverride.Released += _rpCamOnReleased;
             _rpCamHint?.SetVisible(true);
+            RpCamDiagStart();                                  // Camera.Diag.cs: 1 Hz "[MechCam] diag" line while held
             _services.Log.Info($"[MechCam] acquired — overview of {V(RpAnchorEff)} from {V(_rpCamPos)}, me at {V(_rpCamLeashC)}");
         }
         catch (Exception ex)
@@ -89,6 +90,7 @@ public sealed partial class Plugin
     {
         if (_rpCam is not { } c) return;
         _rpCam = null;
+        try { RpCamDiagStop(); } catch { }
         try { if (_rpCamOnFrame != null) c.Frame -= _rpCamOnFrame; } catch { }
         try { if (_rpCamOnReleased != null) _services.CameraOverride.Released -= _rpCamOnReleased; } catch { }
         try { _rpCamShield?.Dispose(); } catch (Exception ex) { _services.Log.Warning($"[MechCam] shield release failed: {ex.Message}"); }
@@ -136,6 +138,7 @@ public sealed partial class Plugin
         try
         {
             bool typing = h.TextFieldFocused;                  // a focused Stellar field owns the keys and the wheel
+            RpCamDiagFrame(dt, typing, false, h.IsMouseHeld(1));
             bool esc = h.IsHeld(StellarKeyCode.Escape);
             bool escEdge = esc && !_rpCamEscDown;
             _rpCamEscDown = esc;
@@ -168,6 +171,7 @@ public sealed partial class Plugin
                 float sz = RpCamAxis(h, StellarKeyCode.W, StellarKeyCode.S);
                 if (sx != 0f || sy != 0f || sz != 0f)
                 {
+                    _rpCamDiagMove = true;                     // Camera.Diag.cs counters (no allocation)
                     float step = _rpCamSpeed * (shift ? 3f : ctrl ? 0.25f : 1f) * dt;
                     Vector3 move = RpCamRight(_rpCamYaw) * sx + Vector3.up * sy + RpCamForward(_rpCamYaw, _rpCamPitch) * sz;
                     _rpCamPos = RpCamIntoSphere(_rpCamPos + move * step, _rpCamLeashC, RpCamLeash);

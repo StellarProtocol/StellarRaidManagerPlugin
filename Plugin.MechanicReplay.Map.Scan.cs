@@ -74,7 +74,8 @@ public sealed partial class Plugin
                 _services.Log.Warning($"[MechMap] SceneStaticObjectCollector: {collectors} in the raid scene; static Instance " +
                                       (now == _rpMapCollectorBefore ? "unchanged (town's kept)" : "CHANGED — the raid's Awake took it (town's lost; not restored)"));
 
-            RpMapTrackRoots(roots);                            // Map.Move.cs: this scene's roots go onto the replay
+            RpMapCineScan(roots);                              // Map.Cine.cs: the scene's own Cinemachine rigs off
+            RpMapTrackRoots(roots);                          // Map.Move.cs: this scene's roots go onto the replay
             RpMapApplyOffset("scene \"" + s.name + "\" loaded");
         }
         catch (Exception ex) { _services.Log.Warning($"[MechMap] scan failed: {ex.InnerException?.Message ?? ex.Message}"); }
