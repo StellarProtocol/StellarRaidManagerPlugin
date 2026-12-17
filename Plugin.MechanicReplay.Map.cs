@@ -273,6 +273,7 @@ public sealed partial class Plugin
 
     private void RpMapReset(RpMapState to)
     {
+        RpTownRestore("raid map unloaded");                    // Map.Town.cs: every release / failure path ends here
         SetRpMapFrame(false);
         RpMapForgetRoots();                                   // Map.Move.cs: the moved roots go with the scene
         _rpMap = to;

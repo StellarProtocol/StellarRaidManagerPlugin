@@ -15,7 +15,8 @@ namespace Stellar.RaidManager;
 //              Speed dropdown, time; "Jump to" dropdown of the mechanic events.
 //   SHOW IN WORLD (loaded only): Rings (game models) / Players (minimap + summoned characters, Players.cs) / Phantoms (v1:
 //   disabled) chips + "?", Place at "My position" (recessed + "locked while camera is on" while the camera is held), Raid
-//   map (Map.cs), Lift above town chip + "+30 m" (World.cs), Camera: Primary "Free camera" ↔ Danger "Exit camera" +
+//   map (Map.cs), Hide town chip + status (Map.Town.cs; rm-replay-hidetown-APPROVED.html, raid map loaded only), Lift
+//   above town chip + "+30 m" (World.cs, default OFF), Camera: Primary "Free camera" ↔ Danger "Exit camera" +
 //   Neutral "Overview" (Camera.cs; approved prototype 2026-12-17 rm-replay-freecam-APPROVED.html).
 // Opened from Mechanic Developer › TOOLS › Replay recording › Open, centred on it. ✕ = Unload (nothing lingers).
 public sealed partial class Plugin
@@ -50,6 +51,7 @@ public sealed partial class Plugin
 
     private void RemoveReplayWindow()
     {
+        RpTownRestore("window removed");                       // Map.Town.cs: town scenery back first
         RpMapRelease("window removed", final: true);          // Map.cs: no watcher survives this — release now
         UnloadReplay();
         _rpCenter?.Stop(); _rpCenter = null;
@@ -163,7 +165,11 @@ public sealed partial class Plugin
                 NeutralButton(() => _loc.T("rm.mech.replay.map.load"), RpMapLoad, LabelIn(150f), () => _rpMap != RpMapState.Abandon)),
             new TextElement(RpMapStatus, Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
         }, Gap: RowGap),
-        // Lift above town: the whole replay (map + rings + players) 30 m above my position (World.cs RpAnchorEff).
+        // Hide town (Map.Town.cs): the town's scenery stops drawing on this screen — only while the raid map is loaded.
+        SettingRow("rm.mech.replay.world.town", RpLabelW, RpTip("rm.mech.replay.world.town", RpWorldSection, "rm.mech.replay.help.town"),
+            null, false, OnOffChip(() => _rpTown, RpSetTown),
+            new TextElement(RpTownStatus, Color: () => MutedColor(), NoWrap: true) { Ellipsize = true }),
+        // Lift above town (default OFF since Hide town): the whole replay (map + rings + players) 30 m above my position (World.cs RpAnchorEff).
         SettingRow("rm.mech.replay.world.lift", RpLabelW, RpTip("rm.mech.replay.world.lift", RpWorldSection, "rm.mech.replay.help.lift"),
             null, false, OnOffChip(() => _rpLift, RpSetLift),
             new TextElement(() => _loc.T("rm.mech.replay.world.liftValue"), Color: () => MutedColor(), NoWrap: true)),

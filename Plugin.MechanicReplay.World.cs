@@ -42,7 +42,7 @@ public sealed partial class Plugin
     private readonly ReplayEnt?[] _rpRingEnt = new ReplayEnt?[3];
     private Vector3 _rpAnchor;
     private bool _rpHasAnchor, _rpWorldOn;                    // _rpWorldOn = the ring models are wanted / out
-    private bool _rpLift = true;                              // SHOW IN WORLD "Lift above town" (session only, like the chips)
+    private bool _rpLift = false;                             // SHOW IN WORLD "Lift above town" (session only, like the chips)
 
     /// <summary>Where the recording's arena centre lands in the world: the anchor, lifted while "Lift above town" is on.
     /// The ONE accessor every placement uses (rings, summons, raid map, camera Overview).</summary>
