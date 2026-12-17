@@ -194,6 +194,24 @@ internal struct ReplayBuff
 
 internal struct ReplayTip { public int T, Id; }
 
+/// <summary>A monster-sourced buff on a recorded player / monster (the replay's "Debuff effects"): from its add
+/// to its remove, the target's despawn, its own remaining duration (dur − (srv − create)) or the end of the file. Rune
+/// Wheel ring buffs are not here (Runes.cs plays those).</summary>
+internal struct ReplayDebuff { public long Target, Fire; public int Id, Start, End; }
+
+/// <summary>One recorded ground warning (recorder <c>warn</c>, ZWarningEffectShowInfo.Init): start + duration, shape
+/// (Share2.WarningType 0 = box, 1 = sector; Sector = SectorRange, a 0..1 fraction of 360° — 1 = a full circle), the
+/// instance size ScaleX / ScaleZ (ShowInfo.scale_: sector radius = x, Boss-Telegraph-Geometry.md), offset_, and the
+/// caster pose at Init (P* + Yaw, "from, else host"; HasPos false = not recorded).</summary>
+internal struct ReplayWarn
+{
+    public int T, DurMs;
+    public long Show, Host;
+    public byte Type;
+    public bool FixRot, HasPos;
+    public float Sector, ScaleX, ScaleZ, OffX, OffY, OffZ, PX, PY, PZ, Yaw;
+}
+
 /// <summary>Party marker change: S4 scene-mark digit 0..9 (the recorder's "slot"), placed / moved (X, Z) or removed.</summary>
 internal struct ReplayMarker { public int T, Digit; public bool Removed; public float X, Z; }
 
@@ -226,6 +244,9 @@ internal sealed class ReplayData
     public ReplayMarker[] Markers = Array.Empty<ReplayMarker>();   // sorted by T
     public ReplayWheel[]  Wheels  = Array.Empty<ReplayWheel>();
     public ReplayEvent[]  Events  = Array.Empty<ReplayEvent>();    // sorted by T
+    public ReplayDebuff[] Debuffs = Array.Empty<ReplayDebuff>();   // sorted by Start (Debuffs.cs)
+    public ReplayWarn[]   Warns   = Array.Empty<ReplayWarn>();     // sorted by T (Warnings.cs)
+    public int            WarnMaxMs;                               // the longest warning (the tick's look-back window)
 
     public bool IsTwilight => Scene >= 13031 && Scene <= 13033;
 

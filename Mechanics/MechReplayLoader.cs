@@ -11,7 +11,8 @@ namespace Stellar.RaidManager;
 // Recordings reach 70+ MB / ~1M lines, so it parses BYTES in place: one reused 1 MB read buffer, lines are spans, numbers
 // go through Utf8Parser — no string per line (a string per line = ~70 MB of garbage = gen0 GCs, which stop the game
 // thread too). Only the parts the replay shows are kept: players / monsters / dummies (bullets and other entity types are
-// skipped), the buffs in BuffIds, tips, party markers and the Pacman fan warns (event ticks).
+// skipped), the buffs in BuffIds, tips, party markers, the Pacman fan warns (event ticks), and — MechReplayLoader.Events.cs —
+// the monster-sourced buffs (Debuff effects) and every ground warning (Warnings).
 // The writer is ours (compact, no spaces, invariant numbers, NaN → null), so a field lookup is a plain key search.
 internal static partial class MechReplayLoader
 {
@@ -42,6 +43,9 @@ internal static partial class MechReplayLoader
         public readonly List<ReplayTip> Tips = new();
         public readonly List<ReplayMarker> Markers = new();
         public readonly List<int> PacWarns = new();
+        public readonly List<ReplayWarn> Warns = new();                    // Events.cs
+        public readonly List<ReplayDebuff> Debuffs = new();
+        public readonly Dictionary<(long, int), int> OpenDebuffs = new(); // (target, buff uuid) → index in Debuffs
         public readonly List<float> LocalX = new(), LocalZ = new();
         public readonly List<(long, int)> Gone = new();             // RemoveOpenFor scratch
         public int LastT;
@@ -97,7 +101,7 @@ internal static partial class MechReplayLoader
         else if (ev.SequenceEqual("ent_spawn"u8)) Spawn(st, s, t);
         else if (ev.SequenceEqual("ent_despawn"u8)) { if (TryLong(s, "\"u\":"u8, out long u)) Despawn(st, u, t); }
         else if (ev.SequenceEqual("tip"u8)) { if (TryLong(s, "\"id\":"u8, out long id)) st.Tips.Add(new ReplayTip { T = t, Id = (int)id }); }
-        else if (ev.SequenceEqual("warn"u8)) { if (TryLong(s, "\"show\":"u8, out long show) && show == WarnPacman) st.PacWarns.Add(t); }
+        else if (ev.SequenceEqual("warn"u8)) { if (TryLong(s, "\"show\":"u8, out long show) && show == WarnPacman) st.PacWarns.Add(t); Warn(st, s, t); }
         else if (ev.SequenceEqual("marker"u8)) Marker(st, s, t);
         else if (ev.SequenceEqual("session"u8))
         {
@@ -148,6 +152,7 @@ internal static partial class MechReplayLoader
         foreach (var kv in st.OpenBuffs)
             if (kv.Key.Item1 == u) { var r = st.Buffs[kv.Value]; r.End = t; st.Buffs[kv.Value] = r; }
         if (st.OpenBuffs.Count > 0) RemoveOpenFor(st, u);
+        if (st.OpenDebuffs.Count > 0) DebuffsEndFor(st, u, t);   // Events.cs
     }
 
     private static void RemoveOpenFor(State st, long u)
@@ -198,6 +203,7 @@ internal static partial class MechReplayLoader
         var key = (u, (int)bu);
         if (st.OpenBuffs.TryGetValue(key, out int old))   // same buff uuid, new id: the old one ended here
         { var r = st.Buffs[old]; r.End = t; st.Buffs[old] = r; st.OpenBuffs.Remove(key); }
+        DebuffAdd(st, s, t, u, (int)bu, (int)id);          // Events.cs: monster-sourced buffs (Debuff effects)
         if (!BuffIds.Contains((int)id)) return;
         st.OpenBuffs[key] = st.Buffs.Count;
         st.Buffs.Add(new ReplayBuff { Target = u, Id = (int)id, Start = t, End = int.MaxValue, Fx = Ints(s, "\"fx\":["u8) });
@@ -231,6 +237,7 @@ internal static partial class MechReplayLoader
     {
         if (!TryLong(s, "\"u\":"u8, out long u) || !TryLong(s, "\"bu\":"u8, out long bu)) return;
         var key = (u, (int)bu);
+        DebuffEnd(st, key, t);                             // Events.cs
         if (!st.OpenBuffs.TryGetValue(key, out int i)) return;
         var r = st.Buffs[i]; r.End = t; st.Buffs[i] = r;
         st.OpenBuffs.Remove(key);
@@ -291,6 +298,7 @@ internal static partial class MechReplayLoader
         foreach (var kv in perEnt) d.ByUuid[kv.Key].Buffs = kv.Value.ToArray();   // already sorted by Start
         d.Tips = st.Tips.ToArray();
         d.Markers = st.Markers.ToArray();
+        FinishEvents(d, st);                               // Events.cs: debuffs + warnings
         if (st.LocalX.Count > 0)
         {
             st.LocalX.Sort(); st.LocalZ.Sort();
