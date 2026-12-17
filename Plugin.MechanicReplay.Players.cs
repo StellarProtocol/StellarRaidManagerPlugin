@@ -49,6 +49,8 @@ public sealed partial class Plugin
         public float YawS = float.NaN;                      // smoothed yaw + the replay time it was last stepped at (Frame.cs)
         public double YawT;
         public long AbsentSince, RetryAt;
+        public float NameH = -1f;                            // head height for the name label (Names.cs); −1 = not read yet
+        public long NameHAt;
         // walk / run (Players.Anim.cs)
         public readonly RpLoco Lo = new();                    // idle / walk / run state (Loco.cs)
         public bool AnReady;

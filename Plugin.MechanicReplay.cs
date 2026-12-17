@@ -176,6 +176,7 @@ public sealed partial class Plugin
         _rp = null; _rpView = null; _rpPlaying = false; _rpClock.Reset(); _rpT = 0;
         _rpObj = null; _rpMapAddr = _rpMapScene = "";
         RpSyncFrame();                                         // Frame.cs: drops the per-frame handler
+        RpNamesSync();                                         // Names.cs: labels hidden, per-frame handler dropped
         _rpEventLabels = Array.Empty<string>();
         if (had)
         {
@@ -237,6 +238,7 @@ public sealed partial class Plugin
             RpTownTick();                                      // Map.Town.cs: "Hide town" (raid map loaded only)
             if (!_rpFrameSub) RpRingsApply((int)_rpT, RpRingTickEps);   // paused / scrubbing: rings at 10 Hz
             RpSyncFrame();                                     // Frame.cs: per-frame pass on / off by state
+            RpNamesSync();                                     // Names.cs: name labels on / off by state
         }
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] tick failed: {ex.Message}"); UnloadReplay(); }
     }

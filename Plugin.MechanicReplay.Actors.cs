@@ -54,7 +54,7 @@ public sealed partial class Plugin
         public string Name = "";
         public object? Model;
         public bool Placed, Shown;
-        public long Born, AbsentSince, RetryAt;
+        public long Born, AbsentSince, RetryAt, HeightAt;     // HeightAt: next head-height read (Names.cs)
         public Vector3 Last;
         public float LastYaw, YawS = float.NaN, Height = -1f;
         public double YawT;

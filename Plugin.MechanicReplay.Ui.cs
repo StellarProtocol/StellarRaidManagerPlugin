@@ -59,6 +59,7 @@ public sealed partial class Plugin
         _rpWindow?.Remove(); _rpWindow = null;
         _rpTicks?.Dispose(); _rpTicks = null;
         RemoveReplayCamHint();
+        RpNamesRemove();                                       // Names.cs: the name label windows
     }
 
     private void OpenReplay() { _rpFilesAt = -10_000; _rpCenter?.OpenCentred(); }
