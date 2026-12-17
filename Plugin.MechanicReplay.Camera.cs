@@ -75,6 +75,7 @@ public sealed partial class Plugin
             _services.CameraOverride.Released += _rpCamOnReleased;
             _rpCamHint?.SetVisible(true);
             RpCamDiagStart();                                  // Camera.Diag.cs: 1 Hz "[MechCam] diag" line while held
+            RpTownVcams(force: true);                          // Map.Town.Vcam.cs: our vcam must sit on a layer the brain sees
             _services.Log.Info($"[MechCam] acquired — overview of {V(RpAnchorEff)} from {V(_rpCamPos)}, me at {V(_rpCamLeashC)}");
         }
         catch (Exception ex)

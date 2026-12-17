@@ -94,6 +94,7 @@ public sealed partial class Plugin
             _rpTownCheckAt = now + RpTownCheckMs;
             RpTownModels();
             RpTownReassert();
+            RpTownVcams(force: false);                       // Town.Vcam.cs: vcams on a culled layer → keep layer
         }
         catch (Exception ex)
         {
@@ -180,6 +181,7 @@ public sealed partial class Plugin
         _rpTownCheckAt = 0;
         RpTownModels();
         RpTownReassert();                                      // first apply = the same compare-and-set
+        RpTownVcams(force: true);                              // Town.Vcam.cs: else the brain sees no vcam (frozen view)
         if (_rpTownVeg != null && _rpTownVegGet != null && _rpTownVegSet != null)
         {
             _rpTownVegOrig = _rpTownVegGet();
@@ -258,7 +260,7 @@ public sealed partial class Plugin
     /// so its layers aren't worth restoring (the ring models' still are). Safe to call any time.</summary>
     private void RpTownRestore(string why, bool raidGoing = false)
     {
-        if (!_rpTownActive && _rpTownGo.Count == 0 && _rpTownMGo.Count == 0) return;
+        if (!_rpTownActive && _rpTownGo.Count == 0 && _rpTownMGo.Count == 0 && _rpTownVGo.Count == 0) return;
         _rpTownActive = false; _rpTownHidden = false;
         string mask = "-";
         try
@@ -277,6 +279,7 @@ public sealed partial class Plugin
         _rpTownSw.Restart();
         int back = 0, gone = 0;
         RpTownLayersBack(_rpTownMGo, _rpTownMGoLayer, ref back, ref gone);
+        RpTownVcamsBack(ref back, ref gone);                   // Town.Vcam.cs (always: destroyed ones count as gone)
         if (!raidGoing) RpTownLayersBack(_rpTownGo, _rpTownGoLayer, ref back, ref gone);
         _services.Log.Info($"[MechMap] town restored ({why}): mask {mask}, vegetation {(_rpTownVegChanged ? _rpTownVegOrig : "n/a")}, " +
                            $"terrain pass {(_rpTownTerChanged ? _rpTownTerOrig : "n/a")}, layers back {back} " +
