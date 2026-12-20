@@ -14,7 +14,8 @@ namespace Stellar.RaidManager;
 // EShowDataAssetType.EMaterial = 4) → each item TryCast to Panda.ZGame.MaterialData → .Share = MaterialDataShare (dump.cs
 // 1491569) + .BaseShare (ShowDataBaseShare: modelBelongFlags). Every entry is logged once with the route it got. Routes
 // per EShowMaterialType (static research 12-20, disassembly of each ZShowInfo's OnShow — see Debuffs.Material.cs head):
-// 0 EOutLine / 16 EOutlineShape → outline shape, 4 EChangeMat → EModelMatId, 12 EEmission → emission colour. Log only:
+// 0 EOutLine → SetAttrModelOutline (Debuffs.Outline.cs), 16 EOutlineShape → outline shape, 4 EChangeMat → EModelMatId,
+// 12 EEmission → emission colour. Log only:
 // 8 ECharacterGhost (a MOVEMENT after-image: OnUpdate writes the struct attr ModelCharacterGhostData from the per-frame
 // position delta — no plain API, and not an aura), 9 EPowerBody (ZMaterialPowerBodyShowInfo has no OnShow — the client
 // draws nothing), 10 EDarkShadow (struct attr ModelDarkShadowData only). No EShowMaterialType reads useFresnel /
@@ -77,13 +78,23 @@ public sealed partial class Plugin
                 case RpMatChange when matId <= 0:
                     sb.Append("log only (changedMatId 0)");
                     break;
-                case RpMatOutLine or RpMatOutlineShape when _rpMatShapeSet != null && !def.Shape:
+                case RpMatOutLine when _rpOlSet != null && _rpMatRenderType != null && !def.Ol:
+                    // Debuffs.Outline.cs: the game's own EOutLine call (never the shape pass — that was the wrong look).
+                    var ol = RpOlBuild(md!, P, out var how);
+                    if (ol == null) { sb.Append($"log only (ModelOutlineData: {how})"); break; }
+                    def.Ol = true;
+                    def.OlRt = _rpMatRenderType(range);
+                    def.OlData = ol;
+                    def.FlashMs = RpOlFlashMs(buffId);
+                    sb.Append($"true EOutLine via EntityAttrExtensions.SetAttrModelOutline(model, mask 0x{def.OlRt:X} (range {range}), in ModelOutlineData {how})")
+                      .Append(def.FlashMs > 0 ? $" — FLASH (BuffTable time {def.FlashMs} ms)" : "");
+                    break;
+                case RpMatOutlineShape when _rpMatShapeSet != null && !def.Shape:
                     def.Shape = true;
                     def.ShapeRt = _rpMatRenderType!(range);
                     def.ShapeCol = new Vector4(col.r, col.g, col.b, col.a);
                     def.ShapeW = power;
-                    sb.Append($"aura via EntityAttrExtensions.SetAttrModelOutlineShape(model, renderType 0x{def.ShapeRt:X} (range {range}), colour {RpMatFmt(def.ShapeCol)}, weight = power {power:0.###})")
-                      .Append(type == RpMatOutLine ? " — STAND-IN: the game's EOutLine route is SetAttrModelOutline(…, in ModelOutlineData, …), not called" : " — the game's own call");
+                    sb.Append($"aura via EntityAttrExtensions.SetAttrModelOutlineShape(model, renderType 0x{def.ShapeRt:X} (range {range}), colour {RpMatFmt(def.ShapeCol)}, weight = power {power:0.###}) — the game's own call");
                     break;
                 case RpMatEmission when _rpMatEmSet != null && belong == 1 && !def.Em:
                     def.Em = true;
@@ -103,7 +114,13 @@ public sealed partial class Plugin
                     sb.Append("log only (struct attr ModelDarkShadowData only — no plain API)");
                     break;
                 case RpMatOutLine or RpMatOutlineShape or RpMatEmission or RpMatChange:
-                    bool unbound = type == RpMatEmission ? _rpMatEmSet == null : type != RpMatChange && _rpMatShapeSet == null;
+                    bool unbound = type switch
+                    {
+                        RpMatEmission => _rpMatEmSet == null,
+                        RpMatOutLine => _rpOlSet == null || _rpMatRenderType == null,
+                        RpMatOutlineShape => _rpMatShapeSet == null,
+                        _ => false,
+                    };
                     sb.Append(unbound ? "log only (setter not bound — see the 'aura routes' warning)" : "log only (this channel already set by an earlier entry)");
                     break;
                 default:
@@ -113,7 +130,7 @@ public sealed partial class Plugin
             if (fresnel) sb.Append(" [useFresnel set — no show type in this build reads it]");
             _services.Log.Info(sb.ToString());
         }
-        return def is { MatId: 0, Shape: false, Em: false } ? null : def;
+        return def is { MatId: 0, Shape: false, Em: false, Ol: false } ? null : def;
     }
 
     private static string RpMatFmt(object? v) => v switch
@@ -173,20 +190,21 @@ public sealed partial class Plugin
         {
             var ext = StellarInterop.FindType("Panda.ZGame.EntityAttrExtensions") ?? throw new InvalidOperationException("EntityAttrExtensions not found");
             var helper = StellarInterop.FindType("Panda.ZGame.ZEntityHelper") ?? throw new InvalidOperationException("ZEntityHelper not found");
-            // Exact plain-parameter overloads only (the ZEntity overloads and the `in ModelOutlineData` one are skipped).
+            var rt = helper.GetMethod("GetRenderTypeByFlag", S, null, new[] { typeof(int) }, null)
+                     ?? throw new InvalidOperationException("ZEntityHelper.GetRenderTypeByFlag(int) not found");
+            var f = Expression.Parameter(typeof(int), "f");
+            _rpMatRenderType = Expression.Lambda<Func<int, uint>>(Expression.Call(rt, f), f).Compile();
+            RpOlBind(ext, zm);                                         // Debuffs.Outline.cs: the true EOutLine call (own try)
+            // Exact plain-parameter overloads only (the ZEntity overloads are skipped).
             var shapeOn = ext.GetMethod("SetAttrModelOutlineShape", S, null, new[] { zm, typeof(uint), typeof(Vector4), typeof(float) }, null)
                           ?? throw new InvalidOperationException("SetAttrModelOutlineShape(ZModel, uint, Vector4, float) not found");
             var shapeOff = ext.GetMethod("SetAttrModelOutlineShape", S, null, new[] { zm, typeof(uint) }, null)
                            ?? throw new InvalidOperationException("SetAttrModelOutlineShape(ZModel, uint) not found");
-            var rt = helper.GetMethod("GetRenderTypeByFlag", S, null, new[] { typeof(int) }, null)
-                     ?? throw new InvalidOperationException("ZEntityHelper.GetRenderTypeByFlag(int) not found");
             var o = Expression.Parameter(typeof(object), "o");
             var m = Expression.Convert(o, zm);
             var u = Expression.Parameter(typeof(uint), "u");
             var c4 = Expression.Parameter(typeof(Vector4), "c");
             var w = Expression.Parameter(typeof(float), "w");
-            var f = Expression.Parameter(typeof(int), "f");
-            _rpMatRenderType = Expression.Lambda<Func<int, uint>>(Expression.Call(rt, f), f).Compile();
             _rpMatShapeOff = Expression.Lambda<Action<object, uint>>(Expression.Call(shapeOff, m, u), o, u).Compile();
             _rpMatShapeSet = Expression.Lambda<Action<object, uint, Vector4, float>>(Expression.Call(shapeOn, m, u, c4, w), o, u, c4, w).Compile();
             var emSet = ext.GetMethod("SetModelEmissionColor", S, null, new[] { zm, typeof(Color) }, null)
