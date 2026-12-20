@@ -67,6 +67,12 @@ public sealed partial class Plugin
         public object? OvClip;
         public float Sink;
         public bool Faded;
+        // weapon drawn in hand (Players.Weapon.cs): ladder step / routes tried / route in use, cached model + comp wrappers
+        public byte WpStep, WpTried, WpRoute;
+        public long WpAt;
+        public object? WpModel, WpComp;
+        public bool WpForced;
+        public int WpReverts;
     }
     private RpPlayer[] _rpPl = Array.Empty<RpPlayer>();
     private int _rpPlLive;                                   // handles we hold (loading or ready)
@@ -112,6 +118,7 @@ public sealed partial class Plugin
         RpPskDropModel(h.Model);                                // PlayerSkills.cs: its skill effects too
         RpCfxDropModel(h.Model);                                // SkillFx.cs: its clip effects
         RpPlUnfade(p);                                          // Deaths.cs: alpha back to 1 before the framework recycles it
+        RpWpUndo(p);                                            // Players.Weapon.cs: hand-mount flags back before it is recycled
         if (p.OnState != null) h.StateChanged -= p.OnState;
         p.H = null; p.OnState = null; p.Idled = p.Placed = false; p.AbsentSince = 0;
         RpAnReset(p);
@@ -178,6 +185,7 @@ public sealed partial class Plugin
                 RpPlAnim(p, x, z, t, now);                    // Anim.cs: walk / run from the recorded speed
                 if (!p.Idled && p.Lo.Anim == RpAnIdle) p.Idled = p.H.PlayIdle();   // false while the idle clip loads → next tick
             }
+            RpWpTick(p, now);                                 // Players.Weapon.cs: weapon in hand (cold ladder, then ≤ 1 Hz check)
             if (p.Placed && _rpFrameSub) continue;           // playing: the per-frame pass moves it (Frame.cs)
             RpPlMove(p, _rpT, origin, RpPlMoveEps, RpPlYawEps); // first placement, or paused / scrubbing
         }
@@ -206,7 +214,7 @@ public sealed partial class Plugin
             return false;
         }
         p.H = h; p.Idled = p.Placed = false; p.AbsentSince = 0;
-        RpAnReset(p);
+        RpAnReset(p); RpWpForget(p);
         p.Last = at; p.LastYaw = yaw;
         _rpPlLive++;
         p.OnState = () => RpPlStateChanged(p, h);
@@ -227,11 +235,13 @@ public sealed partial class Plugin
         {
             p.Placed = false;                                 // the tick writes the CURRENT replay spot next (it moved on)
             RpAnReset(p); RpOvForget(p); p.Idled = false;     // a fresh model: idle first, walk / run from the next tick
+            RpWpForget(p);                                    // ... and the weapon ladder again on it
             return;
         }
         if (st != SummonState.Failed && st != SummonState.Released) return;
         if (p.OnState != null) h.StateChanged -= p.OnState;
         p.H = null; p.OnState = null; p.Idled = p.Placed = false; RpOvForget(p);
+        RpWpForget(p);                                        // already recycled: nothing to undo on it (Players.Weapon.cs header)
         RpAnReset(p);
         _rpPlLive = Math.Max(0, _rpPlLive - 1);
         p.RetryAt = Environment.TickCount64 + (st == SummonState.Failed ? RpPlFailRetryMs : RpPlRetryMs);

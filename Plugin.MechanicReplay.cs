@@ -183,6 +183,7 @@ public sealed partial class Plugin
         RpDebuffsClear();                                      // Debuffs.cs: buff effects off BEFORE their models go
         RpPskClear();                                          // PlayerSkills.cs: skill effects off BEFORE their models go
         RpCfxSummary(); RpCfxClear();                          // SkillFx.cs: one summary line, clip effects off
+        RpWpSummary();                                         // Players.Weapon.cs: one line (drawn per route, failed, reverts)
         RpFieldsClear();                                       // Fields.cs: ground-zone effects + models
         RpHpClear();                                           // Vitals.cs: game overhead titles released, our bars hidden
         RpWarningsClear();                                     // Warnings.cs: our warning meshes
