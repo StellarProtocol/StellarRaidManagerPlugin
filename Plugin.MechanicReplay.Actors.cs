@@ -132,6 +132,7 @@ public sealed partial class Plugin
     private void RpActRelease(RpActor a)
     {
         RpDbDropModel(a.Model);                                // Debuffs.cs: its buff effects go first
+        RpCfxDropModel(a.Model);                               // SkillFx.cs: its skill effects too
         if (a.Model != null) { RpActUnfade(a); RpRecycle(a.Model); }   // Deaths.cs fade off; World.Bind.cs (Hide town layers back first)
         a.Model = null; a.Placed = a.Shown = false; a.AbsentSince = 0; a.YawS = float.NaN; a.Height = -1f;
         a.Lo.Reset(); a.AnimSent = -1; a.CastUntil = 0; a.CastPrevT = -1; a.Dead = false; a.Sink = 0f;

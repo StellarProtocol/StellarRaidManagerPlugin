@@ -18,7 +18,8 @@ namespace Stellar.RaidManager;
 //     on layer 0 — the walk / run path; male bodies get the "as_m_" twin first);
 //   core.TryGetShowDataList(0, EEffect = 2) → EffectData fxpath / attach (+ start / duration), ≤ RpSkFx, spawned with the
 //     same ZEffectManager.AddWeaponEffect helper as the debuff effects (Runes.cs _rpFxAddAt), removed after their duration,
-//     kept drawn under Hide town (Map.Town.Keep.cs RpPskKeepMark).
+//     kept drawn under Hide town (Map.Town.Keep.cs RpPskKeepMark). ⚠️ In game 12-20 this list was EMPTY for every skill
+//     core: the VFX live on the action CLIPS' show data instead → SkillFx.cs (RpCfxShow / RpCfxWarm).
 // The show-data key is the SkillEffectId, NOT the recorded skill id (CONFIRMED 12-20: SkillEffectId.cs RpSkEffectId,
 // 1241 → 124101; the raw ids all missed in game). Every id is resolved once (hit or miss cached) and logged once. ONE
 // diagnostic at load (RpPskDiag): skill 1241 (Frostbeam, effect 124101) → its first clip, the check of the "every class's
@@ -100,7 +101,11 @@ public sealed partial class Plugin
         var show = RpSkShowOf(id, force: true);
         if (show == null) return;
         int castT = p.Ent.PskT[fire];
-        if (p.H?.Model is { } model) foreach (var d in show.Fx) RpSkSchedule(model, d, castT, id);
+        if (p.H?.Model is { } model)
+        {
+            foreach (var d in show.Fx) RpSkSchedule(model, d, castT, id);
+            RpCfxShow(model, show, castT, p.Last);              // SkillFx.cs: the VFX live on the action CLIPS' show data
+        }
         if (show.Clips.Length == 0 || p.Uid == 0 || p.Ov == RpOvDead) return;
         if (p.Ov == RpOvStand) p.Ov = RpOvNone;
         p.Ov = RpOvSkill; p.OvShow = show; p.OvFrom = castT; p.OvAct = -1;
@@ -124,7 +129,12 @@ public sealed partial class Plugin
             var show = RpSkShowOf(p.Ent.PskId[p.PskPre], force: false);
             if (show == null && !_rpSkShows.ContainsKey(p.Ent.PskId[p.PskPre])) return;   // resolve budget spent: next tick
             p.PskPre++;
-            if (show != null && p.Uid != 0) foreach (var c in show.Clips) RpClipFor(c, p.Gender, out _);
+            if (show == null) continue;
+            foreach (var c in show.Clips)
+            {
+                if (p.Uid != 0) RpClipFor(c, p.Gender, out _);
+                RpCfxWarm(c);                                    // SkillFx.cs: the clip's effects, within the resolve budget
+            }
         }
     }
 

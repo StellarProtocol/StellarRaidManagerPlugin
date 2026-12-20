@@ -110,6 +110,7 @@ public sealed partial class Plugin
         if (h == null) return;
         RpDbDropModel(h.Model);                                 // Debuffs.cs: its buff effects go before the body
         RpPskDropModel(h.Model);                                // PlayerSkills.cs: its skill effects too
+        RpCfxDropModel(h.Model);                                // SkillFx.cs: its clip effects
         RpPlUnfade(p);                                          // Deaths.cs: alpha back to 1 before the framework recycles it
         if (p.OnState != null) h.StateChanged -= p.OnState;
         p.H = null; p.OnState = null; p.Idled = p.Placed = false; p.AbsentSince = 0;

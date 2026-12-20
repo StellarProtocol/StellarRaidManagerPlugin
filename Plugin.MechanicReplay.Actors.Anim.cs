@@ -73,6 +73,7 @@ public sealed partial class Plugin
             _rpActClip!(a.Model!, clip);
             a.CastUntil = ct[fire] + RpActClipMs;
             a.AnimSent = -1;                                   // locomotion re-sent when the clip is over
+            RpCfxCast(a.Model, clip, ct[fire], ct[fire] + RpActClipMs, a.Last, a.Npc ? RpCfxKindNpc : RpCfxKindActor);   // SkillFx.cs
         }
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] actor skill clip '{clip}' failed: {ex.InnerException?.Message ?? ex.Message}"); }
     }

@@ -182,6 +182,7 @@ public sealed partial class Plugin
         RpTownRestore("replay unload", raidGoing: true);      // Map.Town.cs: town back (the map is released below)
         RpDebuffsClear();                                      // Debuffs.cs: buff effects off BEFORE their models go
         RpPskClear();                                          // PlayerSkills.cs: skill effects off BEFORE their models go
+        RpCfxSummary(); RpCfxClear();                          // SkillFx.cs: one summary line, clip effects off
         RpFieldsClear();                                       // Fields.cs: ground-zone effects + models
         RpHpClear();                                           // Vitals.cs: game overhead titles released, our bars hidden
         RpWarningsClear();                                     // Warnings.cs: our warning meshes
@@ -256,6 +257,7 @@ public sealed partial class Plugin
             RpActorsTick();                                    // Actors.cs: boss / adds follow the recording
             RpClipPoll();                                      // Clips.cs: named clip loads (deaths / player skills)
             RpPskTick();                                       // PlayerSkills.cs: skill effects on / off by time
+            RpCfxTick();                                       // SkillFx.cs: clip (skill VFX) effects on / off by time
             RpHpTick();                                        // Vitals.cs: HP bars + boss bar
             RpDmgTick();                                       // DamageNumbers.cs: the game's numbers over hit players
             RpFieldsTick();                                    // Fields.cs: ground zones
