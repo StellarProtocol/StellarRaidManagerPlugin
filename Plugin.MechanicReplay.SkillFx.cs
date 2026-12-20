@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Reflection;
 using Stellar.Abstractions.Services;
 using UnityEngine;
@@ -17,8 +18,9 @@ namespace Stellar.RaidManager;
 // `as_f_boyce-01_spattack01_{start,loop,end}` clip names.
 // Lookup: ZSingleton<ZBattleDataMgr>.TryGetAnimShow(Hash128 clipHash, out ZShowDataCore) (183660 — Hash128 by VALUE, safe)
 // with the hash of the clip name from (INFERRED, the log says which one hits):
-//   A. ECSModel.FixedStringExtensions.CalculateHash128(string) (1444534 — the string overload, NOT the `in` one), else
-//   B. UnityEngine.Hash128.Compute(string) (1074885).
+//   A. ECSModel.FixedStringExtensions.CalculateHash128(string) (1444534 — the string overload, NOT the `in` one; it returns
+//      Unity.Entities.Hash128 → converted word-for-word to the UnityEngine.Hash128 key, see RpCfxBindHashA), else
+//   B. UnityEngine.Hash128.Compute(string) (1074885). Each attempt is guarded on its own (a throw tries the other one).
 // The function that hits first is tried first from then on. Then the same EffectData reader as the debuffs
 // (Debuffs.Show.cs RpDbEffectsOf, uuid 0 = base / non-skin data). AVOIDED (in / ref struct params): playClipShow,
 // ForcePlayClipShow, OnAnimStateStartEnd, CalculateHash128(in FixedString128Bytes), tryGetEffectReplace.
@@ -136,16 +138,20 @@ public sealed partial class Plugin
         var mgr = StellarInterop.GetSingleton(_rpDbBdmType!);
         if (mgr == null) { why = "ZBattleDataMgr unavailable"; return RpDbNone; }
         object? core = null;
+        string errs = "";
         for (int k = 0; k < 2 && core == null; k++)
         {
             int f = (_rpCfxFnFirst + k) % 2;
             var h = f == 0 ? _rpCfxHashA : _rpCfxHashB;
             if (h == null) continue;
+            // Each attempt is guarded on its own: one hash function throwing (12-20: the un-converted Entities hash) must
+            // not abort the lookup before the other one is tried.
             object? hash;
-            try { hash = h.Invoke(null, new object[] { clip }); } catch { continue; }
-            if (hash == null) continue;
-            var args = new object?[] { hash, null };
-            if (_rpCfxTryAnim!.Invoke(mgr, args) is true && args[1] is { } c)
+            var args = new object?[2];
+            bool ok;
+            try { hash = h(clip); args[0] = hash; ok = _rpCfxTryAnim!.Invoke(mgr, args) is true; }
+            catch (Exception ex) { errs += $" [{(f == 0 ? "CalculateHash128" : "Hash128.Compute")}: {ex.InnerException?.Message ?? ex.Message}]"; continue; }
+            if (ok && args[1] is { } c)
             {
                 core = c; fn = f == 0 ? "CalculateHash128" : "Hash128.Compute";
                 _rpCfxFnFirst = f;
@@ -156,7 +162,7 @@ public sealed partial class Plugin
                 }
             }
         }
-        if (core == null) { why = "TryGetAnimShow missed with both hashes"; return RpDbNone; }
+        if (core == null) { why = "TryGetAnimShow missed with both hashes" + errs; return RpDbNone; }
         found = true;
         var all = new List<RpDbFx>();
         if (!RpDbEffectsOf(core, all)) { why = "effect list unavailable"; return RpDbNone; }
@@ -261,7 +267,14 @@ public sealed partial class Plugin
     // ── reflection, bound once ─────────────────────────────────────────────────────────────────────────────────────
     private static bool _rpCfxBound, _rpCfxBindOk;
     private static MethodInfo? _rpCfxTryAnim;                    // ZBattleDataMgr.TryGetAnimShow(Hash128, out ZShowDataCore)
-    private static MethodInfo? _rpCfxHashA, _rpCfxHashB;         // FixedStringExtensions.CalculateHash128(string) / Hash128.Compute(string)
+    // clip name → BOXED UnityEngine.Hash128 (the TryGetAnimShow key type), compiled once:
+    //   A. FixedStringExtensions.CalculateHash128(string) returns Unity.Entities.Hash128 (dump 1127690: `uint4 Value`) — NOT
+    //      the UnityEngine.Hash128 (1074842: u64_0/u64_1) TryGetAnimShow takes; passing it raw threw "Object of type
+    //      'Unity.Entities.Hash128' cannot be converted to type 'UnityEngine.Hash128'" for every clip (12-20). Converted with
+    //      the public ctor UnityEngine.Hash128(uint u32_0..u32_3) from Value.x..w — the same 16 bytes in the same order
+    //      (ctor packs u64_0 = u32_1 << 32 | u32_0, i.e. a bit-for-bit reinterpretation of the uint4).
+    //   B. UnityEngine.Hash128.Compute(string).
+    private static Func<string, object>? _rpCfxHashA, _rpCfxHashB;
 
     private bool RpCfxBind()
     {
@@ -275,14 +288,47 @@ public sealed partial class Plugin
                 if (mi.Name == "TryGetAnimShow" && mi.GetParameters() is { Length: 2 } ps && ps[0].ParameterType.Name == "Hash128")
                 { _rpCfxTryAnim = mi; hashT = ps[0].ParameterType; break; }
             if (_rpCfxTryAnim == null || hashT == null) throw new InvalidOperationException("TryGetAnimShow(Hash128, out) not found");
-            try { _rpCfxHashA = StellarInterop.FindType("ECSModel.FixedStringExtensions")?.GetMethod("CalculateHash128", S, null, new[] { typeof(string) }, null); } catch { }
-            try { _rpCfxHashB = hashT.GetMethod("Compute", S, null, new[] { typeof(string) }, null); } catch { }
-            if (_rpCfxHashA == null && _rpCfxHashB == null) throw new InvalidOperationException("no string → Hash128 function found");
+            string whyA = "", whyB = "";
+            try { _rpCfxHashA = RpCfxBindHashA(hashT); } catch (Exception ex) { whyA = $" ({ex.Message})"; }
+            try
+            {
+                var compute = hashT.GetMethod("Compute", S, null, new[] { typeof(string) }, null)
+                              ?? throw new InvalidOperationException("Hash128.Compute(string) not found");
+                var s = Expression.Parameter(typeof(string), "s");
+                _rpCfxHashB = Expression.Lambda<Func<string, object>>(Expression.Convert(Expression.Call(compute, s), typeof(object)), s).Compile();
+            }
+            catch (Exception ex) { whyB = $" ({ex.Message})"; }
+            if (_rpCfxHashA == null && _rpCfxHashB == null) throw new InvalidOperationException($"no string → Hash128 function found{whyA}{whyB}");
             _rpCfxBindOk = true;
-            _services.Log.Info($"[MechReplay] skill fx: TryGetAnimShow bound; hash functions: CalculateHash128 {(_rpCfxHashA != null ? "ok" : "MISSING")}, " +
-                               $"Hash128.Compute {(_rpCfxHashB != null ? "ok" : "MISSING")}");
+            _services.Log.Info($"[MechReplay] skill fx: TryGetAnimShow({hashT.FullName}) bound; hash functions: " +
+                               $"CalculateHash128→{hashT.Name} {(_rpCfxHashA != null ? "ok" : "MISSING" + whyA)}, " +
+                               $"Hash128.Compute {(_rpCfxHashB != null ? "ok" : "MISSING" + whyB)}");
         }
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] skill fx unavailable: {ex.Message}"); }
         return _rpCfxBindOk;
+    }
+
+    // A: CalculateHash128(s) → (if it is not already the key type) new KeyHash128(v.Value.x, .y, .z, .w), boxed.
+    // PropertyOrField: Il2CppInterop may expose a blittable struct's fields as fields or as properties.
+    private static Func<string, object> RpCfxBindHashA(Type hashT)
+    {
+        var calc = StellarInterop.FindType("ECSModel.FixedStringExtensions")
+                       ?.GetMethod("CalculateHash128", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(string) }, null)
+                   ?? throw new InvalidOperationException("CalculateHash128(string) not found");
+        var s = Expression.Parameter(typeof(string), "s");
+        Expression body = Expression.Call(calc, s);
+        if (calc.ReturnType != hashT)
+        {
+            var ctor = hashT.GetConstructor(new[] { typeof(uint), typeof(uint), typeof(uint), typeof(uint) })
+                       ?? throw new InvalidOperationException($"{hashT.FullName}(uint, uint, uint, uint) ctor not found");
+            var h = Expression.Variable(calc.ReturnType, "h");
+            var v = Expression.Variable(Expression.PropertyOrField(h, "Value").Type, "v");
+            body = Expression.Block(new[] { h, v },
+                Expression.Assign(h, body),
+                Expression.Assign(v, Expression.PropertyOrField(h, "Value")),
+                Expression.New(ctor, Expression.PropertyOrField(v, "x"), Expression.PropertyOrField(v, "y"),
+                                     Expression.PropertyOrField(v, "z"), Expression.PropertyOrField(v, "w")));
+        }
+        return Expression.Lambda<Func<string, object>>(Expression.Convert(body, typeof(object)), s).Compile();
     }
 }
