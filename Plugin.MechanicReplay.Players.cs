@@ -193,6 +193,9 @@ public sealed partial class Plugin
             {
                 Unique = false, HideReal = false, SceneBound = true,
                 At = new Position3D(at.x, at.y, at.z), Yaw = yaw,
+                // fw 2.40.0: keep the weapon visible (default false = the framework re-hides it every 0.4 s) — recorded
+                // players should hold their weapons in the replay. Fixed per summon; no runtime toggle.
+                ShowWeapon = true,
             });
         }
         catch (Exception ex) { h = null; _services.Log.Warning($"[MechReplay] summon {p.Ent.Name} failed: {ex.Message}"); }
