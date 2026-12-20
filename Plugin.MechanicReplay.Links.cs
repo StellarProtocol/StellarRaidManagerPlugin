@@ -15,6 +15,8 @@ namespace Stellar.RaidManager;
 // ZLineRendererShowInfo stretches that prefab from the holder to every uuid in the BUFF'S TARGET LIST
 // (SetLineTarget(isDelete, RepeatedField<long>)), as an EffectContext of type Line whose end points (EndPointInfo) are bound
 // to target ENTITIES. That is why Debuffs.cs logs "no effect" for it.
+// 12-20: each link is now FIRST drawn with the game's own line PREFAB spawned as a plain effect with driven end points
+// (Links.Game.cs — user: our beams "don't look like the real ones"); the beams below are the FALLBACK when that fails.
 // WHY OUR OWN BEAM (not the game's line): the line effect needs entity-bound end points and an EffectContext.Rent(address)
 // (the TempStruct path we avoid); our replay models have no entity, and the target list is not recorded (BuffInfo has no
 // such field — it comes through a logic effect; recorded since 2026-12-17 as buff_add / buff_change "tgt"). So each link is a
@@ -47,7 +49,7 @@ public sealed partial class Plugin
     private static readonly int[] RpLnBuffs = { 829438 };     // link-line buffs (show data: LineRendererData, EBuffTargetList)
     private static readonly Color RpLnDefaultColor = new(1f, 1f, 0.532f, 1f);   // 829438 LineRendererDataShare.color (offline)
 
-    private sealed class RpLnSlot { public GameObject? Go; public int Link = -1; public bool Seen; public Vector3 A, B; }
+    private sealed partial class RpLnSlot { public GameObject? Go; public int Link = -1; public bool Seen; public Vector3 A, B; }   // + Links.Game.cs
     private readonly RpLnSlot[] _rpLn = RpLnSlots();
     private static RpLnSlot[] RpLnSlots() { var a = new RpLnSlot[RpLnMax]; for (int i = 0; i < a.Length; i++) a[i] = new RpLnSlot(); return a; }
     private int[] _rpLnA = Array.Empty<int>(), _rpLnB = Array.Empty<int>(), _rpLnStart = Array.Empty<int>(), _rpLnEnd = Array.Empty<int>();
@@ -60,6 +62,7 @@ public sealed partial class Plugin
     {
         RpLinksClear();
         _rpLnA = _rpLnB = _rpLnStart = _rpLnEnd = Array.Empty<int>();
+        _rpLnMode = RpLnTry; _rpLnTryAt = 0; _rpLnLogged = false;   // Links.Game.cs: each load tries the game prefab again
         if (_rp == null || _rp.Debuffs.Length == 0 || _rpAct.Length == 0) return;
         var slot = new Dictionary<long, int>();
         for (int i = 0; i < _rpAct.Length; i++) slot[_rpAct[i].Ent.Uuid] = i;
@@ -144,6 +147,11 @@ public sealed partial class Plugin
     {
         if (_rp == null || _rpLnA.Length == 0 || !_rpDebuffs || !_rpActors || !_rpHasAnchor || !_devMode) { RpLinksHide(); return; }
         if (!_rpLnResolved) RpLnResolve();
+        if (_rpLnMode != RpLnOwn)                              // Links.Game.cs: the game's own line prefab first
+        {
+            RpLnGameTick();
+            if (_rpLnMode != RpLnOwn) return;                  // still the game prefab (or still trying it)
+        }
         if (!RpWnMaterial() || RpLnMeshGet() == null) return;  // Warnings.cs material (logs its own failure once)
         int t = (int)_rpT, spawned = 0;
         for (int s = 0; s < RpLnMax; s++) _rpLn[s].Seen = false;
@@ -181,6 +189,7 @@ public sealed partial class Plugin
     // Per frame while playing (Frame.cs, after RpActorsMove): the shown links follow their models.
     private void RpLinksMove()
     {
+        if (_rpLnMode != RpLnOwn) { RpLnGameMove(); return; }
         for (int s = 0; s < RpLnMax; s++)
         {
             var sl = _rpLn[s];
@@ -252,11 +261,13 @@ public sealed partial class Plugin
 
     private void RpLinksHide()
     {
+        if (_rpLnMode == RpLnTry) _rpLnTryAt = 0;              // Links.Game.cs: the 2 s load window restarts with the next spawn
         for (int s = 0; s < RpLnMax; s++)
         {
             var sl = _rpLn[s];
             if (sl.Link < 0) continue;
             sl.Link = -1;
+            if (sl.Fx != 0) RpLnGameDrop(sl, null);            // Links.Game.cs: game line effect back to its pool
             if (sl.Go != null) sl.Go.SetActive(false);
         }
     }
@@ -267,6 +278,7 @@ public sealed partial class Plugin
         for (int s = 0; s < RpLnMax; s++)
         {
             var sl = _rpLn[s];
+            if (sl.Fx != 0) RpLnGameDrop(sl, null);            // Links.Game.cs
             if (sl.Go != null) { RpKeepForgetGo(sl.Go); try { UnityEngine.Object.Destroy(sl.Go); } catch { } }
             sl.Go = null; sl.Link = -1; sl.Seen = false;
         }
@@ -284,7 +296,12 @@ public sealed partial class Plugin
     private void RpLinksKeepMark(long now)
     {
         for (int s = 0; s < RpLnMax; s++)
-            if (_rpLn[s] is { Link: >= 0, Go: { } go }) RpKeepMarkGo(go, "link", now);
+        {
+            var sl = _rpLn[s];
+            if (sl.Link < 0) continue;
+            if (sl.Fx != 0) RpKeepMark(null, sl.Fx, "link", now);                  // game line effect (Links.Game.cs)
+            else if (sl.Go != null && sl.Go.activeSelf) RpKeepMarkGo(sl.Go, "link", now);
+        }
     }
 
     // ── the beam mesh: two crossed quads along +Z (0..1), 1 wide; across each: clear edge → warm glow → white core ────
