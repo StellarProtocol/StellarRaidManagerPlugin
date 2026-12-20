@@ -16,10 +16,10 @@ namespace Stellar.RaidManager;
 // (Loco.cs RpLocoWant — speed over a centred window, stop look-ahead, hysteresis, dwell). Sent only on a state change.
 // No stride-rate control on this path (the clip plays at its authored speed).
 // Skill clip on a recorded `cast` (playing forward only, a cast crossed since the last tick): ZSingleton<ZBattleDataMgr>
-// .TryGetShowDataCore(skillId, EBattleDataType.ESkill = 0, out ZShowDataCore) (dump.cs 183641) → AnimList (ZList<string>
+// .TryGetShowDataCore(effectId, EBattleDataType.ESkill = 0, out ZShowDataCore) (dump.cs 183641) → AnimList (ZList<string>
 // of clip names, 184601) → the first name → SetLuaAttrModelPreloadClip(clip) + SetLuaAnimBase(AnimBaseData.Rent(clip))
-// (176835). INFERRED: the skill id is the show id, and the show data is likely only there after the scene preloaded that
-// skill — in town it is probably empty, then the actor keeps its locomotion state. Looked up once per skill id (hits and
+// (176835). The show-data key is the SkillEffectId, NOT the recorded skill id (CONFIRMED: SkillEffectId.cs RpSkEffectId,
+// 3395170 → 339517001); a skill with no show data keeps its locomotion state. Looked up once per skill id (hits and
 // misses cached) and logged once. The clip owns the model for RpActClipMs of REPLAY time (no duration is recorded), then
 // the locomotion state is re-sent. A seek re-indexes the casts silently (nothing fires on a jump).
 // Scale (once per model, after it loaded): see Actors.cs; GetLuaAttrGoScale / SetLuaAttrGoScale (262588 / 262584).
@@ -82,13 +82,15 @@ public sealed partial class Plugin
     {
         if (_rpSkillClip.TryGetValue(skill, out var hit)) return hit;
         string clip = "", why;
+        int eff = skill;
         try
         {
+            eff = RpSkEffectId(skill);                         // SkillEffectId.cs: show data is keyed by the effect id
             var mgr = _rpActBdmType != null ? StellarInterop.GetSingleton(_rpActBdmType) : null;
             if (mgr == null || _rpActTryShow == null) why = "ZBattleDataMgr unavailable";
             else
             {
-                var args = new object?[] { (long)skill, _rpActESkill, null };
+                var args = new object?[] { (long)eff, _rpActESkill, null };
                 if (_rpActTryShow.Invoke(mgr, args) is true && args[2] is { } core)
                 {
                     var list = _rpActAnimList?.GetValue(core);
@@ -101,7 +103,7 @@ public sealed partial class Plugin
         }
         catch (Exception ex) { why = "error " + (ex.InnerException?.Message ?? ex.Message); }
         _rpSkillClip[skill] = clip;
-        _services.Log.Info($"[MechReplay] skill {skill} (monster {monster}): " +
+        _services.Log.Info($"[MechReplay] skill {skill} (effect {eff}, monster {monster}): " +
                            (clip.Length > 0 ? $"clip '{clip}' ({why})" : $"no clip ({why}) — keeps idle / walk / run"));
         return clip;
     }

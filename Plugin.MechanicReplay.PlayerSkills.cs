@@ -10,7 +10,7 @@ namespace Stellar.RaidManager;
 //
 // Each recorded player cast (ReplayEnt.PskT / PskId — pcast + pskill merged, MechReplayLoader.Vitals.cs) crossed while
 // PLAYING forward plays that skill's animation and effects on the replay summon, then the player walks / runs again.
-// Source = the game's show data (Mechanic-Callouts.md "Replay Step 2"): ZSingleton<ZBattleDataMgr>.TryGetShowDataCore(skill,
+// Source = the game's show data (Mechanic-Callouts.md "Replay Step 2"): ZSingleton<ZBattleDataMgr>.TryGetShowDataCore(effectId,
 // EBattleDataType.ESkill = 0, out core) (dump.cs 183641) →
 //   core.TryGetShowDataList(0, EShowDataAssetType.EAction = 0, out list) (184657) → each Panda.ZGame.ActionData: `motion`
 //     (the clip name, female body), Share.actionLayer, BaseShare.start / duration (seconds) — body-layer (0) entries when
@@ -19,9 +19,10 @@ namespace Stellar.RaidManager;
 //   core.TryGetShowDataList(0, EEffect = 2) → EffectData fxpath / attach (+ start / duration), ≤ RpSkFx, spawned with the
 //     same ZEffectManager.AddWeaponEffect helper as the debuff effects (Runes.cs _rpFxAddAt), removed after their duration,
 //     kept drawn under Hide town (Map.Town.Keep.cs RpPskKeepMark).
-// The skill id is the show id (INFERRED — same as the monsters' casts, Actors.Anim.cs). Every id is resolved once (hit or
-// miss cached) and logged once. ONE diagnostic at load (RpPskDiag): skill 1241 (Frostbeam) → its first clip, the check of
-// the "every class's show data is loaded after login" assumption (ZBattleDataMgr.InitAsync loads ZShowDataSourceTotal).
+// The show-data key is the SkillEffectId, NOT the recorded skill id (CONFIRMED 12-20: SkillEffectId.cs RpSkEffectId,
+// 1241 → 124101; the raw ids all missed in game). Every id is resolved once (hit or miss cached) and logged once. ONE
+// diagnostic at load (RpPskDiag): skill 1241 (Frostbeam, effect 124101) → its first clip, the check of the "every class's
+// show data is loaded after login" assumption (ZBattleDataMgr.InitAsync loads ZShowDataSourceTotal).
 // Clips are requested RpSkAheadMs of replay time BEFORE each cast (look-ahead), so a cast usually finds its clip loaded; a
 // cast whose clip is not there yet keeps walking (no stall). A seek re-indexes silently (nothing fires on a jump).
 // Rule 12: all counts / times are manual constants. Performance (§7): per player per tick int compares over its cast
@@ -138,8 +139,8 @@ public sealed partial class Plugin
         catch (Exception ex) { s = null; why = "error " + (ex.InnerException?.Message ?? ex.Message); }
         _rpSkShows[skill] = s;
         _services.Log.Info(s != null
-            ? $"[MechReplay] player skill {skill}: {s.Clips.Length} clip(s){(s.Clips.Length > 0 ? $" first '{s.Clips[0]}'" : "")}, {s.Fx.Length} effect(s), {s.TotalMs} ms ({why})"
-            : $"[MechReplay] player skill {skill}: nothing to play ({why}) — keeps walking");
+            ? $"[MechReplay] player skill {skill} (effect {RpSkEffectId(skill)}): {s.Clips.Length} clip(s){(s.Clips.Length > 0 ? $" first '{s.Clips[0]}'" : "")}, {s.Fx.Length} effect(s), {s.TotalMs} ms ({why})"
+            : $"[MechReplay] player skill {skill} (effect {RpSkEffectId(skill)}): nothing to play ({why}) — keeps walking");
         return s;
     }
 
@@ -149,7 +150,7 @@ public sealed partial class Plugin
         { why = "show data API not found"; return null; }
         var mgr = StellarInterop.GetSingleton(_rpDbBdmType!);
         if (mgr == null) { why = "ZBattleDataMgr unavailable"; return null; }
-        var args = new object?[] { (long)skill, Enum.ToObject(_rpDbEBuff.GetType(), 0), null };   // EBattleDataType.ESkill
+        var args = new object?[] { (long)RpSkEffectId(skill), Enum.ToObject(_rpDbEBuff.GetType(), 0), null };   // ESkill: keyed by effect id
         if (_rpDbTryShow.Invoke(mgr, args) is not true || args[2] is not { } core) { why = "no show data loaded"; return null; }
         var acts = RpSkActions(core);
         var fx = new List<RpDbFx>();
@@ -209,7 +210,7 @@ public sealed partial class Plugin
         RpSkShow? s;
         try { s = RpSkResolve(RpSkDiagId, out why); }
         catch (Exception ex) { s = null; why = "error " + (ex.InnerException?.Message ?? ex.Message); }
-        _services.Log.Info($"[MechReplay] player skills: show-data check — skill {RpSkDiagId} (Frostbeam) " +
+        _services.Log.Info($"[MechReplay] player skills: show-data check — skill {RpSkDiagId} (Frostbeam, effect {RpSkEffectId(RpSkDiagId)}) " +
                            (s != null && s.Clips.Length > 0 ? $"first clip '{s.Clips[0]}' ({why}) → class show data IS loaded here"
                                                             : $"has no clip ({why}) → player skill animations will likely not play"));
     }

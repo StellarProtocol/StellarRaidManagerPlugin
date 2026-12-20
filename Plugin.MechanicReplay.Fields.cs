@@ -12,8 +12,9 @@ namespace Stellar.RaidManager;
 //   • ModelId — when it is a real visible model (Npcs.cs RpModelShowable) we spawn it (GenerateModel, like the actors);
 //     otherwise (0 / 4 "虚拟体" / empty) an invisible model-4 host carries the effects (INFERRED: model 4 loads and
 //     AddWeaponEffect mounts on its "root_point" like on any model — check the log);
-//   • the effects — SkillId's show data (ZBattleDataMgr.TryGetShowDataCore(SkillId, ESkill), Debuffs.Show.cs
-//     RpDbEffectsOf) + BirthEffect; BeHitEffect only when nothing else was found (it is the hit reaction, not the zone).
+//   • the effects — SkillId's show data (ZBattleDataMgr.TryGetShowDataCore(effect id, ESkill), Debuffs.Show.cs
+//     RpDbEffectsOf; SkillId is a SkillTable id, e.g. 100503, so it goes through SkillEffectId.cs RpSkEffectId first)
+//     + BirthEffect; BeHitEffect only when nothing else was found (it is the hit reaction, not the zone).
 //     ≤ RpFldFx per zone, dedup by path + point. Same ZEffectManager.AddWeaponEffect helper as the debuffs (_rpFxAddAt).
 // Placed at the recorded spawn position / yaw (shared transform: RpAnchorEff + (recorded − _rpCentre)); everything goes on
 // despawn, seek out of its life, the chip off, Unload. A zone with neither a real model nor an effect is not shown.
@@ -159,7 +160,8 @@ public sealed partial class Plugin
                 bool real = RpModelShowable(model);
                 var found = new List<RpDbFx>();
                 long skill = RpTblField.Long(id, "SkillId");
-                string sk = skill > 0 ? RpFldSkillFx(skill, found) : "no skill";
+                int eff = skill > 0 && skill <= int.MaxValue ? RpSkEffectId((int)skill) : 0;   // show data = effect id
+                string sk = eff > 0 ? RpFldSkillFx(eff, found) : "no skill";
                 RpFldAddPath(found, RpTblField.Str(id, "BirthEffect"));
                 if (found.Count == 0) RpFldAddPath(found, RpTblField.Str(id, "BeHitEffect"));
                 var keep = new List<RpDbFx>(RpFldFx);
@@ -170,7 +172,7 @@ public sealed partial class Plugin
                 }
                 string name = RpTblField.Str(id, "Name");
                 if (real || keep.Count > 0) k = new RpFldKind { ModelId = model, Real = real, Fx = keep.ToArray(), Name = name };
-                why = $"'{name}' model {model} ({(real ? "shown" : "invisible host 4")}), skill {skill} ({sk}), " +
+                why = $"'{name}' model {model} ({(real ? "shown" : "invisible host 4")}), skill {skill} (effect {eff}, {sk}), " +
                       $"{keep.Count} effect(s){(keep.Count > 0 ? ": " + string.Join(", ", keep.ConvertAll(d => d.Path + " @" + d.Point)) : "")}";
                 if (k == null) why += " → nothing to show";
             }
@@ -181,13 +183,14 @@ public sealed partial class Plugin
         return k;
     }
 
-    // The skill's show-data effects (ESkill = 0), via the debuff reader. Returns a word for the log.
-    private string RpFldSkillFx(long skill, List<RpDbFx> found)
+    // The skill's show-data effects (ESkill = 0, keyed by the SkillEffectId — pass the effect id, never the skill id), via
+    // the debuff reader. Returns a word for the log.
+    private string RpFldSkillFx(long effectId, List<RpDbFx> found)
     {
         if (!RpDbBind() || _rpDbTryShow == null || _rpDbEBuff == null) return "show data API not found";
         var mgr = StellarInterop.GetSingleton(_rpDbBdmType!);
         if (mgr == null) return "ZBattleDataMgr unavailable";
-        var args = new object?[] { skill, Enum.ToObject(_rpDbEBuff.GetType(), 0), null };   // EBattleDataType.ESkill
+        var args = new object?[] { effectId, Enum.ToObject(_rpDbEBuff.GetType(), 0), null };   // EBattleDataType.ESkill
         if (_rpDbTryShow.Invoke(mgr, args) is not true || args[2] is not { } core) return "no show data loaded";
         int before = found.Count;
         RpDbEffectsOf(core, found);                            // Debuffs.Show.cs
