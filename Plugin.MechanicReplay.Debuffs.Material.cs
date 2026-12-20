@@ -1,10 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Linq.Expressions;
-using System.Reflection;
-using System.Text;
 using Il2CppInterop.Runtime.InteropTypes;
-using Stellar.Abstractions.Services;
 using UnityEngine;
 
 namespace Stellar.RaidManager;
@@ -12,39 +8,62 @@ namespace Stellar.RaidManager;
 // ── Mechanic Replay — Debuff effects: buff MATERIALS on the replay models (e.g. the golden Twilight's Edge Phantoms) ──
 //
 // The Phantoms' gold look is not in MonsterTable / ModelTable (ModelTable 33921 ModelEffect "", prefab 130151 = the plain
-// soldier armour shared with NPCs) — the game applies it at runtime from a buff's show data. A buff's show-data core
-// (Debuffs.Show.cs RpDbBind: ZBattleDataMgr.TryGetShowDataCore(id, EBuff)) → TryGetShowDataList(0, EShowDataAssetType.
-// EMaterial = 4) → each item TryCast to Panda.ZGame.MaterialData → .Share = MaterialDataShare (dump.cs 1491569):
-// materialType (EShowMaterialType, 1496399), changedMatId (a MaterialPriorityTable row, e.g. 1011 "金色士兵" golden soldier),
-// colour / colour2 / ghostColor / rimColor / fresnelColor, power. Resolved once per buff id (hit or miss cached), every
-// entry logged once.
-// Applied (explicit, Rule 12 — only what the data says, no guessing by monster id): EChangeMat (4) with changedMatId > 0 →
-// ZModel.SetLuaIntAttr(EAttrModelType.EModelMatId = 1330, id) (dump.cs 262491, plain int, [ForceToLua]; the model's
-// MaterialModelComp.SwitchMat). Back to normal: SetLuaIntAttr(1330, 0) — UNVERIFIED that 0 = MaterialModelComp.ResetMat
-// (logged once per session). Every other material type is logged only (we decide after seeing the values).
-// Several material buffs on one model at once → the one with the latest start wins (records are walked in start order).
+// soldier armour shared with NPCs) — the game applies it at runtime from a buff's show data (MaterialData, read and
+// logged in Debuffs.Material.Read.cs). Offline decode (show_data materials[1218]): buff 829438 = EOutLine, colour
+// (3.31, 2.705, 0.52) HDR gold, power 1.038 — a golden OUTLINE glow, not a material swap (user 12-20: "golden aura").
+// Three channels per model, each driven by the data alone (Rule 12 — no guessing by monster id):
+//   Mat   EChangeMat (4), changedMatId > 0 → ZModel.SetLuaIntAttr(EModelMatId 1330, id); off = (1330, 0) — UNVERIFIED
+//         that 0 = MaterialModelComp.ResetMat.
+//   Shape EOutlineShape (16) → EntityAttrExtensions.SetAttrModelOutlineShape(ZModel, renderType, colour, power) = the
+//         game's own ZMaterialOutlineShapeShowInfo.OnShow call (on the host entity there; the ZModel overload is the same
+//         attr one level down). EOutLine (0) uses it as a STAND-IN: the game's EOutLine route is SetAttrModelOutline(…,
+//         in ModelOutlineData, …) — an `in`-struct overload we don't call. Off = SetAttrModelOutlineShape(ZModel,
+//         renderType) (= the game's OnStop). renderType = ZEntityHelper.GetRenderTypeByFlag(affectRangeFlag) as the game.
+//   Em    EEmission (12) with BaseShare.modelBelongFlags 1 → EntityAttrExtensions.SetModelEmissionColor(ZModel, colour)
+//         (the game's ZMaterialEmissionColorShowInfo.OnShow; any other flag the game logs an error and skips). The game
+//         never clears it (OnStop is empty) → we restore the colour read with GetModelEmissionColor before our first write.
+// Several material buffs on one model at once → per channel the one with the latest start wins (start-order walk).
 // Lifetime: state-based at 10 Hz from RpDebuffsTick (same gates as the effects: "Debuff effects" chip, model out + placed);
 // a model leaving every window, a seek out of the range, the chip OFF, Unload / scene change / Developer Mode off
 // (RpDebuffsClear) and a model about to be recycled (RpDbDropModel) all reset it. Writes only on change, ≤ RpDbMatPerTick.
 // Performance (§7): the walk is int compares + one Dictionary<int,…> lookup per covering record; the live set is a fixed
-// array searched linearly (≤ RpDbMatMax); the setter is a delegate bound once; nothing allocates per tick.
+// array searched linearly (≤ RpDbMatMax); the setters are delegates bound once; nothing allocates per tick.
 public sealed partial class Plugin
 {
     private const int RpDbMatMax = 32, RpDbMatPerTick = 8, RpDbMatResolvePerTick = 4;
-    private const int RpMatChange = 4, RpAttrModelMatId = 1330;        // EShowMaterialType.EChangeMat / EAttrModelType.EModelMatId
+    private const int RpChMat = 0, RpChShape = 1, RpChEm = 2;
 
-    private struct RpDbMatLive { public object? Model; public int Applied, Want, Rec; }
+    /// <summary>What one buff's MaterialData asks for, per channel (resolved once per buff id; null = nothing).</summary>
+    private sealed class RpDbMatDef
+    {
+        public int MatId;                                             // Mat channel (0 = none)
+        public bool Shape; public uint ShapeRt; public Vector4 ShapeCol; public float ShapeW;
+        public bool Em; public Color EmCol;
+    }
+
+    // Per model: the buff id each channel wants / has applied (0 = none) + the record index for the log line.
+    private struct RpDbMatLive
+    {
+        public object? Model;
+        public int MatWant, MatApplied, ShapeWant, ShapeApplied, EmWant, EmApplied, Rec;
+        public Color EmOrig;
+    }
     private readonly RpDbMatLive[] _rpDbMatLive = new RpDbMatLive[RpDbMatMax];
     private int _rpDbMatCount;
-    private readonly Dictionary<int, int> _rpDbMatDefs = new();      // buff id → mat id to apply (0 = nothing to apply)
-    private readonly HashSet<int> _rpDbMatApplyLogged = new();
-    private bool _rpDbMatResetLogged, _rpDbMatCapLogged;
+    private readonly Dictionary<int, RpDbMatDef?> _rpDbMatDefs = new();
+    private readonly HashSet<int> _rpDbMatApplyLogged = new();       // (buff id << 2) | channel
+    private readonly bool[] _rpDbMatResetLogged = new bool[3];
+    private bool _rpDbMatCapLogged;
 
     // Called from RpDebuffsTick after its gates passed (same 10 Hz pass).
     private void RpDbMatTick()
     {
         if (!RpDbMatBind()) return;
-        for (int i = 0; i < _rpDbMatCount; i++) _rpDbMatLive[i].Want = 0;
+        for (int i = 0; i < _rpDbMatCount; i++)
+        {
+            ref var l = ref _rpDbMatLive[i];
+            l.MatWant = 0; l.ShapeWant = 0; l.EmWant = 0;
+        }
         int t = (int)_rpT, resolved = 0;
         var recs = _rp!.Debuffs;
         for (int k = 0; k < _rpDbRec.Length; k++)
@@ -52,13 +71,13 @@ public sealed partial class Plugin
             ref readonly var r = ref recs[_rpDbRec[k]];
             if (r.Start > t) break;                                // start order: later starts overwrite → latest wins
             if (t >= r.End) continue;
-            if (!_rpDbMatDefs.TryGetValue(r.Id, out int mat))
+            if (!_rpDbMatDefs.TryGetValue(r.Id, out var def))
             {
                 if (resolved >= RpDbMatResolvePerTick) continue;   // next tick
-                mat = RpDbMatResolve(r.Id);
+                def = RpDbMatResolve(r.Id);
                 resolved++;
             }
-            if (mat <= 0) continue;
+            if (def == null) continue;
             object? model = RpDbModel(_rpDbWho[k]);
             if (model == null) continue;
             int at = RpDbMatFind(model);
@@ -72,32 +91,84 @@ public sealed partial class Plugin
                 at = _rpDbMatCount++;
                 _rpDbMatLive[at] = new RpDbMatLive { Model = model };
             }
-            _rpDbMatLive[at].Want = mat;
-            _rpDbMatLive[at].Rec = k;
+            ref var e = ref _rpDbMatLive[at];
+            if (def.MatId > 0) e.MatWant = r.Id;
+            if (def.Shape) e.ShapeWant = r.Id;
+            if (def.Em) e.EmWant = r.Id;
+            e.Rec = k;
         }
         int writes = 0;
         for (int i = _rpDbMatCount - 1; i >= 0; i--)
         {
             ref var e = ref _rpDbMatLive[i];
-            if (e.Want == e.Applied)
-            {
-                if (e.Want == 0) RpDbMatRemoveAt(i);
-                continue;
-            }
-            if (writes >= RpDbMatPerTick) continue;                // next tick
-            writes++;
-            if (!RpDbMatSet(e.Model!, e.Want)) { RpDbMatRemoveAt(i); continue; }
-            if (e.Want != 0 && _rpDbMatApplyLogged.Add(recs[_rpDbRec[e.Rec]].Id))
-                _services.Log.Info($"[MechReplay] buff {recs[_rpDbRec[e.Rec]].Id}: material {e.Want} applied on {RpDbWhoName(e.Rec)}");
-            if (e.Want == 0 && !_rpDbMatResetLogged)
-            {
-                _rpDbMatResetLogged = true;
-                _services.Log.Info($"[MechReplay] buff materials: reset with EModelMatId 0 (was {e.Applied}) — check the model looks normal again");
-            }
-            e.Applied = e.Want;
-            if (e.Applied == 0) RpDbMatRemoveAt(i);
+            bool ok = true;
+            if (e.MatWant != e.MatApplied && writes < RpDbMatPerTick) { writes++; ok &= RpDbMatWrite(ref e, RpChMat, e.MatWant); }
+            if (e.ShapeWant != e.ShapeApplied && writes < RpDbMatPerTick) { writes++; ok &= RpDbMatWrite(ref e, RpChShape, e.ShapeWant); }
+            if (e.EmWant != e.EmApplied && writes < RpDbMatPerTick) { writes++; ok &= RpDbMatWrite(ref e, RpChEm, e.EmWant); }
+            if (!ok || (e.MatWant | e.MatApplied | e.ShapeWant | e.ShapeApplied | e.EmWant | e.EmApplied) == 0) RpDbMatRemoveAt(i);
         }
     }
+
+    /// <summary>Move one channel of a live entry from its applied buff to <paramref name="want"/> (0 = off). False = the
+    /// model is gone / not a ZModel (the entry is dropped).</summary>
+    private bool RpDbMatWrite(ref RpDbMatLive e, int ch, int want)
+    {
+        int had = ch == RpChMat ? e.MatApplied : ch == RpChShape ? e.ShapeApplied : e.EmApplied;
+        var model = RpDbMatAsModel(e.Model!);
+        if (model == null) return false;
+        RpDbMatDef? hd = had != 0 && _rpDbMatDefs.TryGetValue(had, out var x) ? x : null;
+        RpDbMatDef? wd = want != 0 && _rpDbMatDefs.TryGetValue(want, out var y) ? y : null;
+        string route;
+        try
+        {
+            switch (ch)
+            {
+                case RpChMat:
+                    _rpMatSet!(model, wd?.MatId ?? 0);
+                    route = wd != null ? $"material {wd.MatId} (EModelMatId)" : $"EModelMatId 0 (was buff {had})";
+                    e.MatApplied = want;
+                    break;
+                case RpChShape:
+                    // A different render mask would leave the old outline open → close the old one first.
+                    if (hd != null && (wd == null || wd.ShapeRt != hd.ShapeRt)) _rpMatShapeOff!(model, hd.ShapeRt);
+                    if (wd != null) _rpMatShapeSet!(model, wd.ShapeRt, wd.ShapeCol, wd.ShapeW);
+                    route = wd != null ? $"outline shape {RpMatFmt(wd.ShapeCol)} weight {wd.ShapeW:0.###} mask 0x{wd.ShapeRt:X}"
+                                       : $"outline shape closed (was buff {had})";
+                    e.ShapeApplied = want;
+                    break;
+                default:
+                    if (had == 0 && wd != null) e.EmOrig = _rpMatEmGet!(model);     // the model's own value, restored later
+                    _rpMatEmSet!(model, wd != null ? wd.EmCol : e.EmOrig);
+                    route = wd != null ? $"emission {RpMatFmt(wd.EmCol)}" : $"emission restored to {RpMatFmt(e.EmOrig)} (was buff {had})";
+                    if (wd != null && had == 0 && !_rpDbMatEmCheckLogged)
+                    {
+                        // SetModelEmissionColor silently writes nothing when the model has no ModelAttrEmissionColorComponent.
+                        _rpDbMatEmCheckLogged = true;
+                        _services.Log.Info($"[MechReplay] buff materials: emission read back {RpMatFmt(_rpMatEmGet!(model))} after writing {RpMatFmt(wd.EmCol)} (equal = the model has the emission attr)");
+                    }
+                    e.EmApplied = want;
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            if (_rpDbMatSetFailLogged.Add(ch)) _services.Log.Warning($"[MechReplay] buff materials: channel {ch} write failed: {ex.InnerException?.Message ?? ex.Message}");
+            return false;
+        }
+        if (want != 0)
+        {
+            if (_rpDbMatApplyLogged.Add((want << 2) | ch))
+                _services.Log.Info($"[MechReplay] buff {want}: {route} applied on {RpDbWhoName(e.Rec)}");
+        }
+        else if (!_rpDbMatResetLogged[ch])
+        {
+            _rpDbMatResetLogged[ch] = true;
+            _services.Log.Info($"[MechReplay] buff materials: first reset — {route}; check the model looks normal again");
+        }
+        return true;
+    }
+    private readonly HashSet<int> _rpDbMatSetFailLogged = new();
+    private bool _rpDbMatEmCheckLogged;
 
     private int RpDbMatFind(object model)
     {
@@ -111,11 +182,19 @@ public sealed partial class Plugin
         _rpDbMatLive[_rpDbMatCount] = default;
     }
 
-    /// <summary>Every model back to its own material (RpDebuffsClear: Unload, chip OFF, gates off). Cheap when empty.</summary>
+    /// <summary>Turn every channel of entry <paramref name="i"/> off (cold: clear / drop paths).</summary>
+    private void RpDbMatOff(int i)
+    {
+        ref var e = ref _rpDbMatLive[i];
+        if (e.MatApplied != 0) RpDbMatWrite(ref e, RpChMat, 0);
+        if (e.ShapeApplied != 0) RpDbMatWrite(ref e, RpChShape, 0);
+        if (e.EmApplied != 0) RpDbMatWrite(ref e, RpChEm, 0);
+    }
+
+    /// <summary>Every model back to its own look (RpDebuffsClear: Unload, chip OFF, gates off). Cheap when empty.</summary>
     private void RpDbMatClear()
     {
-        for (int i = 0; i < _rpDbMatCount; i++)
-            if (_rpDbMatLive[i].Applied != 0) RpDbMatSet(_rpDbMatLive[i].Model!, 0);
+        for (int i = 0; i < _rpDbMatCount; i++) RpDbMatOff(i);
         Array.Clear(_rpDbMatLive);
         _rpDbMatCount = 0;
     }
@@ -125,111 +204,14 @@ public sealed partial class Plugin
     {
         int at = _rpDbMatCount > 0 ? RpDbMatFind(model) : -1;
         if (at < 0) return;
-        if (_rpDbMatLive[at].Applied != 0) RpDbMatSet(model, 0);
+        RpDbMatOff(at);
         RpDbMatRemoveAt(at);
     }
 
-    private bool RpDbMatSet(object model, int matId)
+    /// <summary>The interop model as the ZModel managed type (the setters' first parameter), or null.</summary>
+    private static object? RpDbMatAsModel(object model)
     {
-        try
-        {
-            if (!_rpMatModelT!.IsInstanceOfType(model))
-            {
-                if (model is not Il2CppObjectBase o || _rpMatModelCast!.Invoke(o, null) is not { } m) return false;
-                model = m;
-            }
-            _rpMatSet!(model, matId);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            if (!_rpDbMatSetFailLogged) { _rpDbMatSetFailLogged = true; _services.Log.Warning($"[MechReplay] buff materials: SetLuaIntAttr(EModelMatId, {matId}) failed: {ex.InnerException?.Message ?? ex.Message}"); }
-            return false;
-        }
-    }
-    private bool _rpDbMatSetFailLogged;
-
-    // ── resolve (cold, once per buff id per session) ───────────────────────────────────────────────────────────────
-    private int RpDbMatResolve(int buffId)
-    {
-        int apply = 0;
-        try { apply = RpDbMatRead(buffId); }
-        catch (Exception ex) { _services.Log.Info($"[MechReplay] buff {buffId} material: error {ex.InnerException?.Message ?? ex.Message}"); }
-        _rpDbMatDefs[buffId] = apply;
-        return apply;
-    }
-
-    private int RpDbMatRead(int buffId)
-    {
-        if (!RpDbBind() || _rpDbTryList == null || _rpDbEEffect == null || _rpMatDataCast == null) return 0;
-        var mgr = StellarInterop.GetSingleton(_rpDbBdmType!);
-        if (mgr == null) return 0;
-        var args = new object?[] { (long)buffId, _rpDbEBuff, null };
-        if (_rpDbTryShow!.Invoke(mgr, args) is not true || args[2] is not { } core) return 0;
-        var la = new object?[] { 0L, Enum.ToObject(_rpDbEEffect.GetType(), 4), null };   // EShowDataAssetType.EMaterial
-        if (_rpDbTryList.Invoke(core, la) is not true || la[2] is not { } items) return 0;
-        int apply = 0;
-        for (int i = 0, n = StellarInterop.Count(items); i < n; i++)
-        {
-            var md = StellarInterop.Item(items, i) is Il2CppObjectBase o ? _rpMatDataCast.Invoke(o, null) : null;
-            var sh = md != null ? _rpMatShare!.GetValue(md) : null;
-            if (sh == null) continue;
-            var st = sh.GetType();
-            object? P(string name) => st.GetProperty(name)?.GetValue(sh);
-            var typeObj = P("materialType");
-            int type = typeObj != null ? Convert.ToInt32(typeObj) : -1;
-            int matId = P("changedMatId") is int mi ? mi : 0;
-            var sb = new StringBuilder();
-            sb.Append($"[MechReplay] buff {buffId} material: type {typeObj}({type}) changedMatId {matId}")
-              .Append(" colour ").Append(RpMatFmt(P("colour"))).Append(" colour2 ").Append(RpMatFmt(P("colour2")))
-              .Append(" ghost ").Append(RpMatFmt(P("ghostColor"))).Append(" rim ").Append(RpMatFmt(P("rimColor")))
-              .Append(" fresnel ").Append(RpMatFmt(P("fresnelColor"))).Append(" useFresnel ").Append(P("useFresnel"))
-              .Append(" power ").Append(P("power")).Append(" tex '").Append(P("changeTextureAddr")).Append('\'');
-            if (type == RpMatChange && matId > 0 && apply == 0) { apply = matId; sb.Append(" → applied"); }
-            else sb.Append(" → log only");
-            _services.Log.Info(sb.ToString());
-        }
-        return apply;
-    }
-
-    private static string RpMatFmt(object? v) => v switch
-    {
-        Color c => $"({c.r:0.###}, {c.g:0.###}, {c.b:0.###}, {c.a:0.###})",
-        Vector4 w => $"({w.x:0.###}, {w.y:0.###}, {w.z:0.###}, {w.w:0.###})",
-        null => "?",
-        _ => v.ToString() ?? "?",
-    };
-
-    // ── reflection (bound once) ────────────────────────────────────────────────────────────────────────────────────
-    private static bool _rpMatBound, _rpMatBindOk;
-    private static Type? _rpMatModelT;
-    private static MethodInfo? _rpMatModelCast, _rpMatDataCast;
-    private static PropertyInfo? _rpMatShare;
-    private static Action<object, int>? _rpMatSet;                    // model.SetLuaIntAttr(EAttrModelType.EModelMatId, id)
-
-    private bool RpDbMatBind()
-    {
-        if (_rpMatBound) return _rpMatBindOk;
-        _rpMatBound = true;
-        try
-        {
-            const BindingFlags I = BindingFlags.Public | BindingFlags.Instance;
-            _rpMatModelT = StellarInterop.FindType("Panda.ZGame.ZModel") ?? throw new InvalidOperationException("ZModel not found");
-            var eam = StellarInterop.FindType("Panda.ZGame.EAttrModelType") ?? throw new InvalidOperationException("EAttrModelType not found");
-            var set = _rpMatModelT.GetMethod("SetLuaIntAttr", I, null, new[] { eam, typeof(int) }, null)
-                      ?? throw new InvalidOperationException("ZModel.SetLuaIntAttr(EAttrModelType, int) not found");
-            var mdT = StellarInterop.FindType("Panda.ZGame.MaterialData") ?? throw new InvalidOperationException("MaterialData not found");
-            _rpMatShare = mdT.GetProperty("Share", I) ?? throw new InvalidOperationException("MaterialData.Share not found");
-            var tryCast = typeof(Il2CppObjectBase).GetMethod("TryCast", I)!;
-            _rpMatDataCast = tryCast.MakeGenericMethod(mdT);
-            _rpMatModelCast = tryCast.MakeGenericMethod(_rpMatModelT);
-            var o = Expression.Parameter(typeof(object), "o");
-            var v = Expression.Parameter(typeof(int), "v");
-            _rpMatSet = Expression.Lambda<Action<object, int>>(Expression.Call(Expression.Convert(o, _rpMatModelT), set,
-                Expression.Constant(Enum.ToObject(eam, RpAttrModelMatId), eam), v), o, v).Compile();
-            _rpMatBindOk = true;
-        }
-        catch (Exception ex) { _services.Log.Warning($"[MechReplay] buff materials unavailable: {ex.Message}"); _rpMatBindOk = false; }
-        return _rpMatBindOk;
+        if (_rpMatModelT!.IsInstanceOfType(model)) return model;
+        return model is Il2CppObjectBase o ? _rpMatModelCast!.Invoke(o, null) : null;
     }
 }
