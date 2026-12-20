@@ -63,6 +63,9 @@ public sealed partial class Plugin
         public int AnimSent = -1;                              // EAnimBase last sent; −1 = none (re-send)
         public int CastIdx, CastPrevT = -1;
         public double CastUntil;                               // replay ms: a skill clip plays until then
+        // born skill (Actors.Born.cs): MonsterTable.BornSkillId, the replay ms it fired at (−1 = not yet), its walk clip
+        public int BornSkill, BornAt = -1;
+        public string WalkClip = "";
         // Step 2: "NPCs & pets" slot (Npcs.cs — its own chip, not "Boss & adds"); HP bar (Vitals.cs); down (Deaths.cs) with
         // the fallback's sink (RpActMove) + fade.
         public bool Npc, Dead, Faded;
@@ -87,7 +90,7 @@ public sealed partial class Plugin
             if (e.IsPlayer || !e.IsMonster || e.T.Length == 0) continue;
             if (!perBase.TryGetValue(e.Base, out var tpl)) perBase[e.Base] = tpl = RpActTemplate(e);
             if (tpl == null) { skipped++; continue; }
-            list.Add(new RpActor { Ent = e, ModelId = tpl.ModelId, Scale = tpl.Scale, Boss = tpl.Boss,
+            list.Add(new RpActor { Ent = e, ModelId = tpl.ModelId, Scale = tpl.Scale, Boss = tpl.Boss, BornSkill = tpl.BornSkill,
                                    Name = tpl.Name.Length > 0 ? tpl.Name : e.Name });
         }
         RpNpcsAppend(list);                                    // Npcs.cs: players' summons, NPCs, pets (their own chip)
@@ -110,7 +113,8 @@ public sealed partial class Plugin
         float scale = RpTblModel.Float(model, "ModelScale");
         string name = "";
         try { name = _services.GameData.World.GetMonster(b)?.Name ?? ""; } catch { }
-        return new RpActor { ModelId = model, Scale = scale > 0f ? scale : 1f, Boss = RpMonBoss(b), Name = name };
+        return new RpActor { ModelId = model, Scale = scale > 0f ? scale : 1f, Boss = RpMonBoss(b), Name = name,
+                             BornSkill = Math.Max(0, RpTblMon.Int(b, "BornSkillId")) };
     }
 
     /// <summary>Recycles every actor model and forgets the slots (Unload and everything that ends the replay).</summary>
@@ -136,6 +140,7 @@ public sealed partial class Plugin
         if (a.Model != null) { RpActUnfade(a); RpRecycle(a.Model); }   // Deaths.cs fade off; World.Bind.cs (Hide town layers back first)
         a.Model = null; a.Placed = a.Shown = false; a.AbsentSince = 0; a.YawS = float.NaN; a.Height = -1f;
         a.Lo.Reset(); a.AnimSent = -1; a.CastUntil = 0; a.CastPrevT = -1; a.Dead = false; a.Sink = 0f;
+        a.BornAt = -1; a.WalkClip = "";
         _rpActLive = Math.Max(0, _rpActLive - 1);
         if (a.Npc) _rpNpcLive = Math.Max(0, _rpNpcLive - 1);
     }

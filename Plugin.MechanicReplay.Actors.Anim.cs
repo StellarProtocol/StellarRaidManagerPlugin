@@ -37,6 +37,7 @@ public sealed partial class Plugin
         if (!RpActAnimBind() || a.Model == null) return;
         if (RpActDeath(a, t)) return;                          // Deaths.cs: down until the recorded revive
         RpActCasts(a, t);
+        RpActBorn(a, t);                                       // Actors.Born.cs: the spawn skill (after the cast re-index)
         if (a.CastUntil > t) return;                           // a skill clip plays
         int want = RpLocoWant(a.Lo, a.Ent, x, z, t, now);
         if (want != a.Lo.Anim)
@@ -45,8 +46,13 @@ public sealed partial class Plugin
             a.Lo.Anim = a.Lo.PendAnim = want;
         }
         int code = RpActAnimBase[a.Lo.Anim];
+        if (a.WalkClip.Length > 0 && a.Lo.Anim != RpAnIdle) code = RpActWalkClipCode;   // the born skill's walk clip
         if (code == a.AnimSent) return;
-        try { _rpActBase!(a.Model, code); a.AnimSent = code; }
+        try
+        {
+            if (code == RpActWalkClipCode) _rpActClip!(a.Model, a.WalkClip); else _rpActBase!(a.Model, code);
+            a.AnimSent = code;
+        }
         catch (Exception ex) { a.AnimSent = code; _services.Log.Warning($"[MechReplay] actor SetLuaAnimBase({code}) failed: {ex.InnerException?.Message ?? ex.Message}"); }
     }
 

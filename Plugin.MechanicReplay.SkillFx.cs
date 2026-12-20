@@ -79,12 +79,20 @@ public sealed partial class Plugin
         if (RpCfxFar(at)) { _rpCfxFar++; return; }
         foreach (var d in fx)
         {
-            if (_rpCfxLiveN >= RpCfxMax) { _rpCfxCapped++; return; }
             double s = startT + Math.Max(0, d.StartMs);
-            double e = d.Loop ? Math.Max(s + RpCfxMinMs, endT)
-                              : s + Math.Clamp(d.DurMs > 0 ? d.DurMs : RpCfxDefMs, RpCfxMinMs, RpCfxMaxMs);
-            _rpCfxLive[_rpCfxLiveN++] = new RpCfxLive { Model = model, Def = d, SpawnAt = s, EndAt = e, Clip = clip, Kind = kind };
+            if (!RpCfxAdd(model, d, s, d.Loop ? Math.Max(s + RpCfxMinMs, endT) : s + RpCfxLife(d), clip, kind)) return;
         }
+    }
+
+    // A non-loop entry's life: its own duration (RpCfxDefMs when 0), clamped.
+    private static int RpCfxLife(RpDbFx d) => Math.Clamp(d.DurMs > 0 ? d.DurMs : RpCfxDefMs, RpCfxMinMs, RpCfxMaxMs);
+
+    /// <summary>One effect into the pool, live from <paramref name="s"/> to <paramref name="e"/> (replay ms). False = pool full.</summary>
+    private bool RpCfxAdd(object model, RpDbFx d, double s, double e, string clip, byte kind)
+    {
+        if (_rpCfxLiveN >= RpCfxMax) { _rpCfxCapped++; return false; }
+        _rpCfxLive[_rpCfxLiveN++] = new RpCfxLive { Model = model, Def = d, SpawnAt = s, EndAt = e, Clip = clip, Kind = kind };
+        return true;
     }
 
     /// <summary>Look-ahead warm-up (PlayerSkills.cs RpPskAhead): resolves a clip within the per-tick resolve budget.</summary>
