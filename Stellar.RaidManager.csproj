@@ -36,11 +36,10 @@
     <!-- i18n P2: consumes IPluginServices.Localization (framework 2.1.0). 2.33.0: BubbleElement.OutlineWidth + the rounded
          window bar (BarElement.CornerRadius / TrackColorFn / FillColorFn) for the countdown card. 2.39.0: IPluginServices.Summons
          (ISummons, framework 2.38.0+) for the Mechanic Replay players in the world — min framework 2.39.0.
-         2.40.0-local.weapon.1: SummonOptions.ShowWeapon (replay players hold their weapons) — LOCAL test package from
-         Mod\local-nuget-feed (restore with -p:RestoreAdditionalProjectSources=<feed>); must become 2.40.0 at framework release. -->
-    <PackageReference Include="Stellar.Abstractions" Version="2.40.0-local.weapon.1" />
-    <PackageReference Include="Stellar.PluginContracts" Version="2.40.0-local.weapon.1" />
-    <PackageReference Include="Stellar.Plugin.InteropRefs" Version="2.40.0-local.weapon.1" />
+         2.40.0: SummonOptions.ShowWeapon (replay players hold their weapons) — min framework 2.40.0. -->
+    <PackageReference Include="Stellar.Abstractions" Version="2.40.0" />
+    <PackageReference Include="Stellar.PluginContracts" Version="2.40.0" />
+    <PackageReference Include="Stellar.Plugin.InteropRefs" Version="2.40.0" />
   </ItemGroup>
   <!-- Local overrides: deploy target, game paths, and (while unreleased) a local Stellar.Abstractions
        reference that carries InputElement.SingleLine — all in Local.props (gitignored). Imported AFTER the
