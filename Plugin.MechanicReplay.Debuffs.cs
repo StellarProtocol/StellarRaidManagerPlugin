@@ -26,7 +26,7 @@ namespace Stellar.RaidManager;
 // off / dispose (UnloadReplay → RpDebuffsClear). Hide town keeps them drawn (Map.Town.Keep.cs RpDebuffsKeepMark).
 // Caps: RpDbMax effects at once, RpDbPerTick new spawns and RpDbResolvePerTick show-data resolutions per tick. Link-line
 // buffs (829438 — show data is a LineRendererData, no effect, so they never take a slot here) are drawn by Links.cs from
-// its own pool under this same chip.
+// its own pool under this same chip; buff MATERIALS (the golden Phantoms) by Debuffs.Material.cs from this same tick.
 // Performance (§7): the tick walks the kept record indices (sorted by start, stops at the first one in the future) with int
 // compares; the live set is a fixed array; spawns go through delegates bound once; nothing allocates per tick.
 public sealed partial class Plugin
@@ -78,6 +78,7 @@ public sealed partial class Plugin
     /// <summary>Removes every debuff effect (Unload and everything that ends the replay; the chip OFF).</summary>
     private void RpDebuffsClear()
     {
+        RpDbMatClear();                                            // Debuffs.Material.cs: models back to their own material
         if (_rpDbCount == 0) return;
         var mgr = _rpFxMgrType != null ? StellarInterop.GetSingleton(_rpFxMgrType) : null;
         for (int i = 0; i < _rpDbCount; i++) RpDbRemove(mgr, _rpDbLive[i].Uid);
@@ -94,7 +95,9 @@ public sealed partial class Plugin
     /// <summary>A model is about to be recycled / released: its effects go first (Actors.cs / Players.cs).</summary>
     private void RpDbDropModel(object? model)
     {
-        if (model == null || _rpDbCount == 0) return;
+        if (model == null) return;
+        RpDbMatDropModel(model);                                   // Debuffs.Material.cs: reset before it is pooled
+        if (_rpDbCount == 0) return;
         var mgr = _rpFxMgrType != null ? StellarInterop.GetSingleton(_rpFxMgrType) : null;
         for (int i = _rpDbCount - 1; i >= 0; i--)
             if (ReferenceEquals(_rpDbLive[i].Model, model)) { RpDbRemove(mgr, _rpDbLive[i].Uid); RpDbRemoveAt(i); }
@@ -104,6 +107,7 @@ public sealed partial class Plugin
     private void RpDebuffsTick()
     {
         if (_rp == null || !_rpDebuffs || !_rpHasAnchor || !_devMode || _rpDbRec.Length == 0) { RpDebuffsClear(); return; }
+        RpDbMatTick();                                             // Debuffs.Material.cs: buff materials (no effect API needed)
         if (!RpFxBind() || _rpFxAddAt == null) return;
         for (int i = 0; i < _rpDbCount; i++) _rpDbLive[i].Seen = false;
         int t = (int)_rpT, spawned = 0, resolved = 0;
