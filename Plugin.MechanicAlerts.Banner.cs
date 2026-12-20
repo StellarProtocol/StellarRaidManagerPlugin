@@ -66,6 +66,9 @@ public sealed partial class Plugin
         // Mirror Judgment target rows: "<name> — YOU" + the spec's detail line (Plugin.MechanicAlerts.Mirror.cs).
         // Moonveil target rows: the same "<name> — YOU" treatment (Plugin.MechanicAlerts.Moonveil.cs).
         bool mj = MirrorOnMeText(o, out var mjCaption, out var mjAction) || MoonveilOnMeText(o, out mjCaption, out mjAction);
+        // Twilight's Edge target rows: "<name> — YOU" + caption + the WHY line (Plugin.MechanicAlerts.Twilight.cs).
+        string teRule = "";
+        if (!mj && TwilightOnMeText(o, out mjCaption, out mjAction, out teRule)) mj = true;
         if (mj) { caption = mjCaption; action = mjAction; }
         var b = new Banner
         {
@@ -74,6 +77,7 @@ public sealed partial class Plugin
             // stay as long as the row (forever). A fresh occurrence (new instance) shows again.
             UntimedUntil = testMs <= 0 && !o.Row.HasTimer ? Environment.TickCount64 + AlertUntimedMs : 0,
             Caption = caption, Action = action, Color = o.Color,
+            Rule = teRule,
         };
         if (McDiag.Logs && testMs <= 0)
             McDiag.Info($"[MechAlert] on-me banner: group=\"{o.Group}\" label=\"{o.Label}\" text=\"{b.Caption} | {b.Action}\"");
@@ -137,7 +141,7 @@ public sealed partial class Plugin
     private bool AnyBanner()
     {
         if (DangerBanner() != null || RingBanner() != null || SpinBanner() != null || MirrorBanner() != null
-            || MoonveilBanner() != null || HideSeekBanner() != null) return true;
+            || MoonveilBanner() != null || HideSeekBanner() != null || TwilightBanner() != null) return true;
         foreach (var b in _banners) if (BannerLive(b) && !MvHideOnMe(b)) return true;
         return false;
     }
@@ -157,6 +161,8 @@ public sealed partial class Plugin
         if (mv != null) { if (i == 0) return mv; i--; }
         var hs = HideSeekBanner();                              // Moonveil Hide and Seek phase card next
         if (hs != null) { if (i == 0) return hs; i--; }
+        var te = TwilightBanner();                              // Twilight's Edge Scissor Chop / Frontal Cleave next
+        if (te != null) { if (i == 0) return te; i--; }
         int k = 0;
         foreach (var b in _banners)
             if (BannerLive(b) && !MvHideOnMe(b) && k++ == i) return b;

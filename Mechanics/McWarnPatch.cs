@@ -56,6 +56,9 @@ internal static class McWarnPatch
     // The category id carries the Moonveil Hide and Seek verdict (warn 881909: 0 = red / rule not met, 1 = green).
     public static Action<long, long, int>? Live;
     public static HashSet<long>? LiveShows;
+    // Tip sink of the same production consumer (Twilight's Edge: Rune Wheel start / success, Phantom Ring, Ember tips —
+    // the ShowTips configId). Cold: once per tip banner.
+    public static Action<int>? LiveTip;
 
     // Tracker-side readers (same entity/position/BaseId paths the tracker scans with): (uuid, entity or null) → text.
     public static Func<long, object?, string>? Describe;
@@ -177,9 +180,11 @@ internal static class McWarnPatch
     private static void PostfixShowTips(int __0)
     {
         var rec = RecTip;
-        if (!Active && rec == null) return;
+        var live = LiveTip;
+        if (!Active && rec == null && live == null) return;
         TipCalls++;
         try { rec?.Invoke(__0); } catch (Exception ex) { Fail("RecTip", ex.Message); }
+        try { live?.Invoke(__0); } catch (Exception ex) { Fail("LiveTip", ex.Message); }
         if (!Active) return;
         _log?.Invoke($"[MechWarn] {Now()} tip configId={__0}{(__0 >= 1331144 && __0 <= 1331159 ? " (raid mechanic banner)" : "")}");
     }

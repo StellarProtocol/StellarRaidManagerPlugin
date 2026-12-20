@@ -21,6 +21,7 @@ internal sealed partial class MechanicCalloutTracker
         public float  PhaseSplitSec = -1f;     // two-phase countdown (McRow.PhaseSplitSec), -1 = plain countdown
         public string Phase1 = "", Phase2 = "";
         public McRingSeq? Ring;                // ring sequence row: step pills (Rules.RingSeq.cs); null = any other row
+        public string Detail = "";             // second line of a target-less row (McRow.Detail)
     }
 
     private readonly Dictionary<string, RowAcc> _acc  = new();
@@ -128,6 +129,7 @@ internal sealed partial class MechanicCalloutTracker
                                                    SeenTick = Environment.TickCount64 };
             row.Group = a.Group; row.Label = a.Label; row.Color = a.Color; row.Order = a.Order;
             row.PhaseSplitSec = a.PhaseSplitSec; row.Phase1 = a.Phase1; row.Phase2 = a.Phase2; row.Ring = a.Ring;
+            row.Detail = a.Detail;
             if (row.CreateMs != a.CreateMs || row.StartTick != a.StartTick || row.DurationMs != a.DurMs)
             {
                 long oldCreate = row.CreateMs, oldDur = row.DurationMs;
@@ -147,6 +149,13 @@ internal sealed partial class MechanicCalloutTracker
     // font's coverage of ✓/✗ is unverified; the names Text is rich-text, see Plugin.MechanicCalloutsHud.cs; localized).
     private void FinishTargets(McRow row, RowAcc a, long localUuid)
     {
+        if (a.Targets.Count == 0 && a.Detail.Length > 0)
+        {
+            // Target-less row with a detail line: it takes the names' place; the name cache is dropped so a later
+            // target list rebuilds.
+            row.LocalName = ""; row.LocalTag = ""; row.OtherNames = a.Detail; row.NameSrcValid = false;
+            return;
+        }
         if (SameNameSource(row, a, localUuid)) return;   // unchanged since the last poll → keep the strings (no garbage)
         string local = "", localTag = "";
         var others = new List<string>(a.Targets.Count);

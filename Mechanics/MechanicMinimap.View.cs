@@ -20,6 +20,9 @@ internal sealed class MinimapView
     public readonly List<(float X1, float Z1, float X2, float Z2)> Lines = new();
     public readonly List<float> Circles = new();          // radii around the origin
     public readonly List<float> Squares = new();          // half-sizes around the origin
+    // Faint STATIC annulus bands around the origin, in the base layer (Twilight's Edge rune-wheel turning zones) + a
+    // small label each, drawn at the band's arena-local (0, −middle radius) point. Cheap: baked once per layout key.
+    public readonly List<(float RIn, float ROut, string Label)> Bands = new();
     public readonly List<MinimapRegion> Regions = new();
     public readonly List<MinimapDot>    Dots = new();
     // Placed party markers as the Season 4 scene-mark DIGIT 0..9 (markType − 1), world x/z; not spatially filtered
@@ -28,11 +31,14 @@ internal sealed class MinimapView
     // > 0: dots and Icon regions farther than this (world m) from the origin are drawn ON this circle instead (Moonveil
     // boss-room wall — "anything outside clamps to the edge"); 0 = no clamp (every other arena).
     public float ClampR;
+    // Twilight's Edge Rune Wheel overlay (MechanicMinimapPainter.Wheel.cs) — the tracker's live wheel state while a wheel
+    // runs, else null. Read by reference at paint time (main thread), nothing copied per scan.
+    public TeWheelView? Wheel;
 
     public void Clear()
     {
-        Lines.Clear(); Circles.Clear(); Squares.Clear(); Regions.Clear(); Dots.Clear(); Markers.Clear();
-        RotationQuarters = 0; LayoutKey = ""; OriginX = OriginZ = 0f; ClampR = 0f;
+        Lines.Clear(); Circles.Clear(); Squares.Clear(); Bands.Clear(); Regions.Clear(); Dots.Clear(); Markers.Clear();
+        RotationQuarters = 0; LayoutKey = ""; OriginX = OriginZ = 0f; ClampR = 0f; Wheel = null;
     }
 }
 

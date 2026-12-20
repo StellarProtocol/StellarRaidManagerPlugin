@@ -7,9 +7,12 @@
     <NoWarn>CS8632;CS8765</NoWarn>
     <RootNamespace>Stellar.RaidManager</RootNamespace>
     <AssemblyName>Stellar.RaidManager</AssemblyName>
-    <Version>2.10.0</Version>
+    <Version>2.11.0</Version>
     <Deterministic>true</Deterministic>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Mechanic Replay walk / run (Plugin.MechanicReplay.Players.Anim.cs): Pointer.Unbox of ExternalBlobPtr.ptr to read a
+         clip blob flags (loop bit), the same read Photo Studio does. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <!-- House-style icon art: flat WHITE glyphs pre-drawn per size, Resources/icons/<name>-<px>.png (raidmanager, marks,
@@ -31,11 +34,12 @@
   </ItemGroup>
   <ItemGroup>
     <!-- i18n P2: consumes IPluginServices.Localization (framework 2.1.0). 2.33.0: BubbleElement.OutlineWidth + the rounded
-         window bar (BarElement.CornerRadius / TrackColorFn / FillColorFn) for the countdown card — min framework 2.33.0.
-         ⚠️ 2.33.0-local.* comes from the local feed / global package cache until 2.33.0 is published to nuget.org. -->
-    <PackageReference Include="Stellar.Abstractions" Version="2.33.0" />
-    <PackageReference Include="Stellar.PluginContracts" Version="2.33.0" />
-    <PackageReference Include="Stellar.Plugin.InteropRefs" Version="2.33.0" />
+         window bar (BarElement.CornerRadius / TrackColorFn / FillColorFn) for the countdown card. 2.39.0: IPluginServices.Summons
+         (ISummons, framework 2.38.0+) for the Mechanic Replay players in the world — min framework 2.39.0.
+         2.40.0: SummonOptions.ShowWeapon (replay players hold their weapons) — min framework 2.40.0. -->
+    <PackageReference Include="Stellar.Abstractions" Version="2.40.0" />
+    <PackageReference Include="Stellar.PluginContracts" Version="2.40.0" />
+    <PackageReference Include="Stellar.Plugin.InteropRefs" Version="2.40.0" />
   </ItemGroup>
   <!-- Local overrides: deploy target, game paths, and (while unreleased) a local Stellar.Abstractions
        reference that carries InputElement.SingleLine — all in Local.props (gitignored). Imported AFTER the

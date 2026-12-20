@@ -24,6 +24,7 @@ internal sealed class MinimapArenaSpec
     public readonly List<(float X1, float Z1, float X2, float Z2)> Lines = new();
     public readonly List<float> Circles = new();
     public readonly List<float> Squares = new();
+    public readonly List<(float RIn, float ROut, string Label)> Bands = new();   // faint static bands (MinimapView.Bands)
 
     public bool YIn(float y) => MathF.Abs(y - Cy) <= YRange;
 
@@ -38,7 +39,7 @@ internal sealed class MinimapArenaSpec
     {
         v.HalfX = HalfX; v.HalfZ = HalfZ; v.RotationQuarters = Rot;
         v.OriginX = Cx; v.OriginZ = Cz; v.LayoutKey = Key;
-        v.Lines.AddRange(Lines); v.Circles.AddRange(Circles); v.Squares.AddRange(Squares);
+        v.Lines.AddRange(Lines); v.Circles.AddRange(Circles); v.Squares.AddRange(Squares); v.Bands.AddRange(Bands);
     }
 
     // Layout helpers (arena-local).
@@ -127,8 +128,20 @@ internal static class MinimapArenas
       HalfX = MechanicCalloutTracker.MvViewHalf, HalfZ = MechanicCalloutTracker.MvViewHalf, Rot = 0, YRange = 8f, Margin = 2f,
       HideOutside = true, GateR = MechanicCalloutTracker.MvRoomR + 4f };
 
+    // ── S4 raid Twilight's Edge, Phase I boss room (spec SPEC_twilights_edge_p1.md; raid13031/bossroom_points.json edge
+    // walk: circle r 34.7 at (0, 0), floor y 350). Shared by 13031–13033. NORTH UP (+Z up, +X right = Rot 3), like the
+    // approved prototype; outline circle r 34.7, the rune wheel's three turning zones as faint static bands. Window only
+    // while the local player is on the platform (HideOutside, r + 4 m, y ±8 — Phases II / III sit lower, at y ≈ 290 / 250).
+    public static readonly MinimapArenaSpec Twilight = new MinimapArenaSpec
+    { Key = "twilight", Cx = 0f, Cy = MechanicCalloutTracker.TeFloorY, Cz = 0f, HalfX = MechanicCalloutTracker.TeViewHalf,
+      HalfZ = MechanicCalloutTracker.TeViewHalf, Rot = 3, YRange = 8f, Margin = 2f,
+      HideOutside = true, GateR = MechanicCalloutTracker.TeArenaR + 4f };
+
     static MinimapArenas()
     {
+        Twilight.Circles.Add(MechanicCalloutTracker.TeArenaR);
+        for (int i = 0; i < 3; i++)
+            Twilight.Bands.Add((MechanicCalloutTracker.TeZoneIn[i], MechanicCalloutTracker.TeZoneOut[i], MechanicCalloutTracker.TeZoneLabel[i]));
         ReefMatrix.Circles.Add(16f); Tina.Circles.Add(16f); Giant.Circles.Add(20f);
         Mirror.Circles.Add(MechanicCalloutTracker.MjArenaR);
         Moonveil.Circles.Add(MechanicCalloutTracker.MvRoomR);

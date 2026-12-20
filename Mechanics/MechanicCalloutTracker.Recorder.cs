@@ -13,8 +13,13 @@ namespace Stellar.RaidManager;
 //
 // It's a tracker partial so it REUSES the tracker's cached reflection (entity walk, BaseId, model positions, buff
 // lists, current skill, names, marker walk, McBuffEffectPatch ids), but runs its OWN 200 ms tick in ANY scene and
-// only while recording. Output: <plugin data folder>/mechrec/mechrec_<sceneId>_<yyyyMMdd_HHmmss>.jsonl, written by
-// MechRecWriter's background thread (the game thread only enqueues lines; local file only, no network).
+// only while recording. Output: <plugin data folder>/mechrec/mechrec_<sceneId>_<yyyyMMdd_HHmmss>_<mech|replay>.jsonl.gz,
+// written by MechRecWriter's background thread (gzip-compressed there; the game thread only enqueues finished low-volume
+// lines and small value records for the high-volume events; local file only, no network).
+// Two modes (approved prototype rm-recorder-modes.html, 2026-12-17), picked before Start (locked while recording):
+//   Mech   — compact, for mechanic development: what a mechanic does (see the Recorder.Tick.cs header for the exact cut).
+//   Replay — everything the client has, for an accurate replay: all buffs, player objects, no 80 m limit, player casts,
+//            HP + shield, damage / heal hits.
 //
 // Every line: {"t": ms since start, "srv": CombatSnapshot.ServerNowMs, "ev": "<type>", ...}. Event types and their
 // fields are listed in RecorderTick (Recorder.Tick.cs: entities incl. bullets, positions, buffs, casts, markers),
@@ -22,7 +27,7 @@ namespace Stellar.RaidManager;
 internal sealed partial class MechanicCalloutTracker
 {
     private MechRecWriter? _rec;
-    private IDisposable? _recTickSub;
+    private IDisposable? _recTickSub, _recVitalsSub;
     private readonly Stopwatch _recClock = new();
     private int _recScene, _recMarkNo;
     private long _recEvents;
@@ -30,15 +35,15 @@ internal sealed partial class MechanicCalloutTracker
     private string _recFolder = "";
 
     public bool   Recording => _rec != null;
-    // Record bullets (EntBullet 6 / EntClientBullet 7) like any entity; off = only the pinball ball (the old behaviour).
-    // Takes effect for bullets first seen after the change. Plugin config mechrec_bullets (default on).
-    public bool   RecordBullets { get; set; } = true;
+    // The mode for the NEXT Start (plugin config mechdev_rec_mode); _recReplay is the running recording's, fixed at Start.
+    public bool   ReplayMode { get; set; } = true;
+    private bool  _recReplay;
     public string RecordingFile => _rec != null ? System.IO.Path.GetFileName(_rec.Path) : "";
 
     // Status parts for the developer window (formatted there, only when a part changes).
     public TimeSpan RecordingElapsed => _recClock.Elapsed;
     public long     RecordingEvents  => _recEvents;
-    public long     RecordingBytes   => _rec?.Bytes ?? 0;
+    public long     RecordingBytes   => _rec?.Bytes ?? 0;      // on disk = the compressed size
     public string?  RecordingError   => _rec?.Error;
     public double   RecordingTickMs  => _recTickMsAvg;
 
@@ -48,7 +53,9 @@ internal sealed partial class MechanicCalloutTracker
         if (!EnsureApi()) { _services.Log.Warning("[MechRec] api not ready — not recording"); return; }
         _recFolder = folder;
         int scene = ReadSceneId();
-        string file = System.IO.Path.Combine(folder, $"mechrec_{scene}_{DateTime.Now:yyyyMMdd_HHmmss}.jsonl");
+        _recReplay = ReplayMode;
+        string mode = _recReplay ? "replay" : "mech";
+        string file = System.IO.Path.Combine(folder, $"mechrec_{scene}_{DateTime.Now:yyyyMMdd_HHmmss}_{mode}.jsonl.gz");
         _rec = new MechRecWriter(file);
         _recClock.Restart();
         _recEvents = 0; _recMarkNo = 0; _recScene = scene; _recTickMsAvg = 0;
@@ -61,19 +68,27 @@ internal sealed partial class MechanicCalloutTracker
         Kv(sb, "scene", scene); Kv(sb, "sceneName", SceneName(scene));
         Kv(sb, "local", _services.CombatSnapshot.LocalEntityId.Value);
         Kv(sb, "auto", false);                          // auto-record is not ported; kept for the analyzer's format
+        Kv(sb, "mode", mode);
         Emit(sb);
         _recTickSub = _services.Framework.Every(TimeSpan.FromMilliseconds(200), RecorderTick);
-        _services.Log.Info($"[MechRec] recording → {file}");
+        _recVitalsSub = _services.Framework.Every(TimeSpan.FromMilliseconds(VitalsMs), RecVitalsTick);   // Recorder.Vitals.cs
+        AttachCombatRecorder();                          // Recorder.Combat.cs: deaths (both modes), hits + player skills (Replay)
+        _services.Log.Info($"[MechRec] recording ({mode} mode) → {file}");
     }
 
     public void StopRecording(string reason = "stop")
     {
         if (_rec == null) return;
         _recTickSub?.Dispose(); _recTickSub = null;
+        _recVitalsSub?.Dispose(); _recVitalsSub = null;
         DetachWarnRecorder();
+        DetachCombatRecorder();
         var sb = Ev("end"); Kv(sb, "reason", reason); Kv(sb, "events", _recEvents + 1); Emit(sb);
-        _rec.Close();                                    // background thread drains, flushes, closes — no wait here
-        _services.Log.Info($"[MechRec] stopped ({reason}) {_rec.Path}");
+        // The background thread drains, finishes the gzip stream (trailer) and closes. Stop doesn't wait; dispose / unload
+        // waits up to 2 s so the plugin going away can't cut the .gz short.
+        _rec.Close(reason == "dispose" ? 2000 : 0);
+        _services.Log.Info($"[MechRec] stopped ({reason}) {_rec.Path} — {_recEvents} events, " +
+                           $"{_rec.RawBytes / 1024} KB JSON, {_rec.Bytes / 1024} KB on disk at the last flush{(_rec.Error is { } e ? " — error: " + e : "")}");
         _rec = null;
         _recClock.Stop();
         McBuffEffectPatch.Active = SceneSupported && Enabled;   // back to the tracker's own gating
@@ -113,6 +128,17 @@ internal sealed partial class MechanicCalloutTracker
         if (_rec == null) return;
         sb.Append('}');
         _rec.Enqueue(sb.ToString());
+        _recEvents++;
+    }
+
+    // High-volume events: a value record, formatted on the writer thread (MechRecWriter.Format.cs). No string here.
+    private RecItem Item(RecKind kind)
+        => new() { Kind = kind, T = _recClock.ElapsedMilliseconds, Srv = _services.CombatSnapshot.ServerNowMs };
+
+    private void Put(in RecItem item)
+    {
+        if (_rec == null) return;
+        _rec.Enqueue(item);
         _recEvents++;
     }
 

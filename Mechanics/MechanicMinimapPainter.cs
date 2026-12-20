@@ -58,6 +58,19 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     // static layer key → a change re-bakes once.
     public int UserQuarters;
     private const float CamConeHalfDeg = 45f, CamConeRadiusPx = 70f, CamConeAlpha = 0.2f;
+    // Developer Mechanic Replay (Plugin.MechanicReplay.cs): the view is RECORDED data → a yellow "REPLAY" tag in the top-left
+    // corner (approved prototype), so it can never be mistaken for the live map. Set per paint by the plugin.
+    public bool ReplayTag;
+    private static readonly ColorRgba ReplayTagC = Rgba(255, 204, 115, 1f);     // #ffcc73 (prototype --warn)
+    private static readonly ColorRgba ReplayTagText = Rgba(6, 33, 30, 1f);      // #06211e
+
+    private void DrawReplayTag()
+    {
+        const string word = "REPLAY";
+        float x0 = K(6f), y0 = K(6f), w = MinimapRaster.TextWidth(word, K(2f)) + K(10f), h = K(16f);
+        _r.FillRect(x0, y0, x0 + w, y0 + h, ReplayTagC, 1f);
+        _r.Text(word, x0 + w / 2f, y0 + h / 2f, K(2f), ReplayTagText, outline: false);
+    }
 
     // Party markers (Season 4 scene-mark DIGITS 0..9) as BADGES ("pins", not text — so they can't be confused with the
     // white "1F" tile labels): a filled disc (r 8 ≈ 16 px) in the marker colour, dark outline, soft drop shadow, the
@@ -65,12 +78,13 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     // you still see which way it lies (upstream just lets it fall off-canvas).
     private static readonly ColorRgba[] MarkerC =
     {
-        // Indexed by digit. 1..6 keep the S3 colours exactly (upstream markerColors m1..m6) so nothing users know
-        // changes; 0 / 7 / 8 / 9 are the S4 additions (white, pink, teal, red).
-        Rgba(245, 245, 245, 1f),
-        Rgba(250, 204, 21, 1f), Rgba(251, 146, 60, 1f), Rgba(74, 222, 128, 1f),
-        Rgba(103, 232, 249, 1f), Rgba(192, 132, 252, 1f), Rgba(37, 99, 235, 1f),
-        Rgba(244, 114, 182, 1f), Rgba(45, 212, 191, 1f), Rgba(239, 68, 68, 1f),
+        // Indexed by digit 0..9 = the game's own S4 scene-mark digit colours (sampled from the in-game mark picker,
+        // user 2026-12-16 option B: coloured disc + dark/white digit by luma): magenta, yellow, orange, lime, aqua,
+        // violet, blue, pink-red, red-orange, green.
+        Rgba(255, 59, 253, 1f),
+        Rgba(255, 225, 59, 1f), Rgba(255, 124, 58, 1f), Rgba(189, 255, 59, 1f),
+        Rgba(59, 255, 225, 1f), Rgba(133, 59, 255, 1f), Rgba(59, 147, 255, 1f),
+        Rgba(255, 59, 133, 1f), Rgba(255, 73, 59, 1f), Rgba(59, 255, 137, 1f),
     };
 
     private static readonly string[] DigitText = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };   // no per-frame ToString
@@ -98,12 +112,13 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         SetProjector(v);
         _clampR = v.ClampR;                       // Moonveil wall-circle clamp for dots / icons (.Moonveil.cs)
         // The game-map layer is world-anchored (origin) and changes with the art load; the background opacity is baked
-        // into the same layer → all three are in the key.
-        string key = $"{v.LayoutKey}|{v.RotationQuarters + UserQuarters}|{v.HalfX}|{v.HalfZ}|{v.OriginX}|{v.OriginZ}|art{Art?.Version ?? 0}|bg{BgOpacity}";
+        // into the same layer → all three are in the key; so is a live Rune Wheel (emphasised zone bands, .Wheel.cs).
+        string key = $"{v.LayoutKey}|{v.RotationQuarters + UserQuarters}|{v.HalfX}|{v.HalfZ}|{v.OriginX}|{v.OriginZ}|art{Art?.Version ?? 0}|bg{BgOpacity}|w{(v.Wheel != null ? 1 : 0)}";
         if (key != _baseKey) { DrawBase(v); _r.SaveBase(); _baseKey = key; }
         else _r.RestoreBase();
 
         foreach (var reg in v.Regions) if (reg.Kind != MinimapRegionKind.Text) DrawRegion(reg);
+        if (v.Wheel != null) DrawWheelUnder(v.Wheel);   // Rune Wheel spoke + error arcs: over the regions, under the dots (.Wheel.cs)
         // Camera cone: above arena + danger regions, under every dot / arrow.
         if (ShowCameraCone)
             foreach (var d in v.Dots) if (d.Kind == MinimapDotKind.Local && d.HasCamYaw && !d.Hidden) DrawCameraCone(d);
@@ -117,6 +132,8 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         // over a dot. Party markers stay last (player-placed). Other regions keep their place under the dots.
         foreach (var reg in v.Regions) if (reg.Kind == MinimapRegionKind.Text) DrawRegion(reg);
         if (ShowMarkers) foreach (var m in v.Markers) DrawMarker(m.Digit, m.X, m.Z);
+        if (v.Wheel != null) DrawWheelOver(v.Wheel);    // Rune Wheel diamonds + pills LAST, so they stay readable (.Wheel.cs)
+        if (ReplayTag) DrawReplayTag();
         _r.Upload();
     }
 
@@ -144,6 +161,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
             float h = half * _scale;
             _r.StrokeRect(ox - h, oy - h, ox + h, oy + h, K(1f), SquareC, 0.45f);
         }
+        DrawBands(v);                            // faint static bands under the outline (Twilight wheel zones, .Twilight.cs)
         foreach (float r in v.Circles) _r.StrokeCircle(ox, oy, r * _scale, K(1.5f), LayoutC, 0.85f);
         foreach (var l in v.Lines)
         {
@@ -184,11 +202,12 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         if (reg.Kind == MinimapRegionKind.Polygon) { DrawPolygon(reg, c); return; }
         if (reg.Kind == MinimapRegionKind.Line)    { DrawLineRegion(reg, c); return; }
         if (reg.Kind == MinimapRegionKind.Crystal) { DrawCrystal(reg); return; }
-        if (reg.Kind == MinimapRegionKind.Icon)    { DrawPropIcon(reg); return; }   // Moonveil prop pictogram (.Moonveil.cs)
+        if (reg.Kind == MinimapRegionKind.Icon)    { if (reg.Style >= TeIconBase) DrawTwilightIcon(reg); else DrawPropIcon(reg); return; }   // .Moonveil / .Twilight
         if (reg.Kind == MinimapRegionKind.Text)
         {
             // Arena-local label (raid ring step numbers): white, dark-outlined, same size as the tile labels. Purge step
             // highlight: the CURRENT step is palette yellow and one size up, the other steps slate (dimmed).
+            if (reg.Style >= 3) { DrawTwilightText(reg); return; }   // coloured / under-marker labels (.Twilight.cs)
             var (lx, ly) = L(reg.X, reg.Z);
             if (!string.IsNullOrEmpty(reg.Label))
                 _r.Text(reg.Label!, lx, ly, K(reg.Style == 2 ? 5f : 4f),
@@ -238,91 +257,6 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
                         x + dx * b + dy * hw, y + dy * b - dx * hw, c, 1f);
     }
 
-    // Raid floor damage (Floor.cs): cracked = amber fill with diagonal crack hatching; destroyed = near-black fill with
-    // an X outline. Drawn before the mechanic regions, so Phase / Preset cells stay on top. Style 3 = Phase Mapping
-    // danger tile (PhaseMapping.cs), drawn after floor damage.
-    private static readonly ColorRgba CrackC = Rgba(245, 158, 11, 1f), HoleC = Rgba(8, 8, 10, 1f), HoleEdge = Rgba(120, 120, 130, 1f);
-
-    private void DrawFloorCell(int style, float ax, float ay, float bx, float by, string? label)
-    {
-        float x0 = MathF.Min(ax, bx), y0 = MathF.Min(ay, by), x1 = MathF.Max(ax, bx), y1 = MathF.Max(ay, by);
-        if (style == 3)
-        {
-            // Phase Mapping DANGER tile: strong red fill + 45° hazard stripes + heavy red outline (no-go).
-            var red = MechanicCalloutData.SlotColor(3);
-            _r.FillRect(x0, y0, x1, y1, red, 0.35f);
-            float h = y1 - y0;
-            float step = K(9f), i1 = K(1f);
-            for (float sx = x0 - h; sx < x1; sx += step)
-            {
-                // stripe from (sx, y1) to (sx + h, y0), clipped to the cell by its x range
-                float ax0 = sx, ay0 = y1, ax1 = sx + h, ay1 = y0;
-                if (ax0 < x0) { ay0 -= x0 - ax0; ax0 = x0; }
-                if (ax1 > x1) { ay1 += ax1 - x1; ax1 = x1; }
-                if (ax1 > ax0) _r.Line(ax0, ay0, ax1, ay1, K(2f), red, 0.75f);
-            }
-            _r.StrokeRect(x0 + i1, y0 + i1, x1 - i1, y1 - i1, K(2.5f), red, 1f);
-            return;
-        }
-        if (style == 4) { DrawPressedCell(x0, y0, x1, y1, label); return; }
-        float lw = K(1.5f);
-        if (style == 1)
-        {
-            _r.FillRect(x0, y0, x1, y1, CrackC, 0.28f);
-            float w = x1 - x0, h = y1 - y0;
-            // Three jagged crack strokes across the cell.
-            _r.Line(x0 + w * 0.10f, y0 + h * 0.20f, x0 + w * 0.45f, y0 + h * 0.55f, lw, CrackC, 0.95f);
-            _r.Line(x0 + w * 0.45f, y0 + h * 0.55f, x0 + w * 0.35f, y0 + h * 0.90f, lw, CrackC, 0.95f);
-            _r.Line(x0 + w * 0.45f, y0 + h * 0.55f, x0 + w * 0.85f, y0 + h * 0.35f, lw, CrackC, 0.95f);
-            _r.Line(x0 + w * 0.85f, y0 + h * 0.35f, x0 + w * 0.95f, y0 + h * 0.75f, lw, CrackC, 0.95f);
-            _r.StrokeRect(x0, y0, x1, y1, lw, CrackC, 0.9f);
-            return;
-        }
-        float i3 = K(3f);
-        _r.FillRect(x0, y0, x1, y1, HoleC, 0.78f);
-        _r.Line(x0 + i3, y0 + i3, x1 - i3, y1 - i3, K(2f), HoleEdge, 0.9f);
-        _r.Line(x1 - i3, y0 + i3, x0 + i3, y1 - i3, K(2f), HoleEdge, 0.9f);
-        _r.StrokeRect(x0, y0, x1, y1, lw, HoleEdge, 0.9f);
-    }
-
-    // Preset Return crystals (Crystals.cs). Colours avoid the raid's other meanings: 1F/2F/3F cells are palette yellow /
-    // GREEN / violet, danger is red, cracked amber, destroyed near-black — so "pressed" is a NEUTRAL slate tint with a
-    // pale-mint check in the cell's top-right corner (clear of the centred "1F" label, which stays readable when the
-    // pressed tile is also a Preset Return target: the overlay is drawn after it, light enough to keep its colour).
-    // Crystal glyph = pale-cyan diamond with a white outline (circles = players, triangles = monsters); dimmed once
-    // pressed while it is still present. Cyan is fine here: an object, not a player highlight (palette rule).
-    private static readonly ColorRgba PressedC = Rgba(148, 163, 184, 1f), CheckC = Rgba(187, 247, 208, 1f),
-                                      CrystalC = Rgba(165, 243, 252, 1f), Shadow = Rgba(10, 10, 12, 1f);
-
-    private void DrawPressedCell(float x0, float y0, float x1, float y1, string? order)
-    {
-        _r.FillRect(x0, y0, x1, y1, PressedC, 0.22f);
-        float i2 = K(2f);
-        _r.StrokeRect(x0 + i2, y0 + i2, x1 - i2, y1 - i2, K(1.5f), PressedC, 0.85f);
-        // ✓ in the top-right corner: short stroke down-right, long stroke up-right; dark under-stroke for contrast.
-        float s = K(5f), cx = x1 - K(11f), cy = y0 + K(10f);
-        float ax = cx - s, ay = cy, bx = cx - s * 0.3f, by = cy + s * 0.75f, ex = cx + s, ey = cy - s * 0.9f;
-        _r.Line(ax, ay, bx, by, K(4f), Shadow, 0.7f); _r.Line(bx, by, ex, ey, K(4f), Shadow, 0.7f);
-        _r.Line(ax, ay, bx, by, K(2.2f), CheckC, 1f); _r.Line(bx, by, ex, ey, K(2.2f), CheckC, 1f);
-        if (string.IsNullOrEmpty(order)) return;
-        // Press order "#N" on the check's row, just left of it (3 px gap): top band of the tile, so it never touches
-        // the crystal glyph or the "1F" label (both centred in the cell). Text scale 2.5 (12.5 px tall at base) — the
-        // raster's width formula (glyphs × 4 − 1) × scale gives its right edge exactly.
-        float ts = K(2.5f), w = (order!.Length * 4 - 1) * ts;
-        _r.Text(order, ax - K(3f) - w / 2f, cy, ts, CheckC, outline: true);
-    }
-
-    private void DrawCrystal(in MinimapRegion reg)
-    {
-        var (x, y) = P(reg.X, reg.Z);
-        float hw = K(5f), hh = K(7.5f), a = reg.Style == 1 ? 0.35f : 1f;
-        _r.FillTriangle(x, y - hh - K(1.5f), x + hw + K(1.5f), y, x - hw - K(1.5f), y, White, a * 0.9f);   // outline
-        _r.FillTriangle(x, y + hh + K(1.5f), x + hw + K(1.5f), y, x - hw - K(1.5f), y, White, a * 0.9f);
-        _r.FillTriangle(x, y - hh, x + hw, y, x - hw, y, CrystalC, a);
-        _r.FillTriangle(x, y + hh, x + hw, y, x - hw, y, CrystalC, a);
-        _r.Line(x - hw * 0.5f, y, x + hw * 0.5f, y, K(1f), White, a * 0.8f);                             // facet
-    }
-
     // drawSectorRegion: centre + arc points every ≤ 8° (≥ 6 steps), point = (x + sin·r, z + cos·r); fill 0.24,
     // outline 0.92 @ 1.5 px. A full 360° sector (orbs/pools) closes back through the centre like upstream's path.
     private float[] _poly = new float[2 * 64];
@@ -330,6 +264,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     // Style 3 = DANGER ZONE wedge (raid Spin Fan, approved option B): fill only at 0.45 in the region colour, no outline.
     private void DrawSector(in MinimapRegion reg, ColorRgba c)
     {
+        if (reg.Style >= 7) { DrawTwilightSector(reg, c); return; }   // marker disc / dashed sector (.Twilight.cs)
         if (reg.Style >= 4) { DrawMirrorDisc(reg, c); return; }   // hatched / dashed / outline discs (.Mirror.cs)
         int n = SectorPoly(reg.X, reg.Z, reg.ROuter, reg.StartDeg, reg.EndDeg);
         if (reg.Style == 3) _r.FillPolygon(_poly, n, c, 0.45f);
@@ -385,6 +320,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     {
         var (sx, sy) = P(reg.X, reg.Z); var (ex, ey) = P(reg.X2, reg.Z2);
         if (reg.Style == 1) { DrawDashedLine(sx, sy, ex, ey, K(reg.WidthPx > 0 ? reg.WidthPx : 2f), c); return; }
+        if (reg.Style >= 2) { DrawTwilightLine(reg, sx, sy, ex, ey, c); return; }   // grey × / strong / dim links (.Twilight.cs)
         _r.Line(sx, sy, ex, ey, K(reg.WidthPx > 0 ? reg.WidthPx : 2f), c, 0.5f);
     }
 

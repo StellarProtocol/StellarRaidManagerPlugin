@@ -7,9 +7,11 @@ namespace Stellar.RaidManager;
 // ── Mechanic Developer — the window (approved prototype 2026-11-24) ────────────────────────────────────────────────
 //
 // ToolHeader ("Mechanic Developer", status "Scene <id> · <name> · supported/unsupported", ✕) over two top-aligned columns:
-//   left  = RECORDER (status, Start→Stop, Mark moment, Record bullets, Open recordings folder),
+//   left  = RECORDER (Mode Mech | Replay, status, Start→Stop, Mark moment, Open recordings folder — prototype
+//           rm-recorder-modes.html, 2026-12-17),
 //           DIAGNOSTIC LOGS (Mechanic logs, Log unknown buffs, Telegraph sizes + warnings, Countdown vs game timers),
-//           TUNING + TOOLS (Hit offsets → sub-window, Test map cycle, Death Recap on/off + Open last);
+//           TUNING + TOOLS (Hit offsets → sub-window, Test map cycle, Replay recording → Mechanic Replay window,
+//           Death Recap on/off + Open last);
 //   right = LIVE READOUT (recessed key/value list, Plugin.MechanicDev.Readout.cs).
 // Every row ends in "?" (the shared help popover). Rows never appear/disappear, so the window keeps its height.
 // Label widths: the longest label in any locale ("Ukuran telegraf + peringatan" id ≈ 200 px bold-13) fits 210. The
@@ -41,6 +43,14 @@ public sealed partial class Plugin
             {
                 TopColumn(DevLeftW, 8f,
                     SectionPanel(() => _loc.T(RecSection), () => _loc.T("rm.mech.dev.rec.hint"),
+                        // Mode: two option chips (house single-choice, like Size Small/Medium/Large). Locked while recording:
+                        // the running mode stays shown selected, the other one recessed (rule 22: shown, not clickable).
+                        SettingRow("rm.mech.dev.rec.mode", DevLabelW, DevTip("rm.mech.dev.rec.mode", RecSection, "rm.mech.dev.help.mode"),
+                            null, false,
+                            OptionChip(() => _loc.T("rm.mech.dev.rec.mode.mech"), () => !_mechTracker.ReplayMode, () => SetRecMode(false),
+                                enabled: () => !_mechTracker.Recording || !_mechTracker.ReplayMode),
+                            OptionChip(() => _loc.T("rm.mech.dev.rec.mode.replay"), () => _mechTracker.ReplayMode, () => SetRecMode(true),
+                                enabled: () => !_mechTracker.Recording || _mechTracker.ReplayMode)),
                         new ConditionalElement(rec,
                             FixedLine(RecStatusText, () => _recText.Get(Menu.Danger, PanelColor(), PillMinContrast), bold: true),
                             FixedLine(RecStatusText, () => MutedColor())),
@@ -53,8 +63,6 @@ public sealed partial class Plugin
                             new SpacerElement(0f),
                             HelpDot(DevTip("rm.mech.dev.rec.title", RecSection, "rm.mech.dev.help.rec")),
                         }, Gap: RowGap),
-                        SettingRow("rm.mech.dev.rec.bullets", DevLabelW, DevTip("rm.mech.dev.rec.bullets", RecSection, "rm.mech.dev.help.bullets"),
-                            null, false, OnOffChip(() => _mechTracker.RecordBullets, SetRecordBullets)),
                         SettingRow("rm.mech.dev.rec.folder", DevLabelW, DevTip("rm.mech.dev.rec.folder", RecSection, "rm.mech.dev.help.folder"),
                             null, false, NeutralButton(() => _loc.T("rm.mech.dev.open"), OpenRecordingsFolder, DevPillW))),
                     SectionPanel(() => _loc.T(LogsSection), () => _loc.T("rm.mech.dev.logs.hint"),
@@ -71,6 +79,8 @@ public sealed partial class Plugin
                             null, false, NeutralButtonAt(() => _loc.T("rm.mech.dev.edit"), OpenHitOffsets, DevPillW)),
                         SettingRow("rm.mech.dev.tools.testMap", DevLabelW, DevTip("rm.mech.dev.tools.testMap", ToolsSection, "rm.mech.dev.help.testMap"),
                             null, false, NeutralButton(TestMapPillText, NextTestMap, DevToolPillW - 24f)),
+                        SettingRow("rm.mech.dev.tools.replay", DevLabelW, DevTip("rm.mech.dev.tools.replay", ToolsSection, "rm.mech.dev.help.replay"),
+                            null, false, NeutralButton(() => _loc.T("rm.mech.dev.open"), OpenReplay, DevPillW)),   // Plugin.MechanicReplay*.cs
                         SettingRow("rm.mech.dev.tools.deathRecap", DevLabelW, DevTip("rm.mech.dev.tools.deathRecap", ToolsSection, "rm.mech.dev.help.deathRecap"),
                             null, false, OnOffChip(() => _drOn, SetDeathRecapOn),
                             NeutralButton(() => _loc.T("rm.mech.dev.openLast"), OpenLastRecap, DevPillW, () => _drOn)))),
@@ -108,6 +118,7 @@ public sealed partial class Plugin
     }
 
     // ── recorder status: idle "idle, N files in mechrec\" / recording "REC hh:mm:ss · N ev · X MB" — once a second ──
+    // X = the size on disk (compressed; MechRecWriter updates it at every ~2 s flush).
     private long _recTextSec = -1;
     private bool _recTextRec;
     private int _recTextFiles = -1;

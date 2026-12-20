@@ -46,23 +46,26 @@ internal sealed partial class MechanicCalloutTracker
     // Poll: inside a Mirror Judgment or Illusory Moonveil Wilds scene → hook installed (lazy, once) + that scene's sink
     // bound (Moonveil: Rules.Moonveil.Warns.cs); anywhere else → sink unbound and the hook released unless the recorder /
     // Telegraph diag still uses it. The two sinks are cached delegates (bound once — no per-poll allocation).
-    private Action<long, long, int>? _mjSink, _mvSink;
+    private Action<long, long, int>? _mjSink, _mvSink, _teSink;
+    private Action<int>? _teTipSink;
 
     private void MirrorWarnGate(SceneDef? def)
     {
         var kind = def?.Kind;
-        if (kind == SceneKind.MirrorJudgment || kind == SceneKind.Moonveil)
+        if (kind == SceneKind.MirrorJudgment || kind == SceneKind.Moonveil || kind == SceneKind.Twilight)
         {
-            bool mv = kind == SceneKind.Moonveil;
-            var sink = mv ? (_mvSink ??= OnMoonveilWarn) : (_mjSink ??= OnMirrorWarn);
+            bool mv = kind == SceneKind.Moonveil, te = kind == SceneKind.Twilight;
+            var sink = te ? (_teSink ??= OnTwilightWarn) : mv ? (_mvSink ??= OnMoonveilWarn) : (_mjSink ??= OnMirrorWarn);
             if (ReferenceEquals(McWarnPatch.Live, sink) && McWarnPatch.Installed) return;
             EnsureWarnPatch();
-            McWarnPatch.LiveShows = mv ? MvWarnShows : MjWarnShows;
+            McWarnPatch.LiveShows = te ? TeWarnShows : mv ? MvWarnShows : MjWarnShows;
             McWarnPatch.Live = sink;
+            // Twilight's Edge also reads tip banners (Rune Wheel start / success, Phantom Ring) — Rules.Twilight.Warns.cs.
+            McWarnPatch.LiveTip = te ? (_teTipSink ??= OnTwilightTip) : null;
             return;
         }
         if (McWarnPatch.Live == null) return;
-        McWarnPatch.Live = null; McWarnPatch.LiveShows = null;
+        McWarnPatch.Live = null; McWarnPatch.LiveShows = null; McWarnPatch.LiveTip = null;
         ReleaseWarnPatchIfUnused();
     }
 

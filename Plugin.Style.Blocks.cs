@@ -110,15 +110,25 @@ public sealed partial class Plugin
     // Mechanic Callouts "Test alert" pill), then the round ✕ at the far right. The windows have no framework title bar
     // (ShowTitleBar = false: the whole frame drags), so this ✕ is THE close.
     private HudElement ToolHeader(string icon, Func<string> title, Func<string> status, Action onClose,
-        float iconSize = ToolIconSize, float glyph = ToolGlyphSize, HudElement? trailing = null)
+        float iconSize = ToolIconSize, float glyph = ToolGlyphSize, HudElement? trailing = null, Func<bool>? statusLive = null)
     {
+        HudElement statusLine = new TextElement(status, Color: () => MutedColor(), NoWrap: true) { Ellipsize = true };
+        // statusLive (optional): while true the status reads as LIVE — bold accent (Mechanic Replay "Playing · …").
+        if (statusLive != null)
+        {
+            var live = new ContrastCache();
+            statusLine = new ConditionalElement(statusLive,
+                new TextElement(status, Color: () => live.Get(AccentColor(), Menu.MenuBackground, PillMinContrast), NoWrap: true)
+                    { Ellipsize = true, Bold = true },
+                statusLine);
+        }
         var items = new List<HudElement>(4)
         {
             IconBox(icon, iconSize, glyph),
             new CellElement(new ColumnElement(new HudElement[]
             {
                 new TextElement(title, Color: () => TextColor(), Emphasis: true, NoWrap: true) { Ellipsize = true },
-                new TextElement(status, Color: () => MutedColor(), NoWrap: true) { Ellipsize = true },
+                statusLine,
             }, Gap: 2f), Weight: 1f),
         };
         if (trailing != null) items.Add(trailing);

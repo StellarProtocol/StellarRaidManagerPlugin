@@ -160,5 +160,15 @@ internal static partial class McText
         ["Tree"] = "rm.mech.n.propTree",
         ["Grass"] = "rm.mech.n.propGrass",
         ["Stone bench"] = "rm.mech.n.propBench",
+        // Twilight's Edge, Phase I (Rules.Twilight*.cs)
+        ["Twilight's Edge"] = "rm.mech.n.twilightsEdge",
+        ["Lampsis · Phase I"] = "rm.mech.n.lampsisP1",
+        ["Pacman"] = "rm.mech.n.pacman",
+        ["Light Spear"] = "rm.mech.n.lightSpear",
+        ["Phantom Ring"] = "rm.mech.n.phantomRing",
+        ["Scissor Chop"] = "rm.mech.n.scissorChop",
+        ["Frontal Cleave"] = "rm.mech.n.frontalCleave",
+        ["Rune Wheel"] = "rm.mech.n.runeWheel",
+        ["Lightshaper"] = "rm.mech.n.lightshaper",
     };
 }

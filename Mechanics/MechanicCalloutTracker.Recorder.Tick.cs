@@ -5,20 +5,37 @@ using UnityEngine;
 
 namespace Stellar.RaidManager;
 
-// Mechanic Recorder — the 200 ms sampling tick (only while recording). Events written:
-//   session {scene, sceneName, local, auto}          end {reason, events}
+// Mechanic Recorder — the 200 ms sampling tick (only while recording). Every line: {"t", "srv", "ev", ...}. Events:
+//   session {scene, sceneName, local, auto, mode: "mech"|"replay"}          end {reason, events}
 //   scene_change {scene, sceneName, from}
-//   ent_spawn {u, kind, type, base, name, p:[x,y,z,facing]}   ent_despawn {u}
-//   pos {e:[[u,x,y,z,facing], ...]}  — players + monsters/dummies + bullets within 80 m of the local player
-//   buff_add {u, bu, id, fire, layer, dur, create, fx?}   buff_change {u, bu, id, layer, dur, create}
-//   buff_fx {u, bu, id, fx}   buff_remove {u, bu, id}     — buffs on ALL recorded entities (bullets included)
-//   cast {u, base, skill, cu, p}   — monster/dummy current-skill edges within 80 m
+//   ent_spawn {u, kind, type, base, name, own?, p:[x,y,z,facing]}   ent_despawn {u}
+//        own = top summoner uuid (AttrTopSummonerId 91, else AttrSummonerId 90) of a non-player entity, when non-zero
+//   pos {e:[[u,x,y,z,facing], ...]}  — players + monsters/dummies + bullets (see the modes below)
+//   buff_add {u, bu, id, fire, layer, dur, create, fx?, tgt?}   buff_change {u, bu, id, layer, dur, create, tgt?}
+//   buff_fx {u, bu, id, fx}   buff_remove {u, bu, id}
+//        tgt = the buff's TARGET LIST (uuids; LinkingInfo via McBuffEffectPatch — Phantom Ring link 829438 links its
+//        holder to these). buff_change carries tgt only when the list changed ([] = cleared).
+//   cast {u, base, skill, cu, p}   — monster/dummy current-skill edges (ZStateSkillComp curSkillId_/curSkillUuid_)
 //   marker {slot (S4: digit 0..9), op: placed|moved|removed, p?}        user_mark {n, x, y, z}
 //   warn / warn_fb / tip — pushed from McWarnPatch's hooks, see Recorder.Warn.cs
+// New 2026-12-17 (Recorder.Vitals.cs / Recorder.Combat.cs):
+//   hp {u, hp, max, sh}           — on change, ≤ 4/s per entity (framework wire vitals; typed GetAttr<long> fallback)
+//   death {u, src?, skill?, by: "state"|"hit"|"hp"}   revive {u}
+//   pcast {u, skill, cu, tgt?, p} — PLAYER current-skill edges (same signal as cast), tgt = AttrTargetId (30) at the edge
+//   pskill {u, skill, ts}         — framework CombatEvent.SkillUsed Begin of a player (wire; ts = server ms)
+//   dmg {src, u, skill, amt, abs?, heal?, crit?, lucky?, dead?, el?, sk?, ts} — CombatEvent.DamageDealt (amt = Amount,
+//        the gross value; ActualAmount is ~always 0 on the wire, CombatEvent-API.md), abs = ShieldAbsorbed
+// MODES (fixed at Start):
+//   Mech   — positions / casts of players, monsters, dummies, bullets within 80 m of the local player; spawns of every
+//            kind EXCEPT player-owned objects (bullets / dummies / summons whose top summoner is a player — the pinball
+//            ball is always kept); buffs whose source is not a player (monster / dummy / mechanic / fire 0 / unrecorded
+//            fire), plus the SurvivalBuffs allow-list on players (Recorder.Buffs.cs); boss HP only; deaths / revives of
+//            everyone; warns, tips, markers, marks.
+//   Replay — everything: all entities and buffs (player→player, self, player→monster, every change), positions and
+//            casts with no distance limit, player casts, HP + shield of players and monsters, damage / heal hits.
 // Kinds: player / monster / dummy / bullet (EntBullet 6 + EntClientBullet 7) / type<N> (EEntityType).
 // `base` = ZEntity.BaseId (monster config id; for a bullet presumably its BulletTable id — name left empty, the
-// analyzer resolves it). "Record bullets" off (RecordBullets) = the old behaviour: only the pinball ball (DummyTable
-// 10330051, entity type unverified) gets through.
+// analyzer resolves it). Files: mechrec_<scene>_<yyyyMMdd_HHmmss>_<mech|replay>.jsonl.gz (MechRecWriter.cs).
 internal sealed partial class MechanicCalloutTracker
 {
     private const float RecNearDist = 80f;
@@ -27,13 +44,18 @@ internal sealed partial class MechanicCalloutTracker
     {
         public object? Obj, Comp;
         public bool CompTried;
-        public bool Skip;          // "Record bullets" off: bullet that isn't the pinball ball — ignored for its life
+        public bool Skip;          // Mech mode: player-owned object — ignored for its life (never / no longer in the file)
         public object? Go;         // bullets: cached ModelGoComp — they can be numerous, so skip entity→model→go per tick
         public long Type;
         public int  BaseId;
+        public long Owner;         // top summoner uuid (non-players), 0 = none / not synced yet
+        public int  OwnerTries;    // Mech mode: re-reads of a 0 owner on the first ticks (the attr may sync late)
+        public bool IsBoss;        // MonsterTable boss (Mech mode records HP for these only)
+        public long Hp = -1, Max = -1, Sh = -1;   // last written hp event (Recorder.Vitals.cs)
+        public bool Dead;          // death written, no revive yet
     }
 
-    private sealed class RecBuff { public int BaseId, Layer, FxHash; public long Dur, Create; public bool Live; }
+    private sealed class RecBuff { public int BaseId, Layer, FxHash, TgtHash; public long Dur, Create; public bool Live, Skip; }
 
     private readonly Dictionary<long, RecEnt> _recEnts = new();
     private readonly Dictionary<(long, int), RecBuff> _recBuffs = new();
@@ -43,10 +65,13 @@ internal sealed partial class MechanicCalloutTracker
     private readonly List<long> _recGone = new();
     private readonly List<(long, int)> _recBuffGone = new();
     private readonly List<(int Digit, Vector3 Pos)> _recMarkScratch = new();
+    private readonly HashSet<int> _recMarkSeen = new();
+    private readonly List<int> _recMarkGone = new();
+    private readonly List<(long U, Vector3 P, float F)> _recPos = new();
 
     private void ResetRecorderState()
     {
-        _recEnts.Clear(); _recBuffs.Clear(); _recCast.Clear(); _recMarks.Clear();
+        _recEnts.Clear(); _recBuffs.Clear(); _recCast.Clear(); _recMarks.Clear(); _recLastHit.Clear();
     }
 
     private void RecorderTick()
@@ -57,6 +82,7 @@ internal sealed partial class MechanicCalloutTracker
         {
             if (_services.ClientState.Phase != GamePhase.World || (_services.ClientState.UiState & GameUIState.Loading) != 0) return;
             if (!EnsureApi()) return;
+            EnsureRecBoxes();
             int scene = ReadSceneId();
             if (scene != _recScene)
             {
@@ -64,17 +90,18 @@ internal sealed partial class MechanicCalloutTracker
                 Emit(sc);
                 _recScene = scene;
                 ResetRecorderState();
-                _rec.Flush();
+                _rec.Flush();                                  // the file goes on; flush (sync block) at the boundary
             }
 
             long local = _services.CombatSnapshot.LocalEntityId.Value;
             var localObj = local != 0 ? GetEntity(local) : null;
             bool haveLocal = localObj != null && TryReadPos(localObj, out _localPos, out _);
             _hasLocalPos = haveLocal;
+            bool replay = _recReplay;
 
             _recLive.Clear();
+            _recPos.Clear();
             foreach (var b in _recBuffs.Values) b.Live = false;
-            var pos = Ev("pos"); Key(pos, "e"); pos.Append('['); int nPos = 0;
 
             foreach (long uuid in EntityUuids(local, withMonsters: true, allTypes: true))
             {
@@ -85,11 +112,12 @@ internal sealed partial class MechanicCalloutTracker
                 if (re!.Skip) { _recLive.Add(uuid); continue; }
                 re.Obj ??= GetEntity(uuid);
                 if (re.Obj == null) continue;
-                // "Record bullets" off: a bullet's id is checked ONCE and it is skipped unless it is the raid pinball
-                // ball (DummyTable 10330051, entity type unverified). On (default): bullets are recorded like any entity.
-                if (isNew && isBullet && !RecordBullets && ReadMonsterId(re.Obj) != PinballBallId) { re.Skip = true; _recLive.Add(uuid); continue; }
                 _recLive.Add(uuid);
                 bool isPlayer = type == EntChar, isMob = type == EntMonster || type == EntDummy;
+                if (isNew && !isPlayer) RecIdentify(uuid, re, isMob);          // Recorder.Ents.cs: base id, owner, boss
+                // Mech mode drops player-owned objects (bullets / skill dummies / summons). An owner that read 0 at spawn
+                // is re-read on the next ticks; if it turns out to be a player, the entity leaves the file (ent_despawn).
+                if (!replay && !isPlayer && RecDropOwned(uuid, re, isNew)) continue;
 
                 Vector3 p = default; float facing = float.NaN;
                 object? go = null;
@@ -108,27 +136,23 @@ internal sealed partial class MechanicCalloutTracker
                 // Rendered model yaw first (players and monsters), AttrDir fallback for monsters — as the tracker.
                 if (hasPos) facing = TryGoYaw(go, out float y) ? y : isPlayer ? float.NaN : ReadFacing(re.Obj);
                 bool near = haveLocal && hasPos && (p - _localPos).sqrMagnitude <= RecNearDist * RecNearDist;
+                bool inRange = replay ? hasPos : near;         // Replay: no 80 m limit
 
                 if (isNew) RecSpawn(uuid, re, isPlayer, isMob, isBullet, hasPos, p, facing);
-                if (near && (isPlayer || isMob || isBullet))
-                {
-                    if (nPos++ > 0) pos.Append(',');
-                    pos.Append('[').Append(uuid).Append(','); Num(pos, p.x); pos.Append(','); Num(pos, p.y); pos.Append(',');
-                    Num(pos, p.z); pos.Append(','); Num(pos, facing); pos.Append(']');
-                }
-                RecBuffs(uuid, re);
-                if (near && isMob) RecCast(uuid, re, p, facing);
+                if (inRange && (isPlayer || isMob || isBullet)) _recPos.Add((uuid, p, facing));
+                RecBuffs(uuid, re, isPlayer, replay);                            // Recorder.Buffs.cs
+                if (inRange && isMob) RecCast(uuid, re, p, facing);
+                else if (replay && isPlayer) RecPlayerCast(uuid, re, hasPos, p, facing);   // Recorder.Ents.cs
             }
-            pos.Append(']');
-            if (nPos > 0) Emit(pos);
+            RecPutPositions();
 
             _recGone.Clear();
             foreach (var k in _recEnts.Keys) if (!_recLive.Contains(k)) _recGone.Add(k);
             foreach (var k in _recGone)
             {
                 bool skipped = _recEnts[k].Skip;
-                _recEnts.Remove(k); _recCast.Remove(k);
-                if (skipped) continue;                         // never spawned in the file
+                _recEnts.Remove(k); _recCast.Remove(k); _recLastHit.Remove(k);
+                if (skipped) continue;                         // never spawned in the file (or already despawned)
                 var d = Ev("ent_despawn"); Kv(d, "u", k); Emit(d);
             }
             _recBuffGone.Clear();
@@ -137,7 +161,8 @@ internal sealed partial class MechanicCalloutTracker
             {
                 var b = _recBuffs[k];
                 _recBuffs.Remove(k);
-                var r = Ev("buff_remove"); Kv(r, "u", k.Item1); Kv(r, "bu", k.Item2); Kv(r, "id", b.BaseId); Emit(r);
+                if (b.Skip) continue;                          // filtered out by the mode: its add was never written
+                var r = Item(RecKind.BuffRemove); r.U = k.Item1; r.I1 = k.Item2; r.I2 = b.BaseId; Put(r);
             }
             RecMarkers();
         }
@@ -149,11 +174,22 @@ internal sealed partial class MechanicCalloutTracker
         }
     }
 
+    // One pos line = PosBegin + one value record per entity + PosEnd, enqueued back to back (single producer: the game
+    // thread) and joined into the line on the writer thread. Counted as one event.
+    private void RecPutPositions()
+    {
+        if (_rec == null || _recPos.Count == 0) return;
+        _rec.Enqueue(Item(RecKind.PosBegin));
+        foreach (var (u, p, f) in _recPos)
+            _rec.Enqueue(new RecItem { Kind = RecKind.Pos, U = u, X = p.x, Y = p.y, Z = p.z, F = f });
+        _rec.Enqueue(new RecItem { Kind = RecKind.PosEnd });
+        _recEvents++;
+    }
+
     private void RecSpawn(long uuid, RecEnt re, bool isPlayer, bool isMob, bool isBullet, bool hasPos, Vector3 p, float facing)
     {
         string kind = isPlayer ? "player" : re.Type == EntMonster ? "monster" : re.Type == EntDummy ? "dummy"
                     : isBullet ? "bullet" : $"type{re.Type}";
-        if (!isPlayer) re.BaseId = isMob ? MonsterIdOf(uuid, re.Obj!) : ReadMonsterId(re.Obj!);
         string name = "";
         if (isPlayer) name = NameFor(uuid);
         // Bullet ids live in BulletTable and collide with MonsterTable ids → no monster-name lookup (the analyzer names
@@ -162,65 +198,9 @@ internal sealed partial class MechanicCalloutTracker
         { try { name = _services.GameData.World.GetMonster(re.BaseId)?.Name ?? ""; } catch { } }
         var sb = Ev("ent_spawn");
         Kv(sb, "u", uuid); Kv(sb, "kind", kind); Kv(sb, "type", re.Type); Kv(sb, "base", re.BaseId); Kv(sb, "name", name);
+        if (re.Owner != 0) Kv(sb, "own", re.Owner);
         if (hasPos) Pos(sb, p, facing);
         Emit(sb);
-    }
-
-    // Buff diff for one entity (full list, every buff id).
-    private void RecBuffs(long uuid, RecEnt re)
-    {
-        if (!re.CompTried) { re.CompTried = true; try { re.Comp = Ref(_piBuffComp, re.Obj!); } catch { re.Comp = null; } }
-        if (re.Comp == null) return;
-        if (!_listsResolved) ResolveLists(re.Comp);
-        var list = Ref(_piFullList, re.Comp);
-        if (list == null) return;
-        int n = ListCount(list);
-        for (int i = 0; i < n; i++)
-        {
-            var item = ListItem(list, i);
-            if (item == null) continue;
-            if (!_itemResolved) ResolveItemFields(item);
-            if (_piItemBaseId == null || _piItemUuid == null) return;
-            int bu = ReadInt(_piItemUuid, item), id = ReadInt(_piItemBaseId, item);
-            if (id == 0) continue;
-            int layer = _piItemLayer != null ? ReadInt(_piItemLayer, item) : 1;
-            long dur = ReadLong(_piItemDuration, item), create = ReadLong(_piItemCreate, item);
-            int[] fx = bu != 0 && McBuffEffectPatch.TryGet(uuid, bu, out var ids) ? ids : Array.Empty<int>();
-            int fxHash = FxHash(fx);
-            var key = (uuid, bu);
-            if (!_recBuffs.TryGetValue(key, out var b) || b.BaseId != id)
-            {
-                _recBuffs[key] = b = new RecBuff { BaseId = id, Layer = layer, Dur = dur, Create = create, FxHash = fxHash };
-                var sb = Ev("buff_add");
-                Kv(sb, "u", uuid); Kv(sb, "bu", bu); Kv(sb, "id", id); Kv(sb, "fire", ReadLong(_piItemFire, item));
-                Kv(sb, "layer", layer); Kv(sb, "dur", dur); Kv(sb, "create", create);
-                if (fx.Length > 0) Ints(sb, "fx", fx);
-                Emit(sb);
-            }
-            else
-            {
-                if (b.Layer != layer || b.Dur != dur || b.Create != create)
-                {
-                    b.Layer = layer; b.Dur = dur; b.Create = create;
-                    var sb = Ev("buff_change");
-                    Kv(sb, "u", uuid); Kv(sb, "bu", bu); Kv(sb, "id", id); Kv(sb, "layer", layer); Kv(sb, "dur", dur); Kv(sb, "create", create);
-                    Emit(sb);
-                }
-                if (b.FxHash != fxHash && fx.Length > 0)
-                {
-                    b.FxHash = fxHash;
-                    var sb = Ev("buff_fx"); Kv(sb, "u", uuid); Kv(sb, "bu", bu); Kv(sb, "id", id); Ints(sb, "fx", fx); Emit(sb);
-                }
-            }
-            b.Live = true;
-        }
-    }
-
-    private static int FxHash(int[] fx)
-    {
-        int h = 17;
-        foreach (int v in fx) h = h * 31 + v;
-        return fx.Length == 0 ? 0 : h;
     }
 
     // Current-skill edge (same signal as the cast rules: ZStateSkillComp curSkillId_/curSkillUuid_, AttrSkillId fallback).
@@ -240,18 +220,19 @@ internal sealed partial class MechanicCalloutTracker
     private void RecMarkers()
     {
         WalkMarkers(_recMarkScratch);
-        var seen = new HashSet<int>();
+        _recMarkSeen.Clear();
         foreach (var (slot, p) in _recMarkScratch)
         {
-            seen.Add(slot);
+            _recMarkSeen.Add(slot);
             bool had = _recMarks.TryGetValue(slot, out var old);
             if (had && (old - p).sqrMagnitude <= 0.25f) continue;
             _recMarks[slot] = p;
             var sb = Ev("marker"); Kv(sb, "slot", slot); Kv(sb, "op", had ? "moved" : "placed"); Pos(sb, p, float.NaN); Emit(sb);
         }
-        foreach (var slot in new List<int>(_recMarks.Keys))
+        _recMarkGone.Clear();
+        foreach (var slot in _recMarks.Keys) if (!_recMarkSeen.Contains(slot)) _recMarkGone.Add(slot);
+        foreach (var slot in _recMarkGone)
         {
-            if (seen.Contains(slot)) continue;
             _recMarks.Remove(slot);
             var sb = Ev("marker"); Kv(sb, "slot", slot); Kv(sb, "op", "removed"); Emit(sb);
         }

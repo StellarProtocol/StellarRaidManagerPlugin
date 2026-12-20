@@ -22,7 +22,8 @@ internal sealed partial class MechanicCalloutTracker
         // Positions: the minimap (any scene), reef wave safe-zones, the raid (arena gate, Preset Return cell), Mirror
         // Judgment and Moonveil (their on-me MOVE / GET IN / Hide and Seek geometry runs without the map too).
         bool needPos = MapEnabled || def.Kind == SceneKind.SeaReef || def.Kind == SceneKind.Raid
-                       || def.Kind == SceneKind.MirrorJudgment || def.Kind == SceneKind.Moonveil;
+                       || def.Kind == SceneKind.MirrorJudgment || def.Kind == SceneKind.Moonveil
+                       || def.Kind == SceneKind.Twilight;   // Twilight: on-me geometry + Rune Wheel zone counts
 
         // Once a second also check every OTHER entity (any type) for the scene's mechanic buff ids (WideScan.cs).
         bool wide = BeginWide(now);
