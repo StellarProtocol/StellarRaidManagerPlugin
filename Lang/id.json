@@ -404,6 +404,8 @@
   "rm.mech.ms.nextUlt": "Stack berikutnya = Dosa Tertinggi (mati dalam 12 dtk)",
   "rm.mech.ms.ultSinCard": "DOSA TERTINGGI",
   "rm.mech.ms.ultSinLine": "Kamu berjalan ke bos · mati dalam",
+  "rm.mech.ms.usinAway": "MENJAUH DARI {0}",
+  "rm.mech.ms.usinAwayLine": "Dosa Tertinggi mengenai rekan dalam 5 m",
   "rm.mech.ms.phComing": "Bayangan · {0} datang",
   "rm.mech.ms.phComingHint": "Muncul di lingkaran ungu. Yang dekat: berdiri di depan dan hindari serangan merahnya",
   "rm.mech.ms.phUp": "Bayangan · {0} muncul",

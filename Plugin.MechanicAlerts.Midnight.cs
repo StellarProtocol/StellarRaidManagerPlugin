@@ -7,7 +7,7 @@ namespace Stellar.RaidManager;
 // Twilight's Edge Phase II "Lampsis: Midnight Sun" on-me cards (spec SPEC_midnight_sun.md + approved prototypes
 // twilight-p2-*.html; rules Mechanics/Midnight, tracker MechanicCalloutTracker.Midnight*.cs). POLLED like the Twilight /
 // Mirror MOVE cards: the rules decide every tick which cards apply to the viewed player (GET OUT, METEORS ON YOU / PARTY IN
-// RANGE, YELLOW CIRCLE ON THE BOSS, OUT OF THE YELLOW, LEAVE THE CENTRE, PILLAR COMING, ULTIMATE SIN, PHANTOM COMING TO
+// RANGE, YELLOW CIRCLE ON THE BOSS, OUT OF THE YELLOW, LEAVE THE CENTRE, PILLAR COMING, ULTIMATE SIN, STAY AWAY FROM <name>, PHANTOM COMING TO
 // YOU, DODGE IN, MOVE AWAY FROM THE TANK, TANK BUSTER ON YOU, OUT OF THE STRIP, STAY IN THE CIRCLE, JUMP AGAIN, ORB n
 // ABSORBED, n ORB(S) STILL UP); the two most important show, in the existing Twilight card look: caption = the mechanic
 // name in the card colour, big headline, third line, timer column (the prototypes' inline "n s" numbers live there).

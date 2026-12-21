@@ -14,7 +14,8 @@ namespace Stellar.RaidManager;
 // that set changes, never per paint (Plugin-Performance-Rules §5).
 // My Sin (viewed player, whole fight): 829604 layers = hits toward a stack (yellow "n/5"), 829602 layers = Sin's
 // Punishment stacks (red "n/5", 120 s timer); at 4 stacks a red "next stack = Ultimate Sin". Ultimate Sin 829603 (12 s,
-// forced walk + death): row for everyone, card for the holder. The pizza AOE 10350032 is raid-wide → no callout (spec).
+// forced walk + death): row for everyone, card for the holder; it also hits allies within 5 m of the holder → red r 5 ring
+// on the map at the holder's live spot + "STAY AWAY FROM <name>" for the viewed player while inside it. The pizza AOE 10350032 is raid-wide → no callout (spec).
 internal sealed partial class MidnightSun
 {
     private bool _jOn;
@@ -170,18 +171,33 @@ internal sealed partial class MidnightSun
             Row("ms:sin", L("rm.mech.ms.mySin"), CYellow, 390, sEnd > _now ? sStart : 0, sEnd > _now ? sEnd : 0, SinDetail(hits, stacks));
 
         _usin.Clear();
-        long end = 0, start = 0;
+        long end = 0, start = 0, nearUuid = 0, nearStart = 0, nearEnd = 0;
+        float nearD2 = float.MaxValue;
         foreach (var b in _f.Buffs)
         {
             if (b.Id != BUltSin || !TryEnt(b.Target, out var p) || !p.IsPlayer) continue;
             _usin.Add(b.Target);
             if (EndOf(b) > end) { end = EndOf(b); start = StartOf(b); }
+            if (_usinLogged.Add(b.Target * 31 + StartOf(b))) Log?.Invoke($"ultimate sin on {NameOf(b.Target)}, ally ring r {UltSinAllyR}");
             if (IsSelf(b.Target))
                 Card("ms:usin", 1, L("rm.mech.ms.n.ultSin"), L("rm.mech.ms.ultSinCard"), L("rm.mech.ms.ultSinLine"), CRed, true,
                      StartOf(b), EndOf(b));
+            if (!p.HasPos) continue;
+            // It also hits ALLIES within 5 m of the holder (BuffTable; warn 829603 Ø 10 on the holder; recorded hits
+            // 2.1–4.6 m): red ring at the holder's live spot, and a card for the viewed player standing inside it.
+            Circle(Shapes, p.X, p.Z, UltSinAllyR, CRed, 0.15f);
+            if (IsSelf(b.Target) || !_selfOk) continue;
+            float dx = _sx - p.X, dz = _sz - p.Z, d2 = dx * dx + dz * dz;
+            if (d2 <= UltSinAllyR * UltSinAllyR && d2 < nearD2) { nearD2 = d2; nearUuid = b.Target; nearStart = StartOf(b); nearEnd = EndOf(b); }
         }
+        if (nearUuid != 0)                                       // one card: the nearest holder (Card pools by key)
+            Card("ms:usin:away", 2, L("rm.mech.ms.n.ultSin"), FS("rm.mech.ms.usinAway", NameOf(nearUuid)), L("rm.mech.ms.usinAwayLine"),
+                 CRed, true, nearStart, nearEnd);
         if (_usin.Count > 0) Row("ms:usin", L("rm.mech.ms.n.ultSin"), CRed, 391, start, end, OnList("usin", _usin));
     }
+
+    private const float UltSinAllyR = 5f;                    // Ultimate Sin ally damage (warn 829603 scale 10 = Ø)
+    private readonly HashSet<long> _usinLogged = new();      // (holder, start) already logged
 
     // "Hits 3/5 · Stacks 2/5" — hit count yellow, stack count red (+ red "Next stack = Ultimate Sin …" at 4 stacks).
     // NUMBERS, not boxes: the "■" glyph is missing from the game font (the first build's row read just "Hits  Stacks").

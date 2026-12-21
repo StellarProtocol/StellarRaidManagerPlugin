@@ -404,6 +404,8 @@
   "rm.mech.ms.nextUlt": "Susunod na stack = Sukdulang Kasalanan (mamamatay sa 12 s)",
   "rm.mech.ms.ultSinCard": "SUKDULANG KASALANAN",
   "rm.mech.ms.ultSinLine": "Lalakad ka sa boss · mamamatay sa",
+  "rm.mech.ms.usinAway": "LUMAYO KAY {0}",
+  "rm.mech.ms.usinAwayLine": "Tinatamaan ng Sukdulang Kasalanan ang mga kakampi sa loob ng 5 m",
   "rm.mech.ms.phComing": "Mga Anino · {0} paparating",
   "rm.mech.ms.phComingHint": "Lilitaw sila sa lilang bilog. Sinumang malapit: tumayo sa harap at iwasan ang pulang tira",
   "rm.mech.ms.phUp": "Mga Anino · {0} lumabas",

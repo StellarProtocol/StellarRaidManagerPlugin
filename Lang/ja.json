@@ -404,6 +404,8 @@
   "rm.mech.ms.nextUlt": "次のスタック = 究極の罪（12秒で死亡）",
   "rm.mech.ms.ultSinCard": "究極の罪",
   "rm.mech.ms.ultSinLine": "ボスへ歩かされる · 死亡まで",
+  "rm.mech.ms.usinAway": "{0} から離れる",
+  "rm.mech.ms.usinAwayLine": "究極の罪は5 m 以内の味方にダメージ",
   "rm.mech.ms.phComing": "幻影 · {0}体出現",
   "rm.mech.ms.phComingHint": "紫の円に出現。近くの人: 正面に立って赤い攻撃を回避",
   "rm.mech.ms.phUp": "幻影 · {0}体",

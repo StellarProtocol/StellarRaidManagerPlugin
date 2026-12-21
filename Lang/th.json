@@ -404,6 +404,8 @@
   "rm.mech.ms.nextUlt": "สแต็กถัดไป = บาปสูงสุด (ตายใน 12 วิ)",
   "rm.mech.ms.ultSinCard": "บาปสูงสุด",
   "rm.mech.ms.ultSinLine": "คุณเดินไปหาบอส · ตายใน",
+  "rm.mech.ms.usinAway": "ออกห่างจาก {0}",
+  "rm.mech.ms.usinAwayLine": "บาปสูงสุดทำดาเมจเพื่อนในระยะ 5 ม.",
   "rm.mech.ms.phComing": "ภาพลวง · {0} ตัวกำลังมา",
   "rm.mech.ms.phComingHint": "โผล่ในวงม่วง ใครอยู่ใกล้: ยืนด้านหน้าแล้วหลบท่าแดง",
   "rm.mech.ms.phUp": "ภาพลวง · {0} ตัว",

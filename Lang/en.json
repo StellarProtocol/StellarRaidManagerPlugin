@@ -404,6 +404,8 @@
   "rm.mech.ms.nextUlt": "Next stack = Ultimate Sin (death in 12 s)",
   "rm.mech.ms.ultSinCard": "ULTIMATE SIN",
   "rm.mech.ms.ultSinLine": "You walk to the boss · death in",
+  "rm.mech.ms.usinAway": "STAY AWAY FROM {0}",
+  "rm.mech.ms.usinAwayLine": "Ultimate Sin hits allies within 5 m",
   "rm.mech.ms.phComing": "Phantoms · {0} coming",
   "rm.mech.ms.phComingHint": "They appear in the purple circles. Anyone near: stand in front and dodge their red hit",
   "rm.mech.ms.phUp": "Phantoms · {0} up",
