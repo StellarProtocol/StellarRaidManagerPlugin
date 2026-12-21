@@ -14,14 +14,18 @@ namespace Stellar.RaidManager;
 // RpAnLoadTimeoutMs. Every clip is HELD for the session and never released (ECS-Animation-Rukhanka.md: a released clip can
 // leave the cache while a layer still plays it) — the same rule as the walk / run clips; a miss is cached too.
 // Gender: the show data / base clip names are the female body's ("as_f_…"); a male summon (ZModel.ModelGender 1) asks for
-// the "as_m_…" twin first (RpClipFor) and falls back to the female clip when the male one does not exist. There is no
-// AnimBaseData clipsCheckGender on this path (the summon is an ECS model, not driven by SetLuaAnimBase).
+// the "as_m_…" twin first (RpClipFor); when the male one does not exist it plays NOTHING (no female clip on a male skeleton —
+// suspected native crash 2026-12-22). There is no AnimBaseData clipsCheckGender here (an ECS summon, not SetLuaAnimBase).
+// Missing names are remembered for the plugin lifetime (RpClipMissing); ≤ 2 LoadClip starts per tick, ≤ 6 in flight.
 // Each outcome is logged once per clip name ([MechReplay] clip …).
 // Performance (§7): a dictionary lookup per ask; the poll touches only the ≤ RpClipBusyMax pending loads (cold reflection
 // on the UniTask status, like Players.Anim.cs); male names are made once per base name and cached.
 public sealed partial class Plugin
 {
-    private const int RpClipBusyMax = 4;
+    private const int RpClipBusyMax = 6, RpClipStartsPerTick = 2;   // ≤ 6 LoadClip in flight, ≤ 2 new starts per 10 Hz tick
+    // Names whose load failed ("asset not exist" / timeout / start error), for the PLUGIN's lifetime: never asked again, not
+    // even by the next replay load (every miss is a LoadClip the game logs as an error).
+    private static readonly HashSet<string> RpClipMissing = new(StringComparer.Ordinal);
 
     private sealed class RpNClip { public string Name = ""; public object? Task, Clip; public bool Failed; public long Deadline; }
     private readonly Dictionary<string, RpNClip> _rpNClips = new(StringComparer.Ordinal);
@@ -36,6 +40,7 @@ public sealed partial class Plugin
         if (!RpAnBind()) return null;
         c = new RpNClip { Name = name };
         _rpNClips[name] = c;
+        if (RpClipMissing.Contains(name)) { c.Failed = true; return null; }   // known missing: no LoadClip
         _rpNClipWait.Add(c);
         return null;
     }
@@ -55,6 +60,11 @@ public sealed partial class Plugin
                 var mc = RpClip(m);
                 if (mc != null) return mc;
                 if (!RpClipFailed(m)) return null;               // the male twin is still loading: wait for it
+                // NO female fallback on a male body (crash 2026-12-22 00:11, crash_20261222_0011: the game died right after
+                // as_m_rodri-01_spskill05_* "not found" — the old code then played the as_f_ clip on the male ECS skeleton,
+                // the prime suspect for the native crash). The male body keeps walking instead.
+                done = true;
+                return null;
             }
         }
         var fc = RpClip(femaleName);
@@ -78,8 +88,10 @@ public sealed partial class Plugin
         long now = Environment.TickCount64;
         for (int i = _rpNClipBusy.Count - 1; i >= 0; i--)
             if (RpClipStep(_rpNClipBusy[i], now)) _rpNClipBusy.RemoveAt(i);
-        while (_rpNClipBusy.Count < RpClipBusyMax && _rpNClipWait.Count > 0)
+        int started = 0;
+        while (_rpNClipBusy.Count < RpClipBusyMax && _rpNClipWait.Count > 0 && started < RpClipStartsPerTick)
         {
+            started++;
             var c = _rpNClipWait[0];
             _rpNClipWait.RemoveAt(0);
             try
@@ -93,6 +105,7 @@ public sealed partial class Plugin
             catch (Exception ex)
             {
                 c.Failed = true;
+                RpClipMissing.Add(c.Name);
                 _services.Log.Info($"[MechReplay] clip {c.Name}: FAILED to start ({(ex.InnerException ?? ex).Message})");
             }
         }
@@ -108,6 +121,7 @@ public sealed partial class Plugin
         {
             if (now < c.Deadline) return false;
             c.Failed = true; c.Task = null;
+            RpClipMissing.Add(c.Name);
             _services.Log.Info($"[MechReplay] clip {c.Name}: still loading after {RpAnLoadTimeoutMs / 1000}s — skipped");
             return true;
         }
@@ -121,11 +135,21 @@ public sealed partial class Plugin
         if (res == null || RpAnRoot(res) == IntPtr.Zero)
         {
             c.Failed = true;
+            RpClipMissing.Add(c.Name);                           // never handed to PlayClip, never asked again
             _services.Log.Info($"[MechReplay] clip {c.Name}: not found (status {status})");
             return true;
         }
         c.Clip = res;
         if (McDiag.Logs) McDiag.Info($"[MechReplay] clip {c.Name}: ok");   // the users (Deaths.cs / PlayerSkills.cs) log what played
         return true;
+    }
+
+    /// <summary>Unload: one line — what the named-clip cache holds (clips stay held for the session, never released).</summary>
+    private void RpClipSummary()
+    {
+        int ok = 0, missing = 0, pending = _rpNClipWait.Count + _rpNClipBusy.Count;
+        foreach (var c in _rpNClips.Values) { if (c.Clip != null) ok++; else if (c.Failed) missing++; }
+        if (ok + missing + pending > 0)
+            _services.Log.Info($"[MechReplay] clips: {ok} loaded, {missing} missing (not retried; {RpClipMissing.Count} known missing names), {pending} pending");
     }
 }

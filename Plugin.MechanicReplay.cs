@@ -188,6 +188,7 @@ public sealed partial class Plugin
         RpPskClear();                                          // PlayerSkills.cs: skill effects off BEFORE their models go
         RpCfxSummary(); RpCfxClear();                          // SkillFx.cs: one summary line, clip effects off
         RpWpSummary();                                         // Players.Weapon.cs: one line (drawn per route, failed, reverts)
+        RpClipSummary();                                       // Clips.cs: loaded / missing / pending named clips
         RpFieldsClear();                                       // Fields.cs: ground-zone effects + models
         RpFxGuardReset();                                     // FxGuard.cs: one summary line; failure cache + rebuild window go
         RpHpClear();                                           // Vitals.cs: game overhead titles released, our bars hidden
