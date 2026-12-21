@@ -141,7 +141,7 @@ public sealed partial class Plugin
     private bool AnyBanner()
     {
         if (DangerBanner() != null || RingBanner() != null || SpinBanner() != null || MirrorBanner() != null
-            || MoonveilBanner() != null || HideSeekBanner() != null || TwilightBanner() != null) return true;
+            || MoonveilBanner() != null || HideSeekBanner() != null || TwilightBanner() != null || MidnightBanner(0) != null) return true;
         foreach (var b in _banners) if (BannerLive(b) && !MvHideOnMe(b)) return true;
         return false;
     }
@@ -163,6 +163,11 @@ public sealed partial class Plugin
         if (hs != null) { if (i == 0) return hs; i--; }
         var te = TwilightBanner();                              // Twilight's Edge Scissor Chop / Frontal Cleave next
         if (te != null) { if (i == 0) return te; i--; }
+        for (int m = 0; m < 2; m++)                             // Twilight Phase II Midnight Sun cards (Plugin.MechanicAlerts.Midnight.cs)
+        {
+            var ms = MidnightBanner(m);
+            if (ms != null) { if (i == 0) return ms; i--; }
+        }
         int k = 0;
         foreach (var b in _banners)
             if (BannerLive(b) && !MvHideOnMe(b) && k++ == i) return b;

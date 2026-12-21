@@ -228,10 +228,12 @@ internal sealed class MinimapRaster : IDisposable
     // Rune Wheel map pills ("+12°", "-34°", "CW ~3S"): plus, ASCII minus, degree (top-left ring), tilde.
     private const string GlyphPlus  = "00000001000010011111001000010000000", GlyphMinus = "00000000000000011111000000000000000",
                          GlyphDeg   = "01100100101001001100000000000000000", GlyphTilde = "00000000000100010101000100000000000";
+    // Midnight Sun map countdowns ("TANK 2.6", "STAND 2.1"): a 2×2 period on the baseline.
+    private const string GlyphDot = "00000000000000000000000000110001100";
 
     private static string? Glyph(char ch) =>
         ch >= '0' && ch <= '9' ? Glyphs[ch - '0'] : ch == '?' ? GlyphQ : ch == '#' ? GlyphHash : ch == ' ' ? GlyphSpace
-        : ch == '+' ? GlyphPlus : ch == '-' ? GlyphMinus : ch == '°' ? GlyphDeg : ch == '~' ? GlyphTilde
+        : ch == '+' ? GlyphPlus : ch == '-' ? GlyphMinus : ch == '°' ? GlyphDeg : ch == '~' ? GlyphTilde : ch == '.' ? GlyphDot
         : ch >= 'A' && ch <= 'Z' ? Letters[ch - 'A'] : ch >= 'a' && ch <= 'z' ? Letters[ch - 'a'] : null;
 
     // Round half up (JS Math.round, as the prototype) — MathF.Round's banker's rounding would make .5 edges alternate.

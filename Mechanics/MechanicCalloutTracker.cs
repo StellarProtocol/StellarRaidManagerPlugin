@@ -47,7 +47,10 @@ internal sealed class McRow
     public string PhaseText   => McText.F(InFirstPhase ? Phase1 : Phase2, $"{PhaseRemainSec:0.0}");
 
     public bool  HasTimer  => DurationMs > 0;
-    public float RemainSec => DurationMs <= 0 ? -1f
+    // Replay rows (Midnight Sun callouts on a recording, MechanicCalloutTracker.Midnight.Replay.cs): the countdown is the
+    // REPLAY clock's, re-set every replay tick — frozen in between, so a paused replay holds its numbers.
+    public bool  Frozen;
+    public float RemainSec => DurationMs <= 0 ? -1f : Frozen ? MathF.Max(0f, SnapRemain)
         : MathF.Max(0f, SnapRemain - (Environment.TickCount64 - SnapTick) / 1000f);
     // Per-mechanic hit offset (HitOffset.cs): the mechanic lands this long BEFORE the debuff expires. The DISPLAYED
     // countdown reaches 0 at the hit; the row itself still lives as long as the buff (RemainSec).
@@ -219,6 +222,8 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
 
             int scene = ReadSceneId();
             if (scene != SceneId) { SceneId = scene; ResetScene(); }
+            // Mechanic Replay "Callouts": the replay's rules own the list / cards (MechanicCalloutTracker.Midnight.Replay.cs).
+            if (ReplayOwnsOutput) return;
             if (!Scenes.TryGetValue(scene, out var def))
             {
                 _scene = null; SceneSupported = false; SceneLabel = "";

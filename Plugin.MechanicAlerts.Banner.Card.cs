@@ -174,6 +174,11 @@ public sealed partial class Plugin
             OutlineColorFn = () => { AlertFrame(); return _alertRing[i]; }, OutlineWidth = 2.5f * f,
             CornerRadius = MathF.Round(12f * f), PaddingX = padX, PaddingY = padY, MaxWidth = w,
         };
-        return new RowElement(new HudElement[] { card }, Gap: 0.01f, Justify: RowJustify.Center);
+        // Mechanic Replay callouts: a small yellow "REPLAY · as <name>" tag above the card (Plugin.MechanicAlerts.Midnight.cs).
+        return new ColumnElement(new HudElement[]
+        {
+            AlertTag(f),
+            new RowElement(new HudElement[] { card }, Gap: 0.01f, Justify: RowJustify.Center),
+        }, Gap: MathF.Round(3f * f));
     }
 }

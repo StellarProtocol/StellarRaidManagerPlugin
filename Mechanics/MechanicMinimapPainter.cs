@@ -113,7 +113,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         _clampR = v.ClampR;                       // Moonveil wall-circle clamp for dots / icons (.Moonveil.cs)
         // The game-map layer is world-anchored (origin) and changes with the art load; the background opacity is baked
         // into the same layer → all three are in the key; so is a live Rune Wheel (emphasised zone bands, .Wheel.cs).
-        string key = $"{v.LayoutKey}|{v.RotationQuarters + UserQuarters}|{v.HalfX}|{v.HalfZ}|{v.OriginX}|{v.OriginZ}|art{Art?.Version ?? 0}|bg{BgOpacity}|w{(v.Wheel != null ? 1 : 0)}";
+        string key = $"{v.LayoutKey}|{v.RotationQuarters + UserQuarters}|{v.HalfX}|{v.HalfZ}|{v.OriginX}|{v.OriginZ}|art{Art?.Version ?? 0}|bg{BgOpacity}|w{(v.Wheel != null ? 1 : 0)}|s{v.StaticKey}";
         if (key != _baseKey) { DrawBase(v); _r.SaveBase(); _baseKey = key; }
         else _r.RestoreBase();
 
@@ -168,6 +168,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
             var (sx, sy) = L(l.X1, l.Z1); var (ex, ey) = L(l.X2, l.Z2);
             _r.Line(sx, sy, ex, ey, K(2f), LayoutC, 0.9f);
         }
+        DrawMsStatic(v);                         // Midnight Sun no-entry centre + solid yellow circles (.Midnight.cs)
     }
 
     private void DrawRegion(in MinimapRegion reg)
@@ -203,6 +204,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
         if (reg.Kind == MinimapRegionKind.Line)    { DrawLineRegion(reg, c); return; }
         if (reg.Kind == MinimapRegionKind.Crystal) { DrawCrystal(reg); return; }
         if (reg.Kind == MinimapRegionKind.Icon)    { if (reg.Style >= TeIconBase) DrawTwilightIcon(reg); else DrawPropIcon(reg); return; }   // .Moonveil / .Twilight
+        if (reg.Kind == MinimapRegionKind.Ms)      { DrawMs(reg); return; }      // Midnight Sun marks (.Midnight.cs)
         if (reg.Kind == MinimapRegionKind.Text)
         {
             // Arena-local label (raid ring step numbers): white, dark-outlined, same size as the tile labels. Purge step

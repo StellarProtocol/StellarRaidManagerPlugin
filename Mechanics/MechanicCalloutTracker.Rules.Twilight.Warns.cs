@@ -13,13 +13,15 @@ namespace Stellar.RaidManager;
 internal sealed partial class MechanicCalloutTracker
 {
     private const long TeWPacman = 339515901, TeWChop = 339511901, TeWCleave = 339516301;
-    private static readonly HashSet<long> TeWarnShows = new() { TeWPacman, TeWChop, TeWCleave };
+    // + the Phase II (Midnight Sun) shows its rules read (MechanicCalloutTracker.Midnight.cs).
+    private static readonly HashSet<long> TeWarnShows = TeShows();
+    private static HashSet<long> TeShows() { var s = new HashSet<long> { TeWPacman, TeWChop, TeWCleave }; s.UnionWith(MidnightSun.WarnShows); return s; }
     private const int TeTipWheel = 1008011, TeTipWheelDone = 1008013, TeTipRing = 1008015;
 
     private struct TeWarn { public long Show, Host, Tick; public int Seq; public bool HasPos; public float X, Z, Yaw; }
     private readonly List<TeWarn> _teWarns = new();     // oldest first; ≤ TeWarnCap entries, ≤ TeWarnKeepMs old
     private int _teWarnSeq;
-    private const int  TeWarnCap = 64;
+    private const int  TeWarnCap = 128;                 // Phase II meteors add 9 drop warns per volley
     private const long TeWarnKeepMs = 30_000;
 
     private long _teTipWheel, _teTipWheelDone, _teTipRing, _teTipEmber;

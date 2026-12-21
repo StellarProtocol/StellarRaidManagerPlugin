@@ -16,7 +16,8 @@ namespace Stellar.RaidManager;
 //   .Twilight.Wheel.cs    Rune Wheel (ring yaws, zone counts, errors vs the solved relation)
 //   Minimap.Twilight.cs   the boss-room minimap;  Plugin.MechanicAlerts.Twilight.cs  the on-me cards;
 //   MechanicMinimapPainter.Wheel.cs  the Rune Wheel overlay drawn inside the boss-room minimap.
-// Out of scope (spec): Nightmare's own Phase I skills (3395173-79), Phases II / III, Enrage, Destruction Ray, Full-screen
+// Phase II (Midnight Sun) = Mechanics/Midnight + MechanicCalloutTracker.Midnight*.cs. Out of scope (spec): Nightmare's own
+// Phase I skills (3395173-79), Phase III, Enrage, Destruction Ray, Full-screen
 // Burst, Blink Pursuit.
 internal sealed partial class MechanicCalloutTracker
 {
@@ -92,7 +93,7 @@ internal sealed partial class MechanicCalloutTracker
     private void ResetTwilight()
     {
         ResetTwilightWarns(); ResetTwilightPacman(); ResetTwilightSpear(); ResetTwilightPhantom(); ResetTwilightBoss();
-        ResetTwilightWheel(); ClearTwilightOutput();
+        ResetTwilightWheel(); ResetMidnight(); ClearTwilightOutput();
     }
 
     private void TwilightRows()
@@ -106,6 +107,7 @@ internal sealed partial class MechanicCalloutTracker
         TwilightBossRows(now);
         TwilightWheelRows(now);
         TeEndMove();
+        MidnightRows(now);                       // Phase II Lampsis: Midnight Sun (MechanicCalloutTracker.Midnight.cs)
     }
 
     // ── On-me Scissor Chop / Frontal Cleave (polled by Plugin.MechanicAlerts.Twilight.cs) ───────────────────────────
@@ -140,6 +142,7 @@ internal sealed partial class MechanicCalloutTracker
     {
         TwilightMoveAct = -1; TwilightPacMark = 0;
         Wheel.Active = false;
+        ClearMidnightCards();
     }
 
     private void TeLog(string msg) => McDiag.Info($"[MechTwilight] {MjClock()} {msg}");

@@ -62,7 +62,8 @@ internal sealed partial class MechanicCalloutTracker
             _map.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Text, X = s.X, Z = s.Z, Style = 4, Label = TeSecText[sec] });
         }
 
-        AddDots(e => InSpecArena(spec, e), e => e.MonsterId == TeBoss ? 3 : -1);
+        MsMapRegions(_map, _ms);                 // Phase II Midnight Sun marks + static layer (MechanicCalloutTracker.Midnight.cs)
+        AddDots(e => InSpecArena(spec, e), e => e.MonsterId == TeBoss || IsMidnightBoss(e.MonsterId) ? 3 : -1);
         return true;
     }
 

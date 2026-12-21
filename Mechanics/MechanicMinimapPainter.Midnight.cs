@@ -1,0 +1,152 @@
+using System;
+using Stellar.Abstractions.Domain;
+
+namespace Stellar.RaidManager;
+
+// Painter additions for Twilight's Edge Phase II "Lampsis: Midnight Sun" (approved prototypes twilight-p2-*.html). One
+// region kind, MinimapRegionKind.Ms, Style = MsShapeKind (Mechanics/Midnight/MsFrame.cs); sizes are base px × _k like the
+// rest of the painter, world shapes go through the projector.
+//   Circle   fill FillA + 2 px outline (solid, or dashed 6/4 when MsFlags 1; 0.7 alpha when MsFlags 4), clipped to the
+//            arena circle (MsFlags 2 — the prototypes' clip-path) by pulling outside points in onto the arena edge.
+//   Box      a strip from (X, Z) along StartDeg, HalfX × 2 wide, HalfZ long — same fill / outline rules.
+//   Fan      sector ROuter around StartDeg ± EndDeg (katana phantom), fill + outline.
+//   Diamond  fixed-size marker (8 px half-diagonal), white rim, the letter inside in dark ink (phantoms K / S / L / B, "LC" = none).
+//   Sun      fixed-size orb disc (9 px), white rim, number inside in dark ink.
+//   Cross    grey × (dead Light Construct, taken orb).     PxRing  red ring around a marked player's dot (strips).
+//   Arrow    clockwise arc around the arena centre at ROuter from StartDeg over EndDeg degrees + an arrow head (pillars).
+// Every dashed outline goes through DashedOutline (.Twilight.cs) — explicit dash state + iteration caps (the float-step
+// freeze lesson, Plugin-Performance-Rules).
+internal sealed partial class MechanicMinimapPainter
+{
+    private static readonly ColorRgba MsInk = Rgba(29, 26, 34, 1f);           // #1d1a22 (prototype dark letter ink)
+    private const int MsCircleSteps = 48;
+
+    private void DrawMs(in MinimapRegion reg)
+    {
+        var c = MechanicCalloutData.SlotColor(reg.Color);
+        bool dashed = (reg.MsFlags & 1) != 0, clip = (reg.MsFlags & 2) != 0;
+        float lineA = (reg.MsFlags & 4) != 0 ? 0.7f : 1f;
+        switch ((MsShapeKind)reg.Style)
+        {
+            case MsShapeKind.Circle:
+                MsOutline(MsCirclePoly(reg.X, reg.Z, reg.ROuter, clip), c, reg.FillA, dashed, lineA);
+                return;
+            case MsShapeKind.Box:
+                MsOutline(MsBoxPoly(reg.X, reg.Z, reg.StartDeg, reg.HalfX, reg.HalfZ), c, reg.FillA, dashed, lineA);
+                return;
+            case MsShapeKind.Fan:
+                MsOutline(SectorPoly(reg.X, reg.Z, reg.ROuter, reg.StartDeg - reg.EndDeg, reg.StartDeg + reg.EndDeg), c, reg.FillA,
+                          dashed, lineA);
+                return;
+            case MsShapeKind.Diamond:
+            {
+                var (x, y) = P(reg.X, reg.Z);
+                float h = K(8f);
+                _poly[0] = x; _poly[1] = y - h; _poly[2] = x + h; _poly[3] = y; _poly[4] = x; _poly[5] = y + h; _poly[6] = x - h; _poly[7] = y;
+                _r.FillPolygon(_poly, 4, c, 1f);
+                for (int i = 0, j = 3; i < 4; j = i++) _r.Line(_poly[2 * j], _poly[2 * j + 1], _poly[2 * i], _poly[2 * i + 1], K(1.5f), White, 1f);
+                if (!string.IsNullOrEmpty(reg.Label)) _r.Text(reg.Label!, x, y + K(0.5f), K(1.5f), MsInk, outline: false);
+                return;
+            }
+            case MsShapeKind.Sun:
+            {
+                var (x, y) = P(reg.X, reg.Z);
+                float r = K(9f);
+                _r.FillCircle(x, y, r, c, 1f);
+                _r.StrokeCircle(x, y, r, K(1.5f), White, 1f);
+                if (!string.IsNullOrEmpty(reg.Label)) _r.Text(reg.Label!, x, y + K(0.5f), K(1.6f), MsInk, outline: false);
+                return;
+            }
+            case MsShapeKind.Cross:
+            {
+                var (x, y) = P(reg.X, reg.Z);
+                float h = K(4.5f);
+                _r.Line(x - h, y - h, x + h, y + h, K(2.2f), c, 1f);
+                _r.Line(x - h, y + h, x + h, y - h, K(2.2f), c, 1f);
+                return;
+            }
+            case MsShapeKind.PxRing:
+            {
+                var (x, y) = P(reg.X, reg.Z);
+                _r.StrokeCircle(x, y, K(6.5f), K(2f), c, 1f);
+                return;
+            }
+            case MsShapeKind.Arrow:
+                MsArrow(reg.X, reg.Z, reg.ROuter, reg.StartDeg, reg.EndDeg, c);
+                return;
+        }
+    }
+
+    // Circle polygon (world → px) into _poly; clip = points farther than the arena radius from the arena centre are pulled
+    // in onto it, so a circle overlapping the wall ends at the wall like the prototypes' clip-path.
+    private int MsCirclePoly(float cx, float cz, float r, bool clip)
+    {
+        int n = MsCircleSteps;
+        if (_poly.Length < 2 * n) _poly = new float[2 * n];
+        float lim = MidnightSun.ArenaR;
+        for (int i = 0; i < n; i++)
+        {
+            float a = i * (MathF.PI * 2f / n);
+            float x = cx + MathF.Sin(a) * r, z = cz + MathF.Cos(a) * r;
+            if (clip)
+            {
+                float d2 = x * x + z * z;
+                if (d2 > lim * lim) { float f = lim / MathF.Sqrt(d2); x *= f; z *= f; }
+            }
+            (_poly[2 * i], _poly[2 * i + 1]) = P(x, z);
+        }
+        return n;
+    }
+
+    // Strip from (x, z) along yaw: half width hw, length len.
+    private int MsBoxPoly(float x, float z, float yaw, float hw, float len)
+    {
+        float rad = yaw * MathF.PI / 180f, fx = MathF.Sin(rad), fz = MathF.Cos(rad);
+        float rx = fz * hw, rz = -fx * hw;                      // right = (cos yaw, −sin yaw)
+        (_poly[0], _poly[1]) = P(x - rx, z - rz);
+        (_poly[2], _poly[3]) = P(x + rx, z + rz);
+        (_poly[4], _poly[5]) = P(x + rx + fx * len, z + rz + fz * len);
+        (_poly[6], _poly[7]) = P(x - rx + fx * len, z - rz + fz * len);
+        return 4;
+    }
+
+    private void MsOutline(int n, ColorRgba c, float fillA, bool dashed, float lineA)
+    {
+        if (fillA > 0f) _r.FillPolygon(_poly, n, c, fillA);
+        if (dashed)
+        {
+            DashedOutline(n, K(2f), K(6f), K(4f), lineA < 1f ? Fade(c, lineA) : c);
+            return;
+        }
+        for (int i = 0, j = n - 1; i < n; j = i++)
+            _r.Line(_poly[2 * j], _poly[2 * j + 1], _poly[2 * i], _poly[2 * i + 1], K(2f), c, lineA);
+    }
+
+    private static ColorRgba Fade(ColorRgba c, float a) => new(c.R, c.G, c.B, c.A * a);
+
+    // Clockwise arc (growing bearing) of `sweep` degrees from `start` at radius r around (cx, cz), arrow head at its end.
+    private void MsArrow(float cx, float cz, float r, float start, float sweep, ColorRgba c)
+    {
+        const int steps = 6;
+        float px = 0f, py = 0f, qx = 0f, qy = 0f;
+        for (int i = 0; i <= steps; i++)
+        {
+            float a = (start + sweep * i / steps) * MathF.PI / 180f;
+            var (x, y) = P(cx + MathF.Sin(a) * r, cz + MathF.Cos(a) * r);
+            if (i > 0) _r.Line(px, py, x, y, K(2f), c, 1f);
+            qx = px; qy = py; px = x; py = y;
+        }
+        float dx = px - qx, dy = py - qy, len = MathF.Sqrt(dx * dx + dy * dy);
+        if (!(len > 1e-3f)) return;
+        dx /= len; dy /= len;
+        float tip = K(5f), hw = K(3.5f);
+        _r.FillTriangle(px + dx * tip, py + dy * tip, px - dy * hw, py + dx * hw, px + dy * hw, py - dx * hw, c, 1f);
+    }
+
+    // Base layer: the map-static marks (MinimapView.StaticRegions) — drawn once per StaticKey (Paint's cache key).
+    private void DrawMsStatic(MinimapView v)
+    {
+        foreach (var reg in v.StaticRegions) if (reg.Kind != MinimapRegionKind.Text) DrawRegion(reg);
+        foreach (var reg in v.StaticRegions) if (reg.Kind == MinimapRegionKind.Text) DrawRegion(reg);
+    }
+}

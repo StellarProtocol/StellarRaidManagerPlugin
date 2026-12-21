@@ -51,7 +51,8 @@ internal static class MechanicCalloutData
     // mechanic at them.
     // GreySlot (15): hidden / not-yet-revealed OBJECTS (Moonveil Hidden Bomb unopened footprints + the hidden bomb) —
     // never a player highlight.
-    internal const int BaseSlots = 12, BlueSlot = 12, CyanSlot = 13, IceSlot = 14, WaterSlot = CyanSlot, GreySlot = 15;
+    internal const int BaseSlots = 12, BlueSlot = 12, CyanSlot = 13, IceSlot = 14, WaterSlot = CyanSlot, GreySlot = 15,
+                       PurpleSlot = 16;   // = MidnightSun.CPurple (literal there)
     internal static readonly ColorRgba[] Palette =
     {
         Rgb(0xFACC15), // 0 yellow
@@ -70,6 +71,7 @@ internal static class MechanicCalloutData
         Rgb(0x06B6D4), // 13 CyanSlot (= WaterSlot) cyan (upstream 4) — Water + non-player only
         Rgb(0xFFFFFF), // 14 IceSlot                white — Ice only (user, 2026-10-08)
         Rgb(0x9B8AA5), // 15 GreySlot               muted grey — hidden objects (approved Hidden Bomb prototype)
+        Rgb(0xC084FC), // 16 PurpleSlot             light purple — Midnight Sun phantoms (approved prototype); never a player highlight
     };
 
     // 0xRRGGBB → opaque ColorRgba (explicit floats; avoids depending on FromHex's byte order).
@@ -318,7 +320,13 @@ internal static class MechanicCalloutData
                     103401, 103402, 103403,                   // rune wheel inner / middle / outer ring
                     103404, 33962,                            // Light Spear (killable) / Lightbound Minion (phantom)
                     2002413, 2002414 },                       // dummies: phantom-ring controller / giant scissors (Pacman)
-            new[] { 103400 });
+            new[] { 103400, MidnightSun.Boss, MidnightSun.BossB, MidnightSun.BossC });
+        // Phase II (Lampsis: Midnight Sun, Mechanics/Midnight): its rule buffs + entities join the same scene def.
+        foreach (var s in new[] { 13031, 13032, 13033 })
+        {
+            map[s].MechanicBuffs.UnionWith(MidnightSun.BuffIds);
+            map[s].Monsters.UnionWith(MidnightSun.Bases);
+        }
         return map;
     }
 }

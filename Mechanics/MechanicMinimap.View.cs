@@ -34,18 +34,23 @@ internal sealed class MinimapView
     // Twilight's Edge Rune Wheel overlay (MechanicMinimapPainter.Wheel.cs) — the tracker's live wheel state while a wheel
     // runs, else null. Read by reference at paint time (main thread), nothing copied per scan.
     public TeWheelView? Wheel;
+    // Map-static marks (Midnight Sun no-entry centre + solid yellow circles): drawn INTO the painter's cached base layer;
+    // StaticKey joins the base-layer cache key, so they are redrawn only when the set changes — never per paint.
+    public readonly List<MinimapRegion> StaticRegions = new();
+    public string StaticKey = "";
 
     public void Clear()
     {
         Lines.Clear(); Circles.Clear(); Squares.Clear(); Bands.Clear(); Regions.Clear(); Dots.Clear(); Markers.Clear();
         RotationQuarters = 0; LayoutKey = ""; OriginX = OriginZ = 0f; ClampR = 0f; Wheel = null;
+        StaticRegions.Clear(); StaticKey = "";
     }
 }
 
 // Upstream MechanicRegion kinds: rect / ring / sector / polygon / line.
 // Icon = a pre-drawn pictogram sprite at a WORLD point (Moonveil Hide and Seek props, MechanicMinimapPainter.Moonveil.cs):
 // Style = prop index 0..5 (MinimapPropIcons order), HalfX > 0 = a teammate's prop (sky-blue ring + slightly smaller icon).
-internal enum MinimapRegionKind { Rect, Ring, Sector, Polygon, Line, Crystal, Text, Icon }   // Crystal = raid Preset Return crystal glyph (point); Text = label at an ARENA-LOCAL point
+internal enum MinimapRegionKind { Rect, Ring, Sector, Polygon, Line, Crystal, Text, Icon, Ms }   // Crystal = raid Preset Return crystal glyph (point); Text = label at an ARENA-LOCAL point · Ms = a Midnight Sun mark (Style = MsShapeKind, MechanicMinimapPainter.Midnight.cs)
 
 internal struct MinimapRegion
 {
@@ -56,6 +61,8 @@ internal struct MinimapRegion
     public float X2, Z2, WidthPx;      // Line end + stroke width in px (0 → 2)
     public float[]? Points;            // Polygon: world x,z pairs
     public float ClipR;                // Ring Style 4: clip circle radius around the ARENA origin (world m)
+    public float FillA;                // Ms: fill alpha (0 = outline only)
+    public byte  MsFlags;              // Ms: 1 dashed outline · 2 clipped to the arena circle · 4 faint (0.7) outline
     public int   Color;                // palette slot (MechanicCalloutData.SlotColor)
     public string? Label;              // digits + 'F' / '?' / '#' only (the painter's bitmap font), e.g. "2F"; Style 4 = press order "N"
     public int   Style;                // Rect: 0 = mechanic cell, 1 = cracked floor (hatched), 2 = destroyed floor (dark + X),
