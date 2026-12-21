@@ -13,12 +13,13 @@ namespace Stellar.RaidManager;
 //     SHARED by the party. All open → the bomb appears → players break it (tip 2003314 "Bomb located!" likely then).
 //   • fail = tip 2003311 ~60 s after start; the bomb loses 833019 at +58.6 s, 833018 + despawns at +59.1 s; the
 //     footprints lose 833009 / despawn ~1 s later.
-// ⚠️ UNKNOWN (no successful run recorded yet): the game's "footprint opened" signal and the reveal radius (< 4.9 m — a
-// cast 4.86 m from the nearest footprint opened nothing). v1 = a heuristic over EVERY candidate signal (any of them
-// opens a footprint; each logs why), plus `[MechMoonveil] bomb` dev logs so the next test shows which one is real:
-//   cast   — any party member's 300487 edge within MvFootRevealR of an unopened footprint (pcast source: the player's
-//            ZStateSkillComp current-skill edge, ReadCurrentSkill — exactly what the recorder writes as `pcast`);
-//   buff   — the footprint's own buff set changes (833009 removed / changed, any new buff) — .HiddenBomb.Probe.cs;
+// In-game success run 12-21 (Mechanic-Callouts.md "In-game success run"): a footprint is opened ONLY when the footprint
+// object gains 833020 and / or loses 833009 (0.7–1 s after the potion); the potion reveals within ≈ 2.3 m (opened at
+// ≤ 2.2 m, nothing at 2.5–2.9 m) and opens one footprint per cast at most. So (v1 guessed from casts within 3 m, which
+// turned footprints green that the game had not opened — sometimes two at once):
+//   cast   — any party member's 300487 edge: LOG ONLY (distance to the nearest footprint; the player's ZStateSkillComp
+//            current-skill edge, ReadCurrentSkill — exactly what the recorder writes as `pcast`);
+//   buff   — the footprint gains 833020 or loses 833009 → opened (every other buff change: log only) — .HiddenBomb.Probe.cs;
 //   gone   — the footprint despawns while the bomb lives;
 //   out    — tip 2003314, the bomb losing 833018 / 833019, a new buff on the bomb, or every footprint open → all open.
 // Footprint / bomb-buff signals only count while the bomb lives and before MvbOutGuardSec (the fail teardown above
@@ -27,7 +28,7 @@ namespace Stellar.RaidManager;
 // Row "Hidden Bomb · n/N" + 60 s countdown + a distance / hint line; minimap event view = Minimap.Moonveil.Bomb.cs.
 internal sealed partial class MechanicCalloutTracker
 {
-    internal const float MvFootRevealR = 3.0f;     // EST reveal radius (< 4.9 m per the 12-21 run) — manual, Rule 12
+    internal const float MvFootRevealR = 2.3f;     // reveal radius — measured 12-21 (opened ≤ 2.2 m, nothing at 2.5–2.9 m)
     private const float MvbEventSec = 60f;         // tip 2003313 → fail tip 2003311 (bomb despawn at +59 s)
     private const float MvbOutGuardSec = 57f;      // bomb / footprint buff loss after this = the fail teardown, not a reveal
     private const float MvbBuffAddGraceSec = 3f;   // spawn-time buff churn on the bomb (620701 1 s) is not "out"
@@ -37,7 +38,8 @@ internal sealed partial class MechanicCalloutTracker
     private const int   MvbMaxFeet = 32;           // safety cap (10 seen)
 
     private const int MvbBomb = 1960, MvbFootBuff = 833009, MvbStartBuff = 833017, MvbBombBuffA = 833018,
-                      MvbBombBuffB = 833019, MvbPotion = 300487;
+                      MvbBombBuffB = 833019, MvbPotion = 300487,
+                      MvbFootOpenBuff = 833020;   // gained by a footprint the game opened (12-21 success run)
     private const int MvbTipLocate = 2003313, MvbTipLocate2 = 2003312, MvbTipOut = 2003314, MvbTipFail = 2003311;
     private const string MvKeyHiddenBomb = "mv:hiddenbomb";
 
@@ -223,6 +225,8 @@ internal sealed partial class MechanicCalloutTracker
         }
     }
 
+    // LOG ONLY: the footprint opens on its own buff change (.Probe.cs), never on the cast — a cast near two footprints
+    // opens at most one, and one out of range opens none.
     private void MvbPotionCast(McEnt e, long now)
     {
         float d = 0f;
@@ -232,10 +236,6 @@ internal sealed partial class MechanicCalloutTracker
                   (e.HasPos ? $"({MjF1(e.Pos.x)},{MjF1(e.Pos.z)})" : "?") +
                   (near >= 0 ? $" nearest footprint uuid={_mvbFeet[near].Uuid} d={MjF1(d)} opened={_mvbFeet[near].Opened}" : " no footprint") +
                   $" +{MvbElapsedMs(now)}ms");
-        if (!e.HasPos || _mvbOut) return;
-        foreach (var f in _mvbFeet)
-            if (f.HasPos && !f.Opened && MjInCircle(e.Pos.x, e.Pos.z, f.X, f.Z, MvFootRevealR))
-                MvbOpen(f, $"potion by {e.Uuid} d={MjF1(MjDist(e.Pos.x, e.Pos.z, f.X, f.Z))}", now);
     }
 
     // Index of the nearest (optionally unopened) positioned footprint, -1 = none.

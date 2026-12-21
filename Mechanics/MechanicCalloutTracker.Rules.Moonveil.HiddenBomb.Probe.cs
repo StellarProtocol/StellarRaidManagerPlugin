@@ -3,10 +3,10 @@ using System.Collections.Generic;
 
 namespace Stellar.RaidManager;
 
-// Hidden Bomb — FULL buff-set probe of the bomb (1960) and every footprint (5040), 2 Hz while an event is live. The
-// "footprint opened" signal is unknown (Rules.Moonveil.HiddenBomb.cs header), so every change to these entities' buff
-// sets is both a candidate signal and a `[MechMoonveil] bomb` dev log line:
-//   footprint: 833009 removed, any buff layer change, any NEW buff → opened; the entity despawning → opened (gone).
+// Hidden Bomb — FULL buff-set probe of the bomb (1960) and every footprint (5040), 2 Hz while an event is live. Every
+// change to these entities' buff sets is a `[MechMoonveil] bomb` dev log line; only these count:
+//   footprint: +833020 or −833009 → opened (the game's own signal, 12-21 success run — any other buff change is log
+//              only); the entity despawning while the bomb lives → opened (gone).
 //   bomb:      833018 / 833019 removed → OUT (also caught by the 5 Hz scan, Rules…HiddenBomb.cs MvbTrackBomb); a NEW
 //              buff after the spawn churn (MvbBuffAddGraceSec) → OUT; other removals (620701 1 s spawn buff) log only.
 // Signals count only while the bomb lives and before the fail teardown (MvbSignalsCount). The first read of an entity
@@ -57,7 +57,7 @@ internal sealed partial class MechanicCalloutTracker
             string what = pl < 0 ? $"+{id} (layer {layer})" : $"~{id} layer {pl}→{layer}";
             if (McDiag.Logs) MvLog($"bomb {(foot == null ? "bomb" : "footprint")} uuid={uuid} buff {what} +{el}ms");
             if (!count) continue;
-            if (foot != null) MvbOpen(foot, "buff " + what, now);
+            if (foot != null) { if (id == MvbFootOpenBuff && pl < 0) MvbOpen(foot, "buff " + what, now); }
             else if (pl < 0 && el >= (long)(MvbBuffAddGraceSec * 1000f)) MvbSetOut("bomb buff " + what, now);
         }
         // Removed: in prev, gone from _mvbCur.
