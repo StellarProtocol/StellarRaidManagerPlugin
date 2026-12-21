@@ -22,7 +22,7 @@ internal sealed class MsReplaySource : IMsSource
     {
         MidnightSun.Boss, MidnightSun.BossB, MidnightSun.BossC, MidnightSun.Vortex, MidnightSun.LcA, MidnightSun.LcB,
         MidnightSun.Domain, MidnightSun.Pillar, MidnightSun.Yellow, MidnightSun.PhK, MidnightSun.PhS, MidnightSun.PhL,
-        MidnightSun.PhB, MidnightSun.Orb, MidnightSun.SkyDomain, MidnightSun.Strike,
+        MidnightSun.PhB, MidnightSun.Orb, MidnightSun.SkyDomain, MidnightSun.Strike, MidnightSun.OrbBoom,
     };
     private static readonly HashSet<long> Shows = new(MidnightSun.WarnShows);
 

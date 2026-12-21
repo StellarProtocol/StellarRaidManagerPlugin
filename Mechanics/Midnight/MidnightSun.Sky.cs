@@ -6,17 +6,24 @@ namespace Stellar.RaidManager;
 // 6 SKY PHASE (boss 10350011; recording t 391–447). Five Flare Orbs = dummies 10350012 (829612 while up) in a 12 m pentagon
 // ~28 m up; domain 10350017 (829621). The game CALLS them one by one: 829618 lands on the orb and a strike circle dummy
 // 829653 (warn 829653 Ø 6 → r 3, 7 s) spawns under it; whoever stands in it when it fires is launched toward that orb and
-// must jump again in the air (829616) to take it. Taken = Flare Absorption 829613 on a player whose fire is the orb (or the
-// orb loses 829612) → grey ×; the orb explodes on the raid ≈ 2.6 s later (10350013).
+// must jump again in the air (829616) to take it. TAKEN = Flare Absorption 829613 on a player whose fire is the orb (nothing
+// else) → grey ×, counted. FALLEN = the orb got 829614 (fall signal), or lost 829612 / despawned with no 829613 within
+// OrbTakeGraceMs: NOT counted, stays drawn RED until its explosion 10350013 (spawned near it, gone again ≈ 2.9 s after the
+// 829612 removal; fallback OrbFallBoomMs) and counts as "still up" for the boss card. Recording 195120: orb 4 got 829614 at
+// 438.6, lost 829612 at 444.4 with no absorption, exploded at (0,12) 446.7–447.35 → the row must read 4/5, not 5/5.
 //   Orb number = the order the game called it (829618 start order). An orb not called yet has no number — except the last
 //   one, which can only be number 5.
-//   Map: orange numbered suns from spawn until 829612 leaves the orb or it despawns (a call never hides one); every
+//   Map: orange numbered suns from spawn until taken (grey ×) or, fallen (red), until its explosion (a call never hides one); every
 //   pending strike circle yellow under them, the CURRENT one (next to fire) stronger + "STAND n".
 //   Boss red circle = warn 1035001501 (Sky Awakening, Ø 120, 8.5 s): whole-map red tint + "BOSS n", orbs still up turn red;
 //   a card for EVERYONE only while it runs AND an orb is still up (together they kill); with no orb left the row just counts.
 internal sealed partial class MidnightSun
 {
-    private struct OrbSt { public long Uuid, Called; public float X, Z; public bool Taken; public int Num; }
+    // Taken = absorbed by a player (counted); Fallen = 829614 / lost without an absorption; GoneAt = 829612 removed or
+    // despawned (0 = still up); Boom = its explosion was seen near it; Done = gone for good (taken, or fallen + exploded).
+    private struct OrbSt { public long Uuid, Called, GoneAt; public float X, Z; public bool Taken, Fallen, Boom, Done; public int Num; }
+    private const long OrbTakeGraceMs = 500, OrbFallBoomMs = 3500;
+    private const float OrbBoomNearM = 4f;
     private readonly List<OrbSt> _orbs = new();
     private bool _skyOn;
     private long _skyLastStrike;           // orb uuid of the last strike circle that fired (JUMP AGAIN target)
@@ -44,17 +51,20 @@ internal sealed partial class MidnightSun
             if (up) anyUp = true;
             var o = _orbs[k];
             if (o.Called == 0 && BuffOn(e.Uuid, BOrbCalled, out var cb)) o.Called = StartOf(cb);
-            if (!up && !o.Taken) o.Taken = true;
+            if (!up && o.GoneAt == 0) o.GoneAt = _now;
+            if (!o.Fallen && !o.Taken && HasBuff(e.Uuid, BOrbFall)) { o.Fallen = true; Log?.Invoke("orb falls (829614)"); }
             _orbs[k] = o;
         }
         for (int k = 0; k < _orbs.Count; k++)
-            if (!_orbs[k].Taken && !TryEnt(_orbs[k].Uuid, out _)) { var o = _orbs[k]; o.Taken = true; _orbs[k] = o; }   // despawned
+            if (_orbs[k].GoneAt == 0 && !TryEnt(_orbs[k].Uuid, out _)) { var o = _orbs[k]; o.GoneAt = _now; _orbs[k] = o; }   // despawned
         bool dom = false;
         foreach (var e in _f.Ents) if (e.Base == SkyDomain && HasBuff(e.Uuid, BSky)) { dom = true; break; }
         long bossEnd = 0, bossStart = 0;
         if (WarnFor(WBossCircle, 0, _now - BossCircleMs, _now, out var bw)) { bossStart = bw.Tick; bossEnd = bw.Tick + BossCircleMs; }
-        if (!anyUp && !dom && bossEnd == 0 && !_skyOn) return;
-        if (!anyUp && !dom && bossEnd == 0)
+        bool falling = false;                                    // a fallen orb that has not exploded yet keeps the phase on
+        foreach (var o in _orbs) if (o.Fallen && !o.Done && !o.Taken) { falling = true; break; }
+        if (!anyUp && !dom && bossEnd == 0 && !falling && !_skyOn) return;
+        if (!anyUp && !dom && bossEnd == 0 && !falling)
         {
             Log?.Invoke($"sky phase end ({TakenCount()}/{OrbCount} orbs taken)");
             ResetSky();
@@ -69,6 +79,7 @@ internal sealed partial class MidnightSun
         {
             if (b.Id != BAbsorbed) continue;
             int k = OrbIndex(b.Fire);
+            if (k >= 0 && !_orbs[k].Taken) { var o = _orbs[k]; o.Taken = true; o.Fallen = false; _orbs[k] = o; }   // the ONLY "taken"
             long ex = StartOf(b) + OrbExplodeMs;
             if (ex <= _now) continue;
             if (ex > explEnd) { explEnd = ex; absorber = b.Target; absorbedNum = k >= 0 ? NumOf(k) : 0; }
@@ -76,6 +87,7 @@ internal sealed partial class MidnightSun
                 Card("ms:sky:abs", 7, L("rm.mech.ms.n.flareOrbs"), F1("rm.mech.ms.absorbed", k >= 0 ? NumOf(k) : 0),
                      L("rm.mech.ms.absLine"), COrange, false, StartOf(b), ex);
         }
+        SkyFallen();
 
         // Strike circles: the next one to fire = current.
         int cur = -1; long curFire = long.MaxValue; float curX = 0f, curZ = 0f; long curStart = 0;
@@ -116,11 +128,11 @@ internal sealed partial class MidnightSun
         for (int k = 0; k < _orbs.Count; k++)
         {
             var o = _orbs[k];
-            if (o.Taken) { Mark(MsShapeKind.Cross, o.X, o.Z, CGrey); continue; }
+            if (o.Taken || o.Done) { Mark(MsShapeKind.Cross, o.X, o.Z, CGrey); continue; }
             upCount++;
             int n = NumOf(k);
             if (n > 0 && (firstUp == 0 || n < firstUp)) firstUp = n;
-            Mark(MsShapeKind.Sun, o.X, o.Z, bossEnd > _now ? CRed : COrange, n > 0 ? Digit(n) : null);
+            Mark(MsShapeKind.Sun, o.X, o.Z, bossEnd > _now || o.Fallen ? CRed : COrange, n > 0 ? Digit(n) : null);
         }
         if (bossEnd > _now)
         {
@@ -143,6 +155,28 @@ internal sealed partial class MidnightSun
             Row("ms:sky", label, COrange, 440, curStart, curFire, OrbDetail(curNum, cur));
         else
             Row("ms:sky", label, COrange, 440);
+    }
+
+    // Not taken: lost 829612 / despawned without an absorption for OrbTakeGraceMs → fallen; a fallen orb is done once its
+    // explosion 10350013 was seen within OrbBoomNearM of it and is gone again (or OrbFallBoomMs after it went, if never seen).
+    private void SkyFallen()
+    {
+        for (int k = 0; k < _orbs.Count; k++)
+        {
+            var o = _orbs[k];
+            if (o.Taken || o.Done) continue;
+            if (!o.Fallen && o.GoneAt != 0 && _now - o.GoneAt > OrbTakeGraceMs) { o.Fallen = true; Log?.Invoke($"orb {o.Num} fell (no absorption)"); }
+            if (o.Fallen)
+            {
+                bool near = false;
+                foreach (var e in _f.Ents)
+                    if (e.Base == OrbBoom && e.HasPos && InCircle(e.X, e.Z, o.X, o.Z, OrbBoomNearM)) { near = true; break; }
+                if (near) o.Boom = true;
+                else if (o.Boom || (o.GoneAt != 0 && _now - o.GoneAt > OrbFallBoomMs))
+                { o.Done = true; Log?.Invoke($"orb {o.Num} exploded ({(o.Boom ? "10350013 seen" : "timeout")})"); }
+            }
+            _orbs[k] = o;
+        }
     }
 
     private int OrbIndex(long uuid)

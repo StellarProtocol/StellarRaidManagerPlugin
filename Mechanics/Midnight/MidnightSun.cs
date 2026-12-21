@@ -26,14 +26,14 @@ internal sealed partial class MidnightSun
     internal const int Vortex = 103509, LcA = 103508, LcB = 103511;
     internal const int Domain = 10350021, Pillar = 10350052, Yellow = 10350029;
     internal const int PhK = 103501, PhS = 103502, PhL = 103503, PhB = 103504;
-    internal const int Orb = 10350012, SkyDomain = 10350017, Strike = 829653;
+    internal const int Orb = 10350012, SkyDomain = 10350017, Strike = 829653, OrbBoom = 10350013;   // OrbBoom: an orb's raid explosion
     internal const int DropHost = 10350019, SpotHost = 10350005, StripCaster = 1000;
 
     internal const int BVortex = 829623, BVortexBar = 829658, BLcActive = 829635, BPull = 829624, BExpand = 829627,
                        BMeteor = 829626, BDomain = 829633, BYellowEnd = 829643, BPillar = 829620, BYellow = 829644,
                        BHits = 829604, BStacks = 829602, BUltSin = 829603, BMarkFake = 829640, BMarkReal = 829641,
                        BPraise = 829607, BTank = 829639, BFragile = 829654, BStripMark = 829609, BOrbUp = 829612,
-                       BOrbCalled = 829618, BStrike = 829653, BAbsorbed = 829613, BAir = 829616, BSky = 829621;
+                       BOrbCalled = 829618, BStrike = 829653, BAbsorbed = 829613, BAir = 829616, BSky = 829621, BOrbFall = 829614;   // 829614: the orb falls (not taken)
 
     internal const long WExpand = 829627, WDrop = 1035001901, WYellow = 1035002901, WSpot = 1035000501,
                         WPhK = 109051101, WPhS = 109061101, WPhL = 109071101, WPhB = 109081101,
@@ -43,10 +43,10 @@ internal sealed partial class MidnightSun
     /// <summary>Config ids the sources must deliver (besides every player).</summary>
     internal static readonly int[] Bases =
         { Boss, BossB, BossC, Vortex, LcA, LcB, Domain, Pillar, Yellow, PhK, PhS, PhL, PhB, Orb, SkyDomain, Strike, DropHost,
-          SpotHost, StripCaster };
+          SpotHost, StripCaster, OrbBoom };
     internal static readonly int[] BuffIds =
         { BVortex, BVortexBar, BLcActive, BPull, BExpand, BMeteor, BDomain, BYellowEnd, BPillar, BYellow, BHits, BStacks, BUltSin,
-          BMarkFake, BMarkReal, BPraise, BTank, BFragile, BStripMark, BOrbUp, BOrbCalled, BStrike, BAbsorbed, BAir, BSky };
+          BMarkFake, BMarkReal, BPraise, BTank, BFragile, BStripMark, BOrbUp, BOrbCalled, BStrike, BAbsorbed, BAir, BSky, BOrbFall };
     internal static readonly long[] WarnShows =
         { WExpand, WDrop, WYellow, WSpot, WPhK, WPhS, WPhL, WPhB, WTank, WStrike, WBossCircle };
     internal static readonly int[] CastSkills = { CStripA, CStripB, CPhK2, CPhS2, CPhL2, CPhB2 };
