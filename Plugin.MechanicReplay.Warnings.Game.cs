@@ -156,8 +156,10 @@ public sealed partial class Plugin
         sl.Scale = box ? new Vector3(w.ScaleX, RpWnBoxY, w.ScaleZ) : new Vector3(r / RpWnFanUnit, RpWnFanY, r / RpWnFanUnit);
         string path = box ? RpWnFxBox : RpWnFxFan;
         long uid;
-        try { uid = _rpFxAddAt!(mgr, _rpWnCarrier!, path, RpDbDefaultPoint, at - _rpWnCarrierAt, Quaternion.Euler(0f, yaw, 0f)); }
+        bool blk;
+        try { uid = RpFxAddGuarded(mgr, _rpWnCarrier!, path, RpDbDefaultPoint, at - _rpWnCarrierAt, Quaternion.Euler(0f, yaw, 0f), "warning decal", out blk); }   // FxGuard.cs
         catch (Exception ex) { RpWnGameDead($"AddWeaponEffect '{path}' failed: {ex.InnerException?.Message ?? ex.Message}"); return false; }
+        if (blk) return false;                                      // paused / cap: try on a later tick
         if (uid == 0) { RpWnGameDead($"AddWeaponEffect '{path}' returned no effect"); return false; }
         try { _rpFxSetScale!(mgr, uid, sl.Scale); } catch { }       // ctx.Scale + OffsetModel None (Runes.cs)
         int count = look.Count > 0 ? look.Count : w.Count;

@@ -86,6 +86,7 @@ public sealed partial class Plugin
     // ── spawn / remove ────────────────────────────────────────────────────────────────────────────────────────────
     private void ApplyReplayWorld()
     {
+        RpFxArmRebuild();                                      // FxGuard.cs: world / chip change → one rebuild window even while paused
         var set = _rpObj;
         bool want = _rp != null && set != null && _rpObjects && _rpHasAnchor && _devMode;
         if (!want) { RemoveReplayWorld(); return; }

@@ -167,6 +167,7 @@ public sealed partial class Plugin
         RpFieldsInit();                                        // Fields.cs: ground-zone slots (Mechanic objects)
         RpPskDiag();                                           // PlayerSkills.cs: one show-data check line
         RpTipsClear();                                         // Tips.cs: announcement cursor from the start
+        RpFxArmRebuild();                                      // FxGuard.cs: the first state is built even while paused
         RpBuildView();
         _mechMapPaintedVersion = int.MinValue;
         _services.Log.Info($"[MechReplay] loaded {Path.GetFileName(path)}: scene {data.Scene}, {data.Ents.Length} entities, " +
@@ -188,6 +189,7 @@ public sealed partial class Plugin
         RpCfxSummary(); RpCfxClear();                          // SkillFx.cs: one summary line, clip effects off
         RpWpSummary();                                         // Players.Weapon.cs: one line (drawn per route, failed, reverts)
         RpFieldsClear();                                       // Fields.cs: ground-zone effects + models
+        RpFxGuardReset();                                     // FxGuard.cs: one summary line; failure cache + rebuild window go
         RpHpClear();                                           // Vitals.cs: game overhead titles released, our bars hidden
         RpWarningsClear();                                     // Warnings.cs: our warning meshes
         RpLinksClear();                                        // Links.cs: our link-line beams
@@ -236,6 +238,7 @@ public sealed partial class Plugin
         if (_rp == null) return;
         RpAdvance();
         _rpT = Math.Clamp(ms, 0, _rp.DurationMs);
+        RpFxArmRebuild();                                      // FxGuard.cs: a seek rebuilds the effects once, even while paused
         if (_rpPlaying) _rpClock.Restart();
         // The map follows within one 10 Hz tick: a slider drag calls this every frame, so no view build here.
     }

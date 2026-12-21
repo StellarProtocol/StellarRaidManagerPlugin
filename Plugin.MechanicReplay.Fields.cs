@@ -139,7 +139,7 @@ public sealed partial class Plugin
         for (int k = 0; k < kind.Fx.Length && k < f.Fx.Length; k++)
         {
             var d = kind.Fx[k];
-            try { f.Fx[k] = _rpFxAddAt!(mgr, f.Model!, d.Path, d.Point, d.Off, d.Rot); }
+            try { f.Fx[k] = RpFxAddGuarded(mgr, f.Model!, d.Path, d.Point, d.Off, d.Rot, "ground zone", out _); }   // FxGuard.cs
             catch (Exception ex) { _services.Log.Warning($"[MechReplay] ground zone {f.Ent.Base}: AddWeaponEffect '{d.Path}' failed: {ex.InnerException?.Message ?? ex.Message}"); continue; }
             if (f.Fx[k] != 0 && d.Scaled) { try { _rpFxSetScale!(mgr, f.Fx[k], d.Scale); } catch { } }
         }

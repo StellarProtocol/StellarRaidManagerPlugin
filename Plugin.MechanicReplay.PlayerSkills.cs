@@ -250,8 +250,10 @@ public sealed partial class Plugin
             mgr ??= StellarInterop.GetSingleton(_rpFxMgrType!);
             if (mgr == null) return;
             spawned++;
-            try { l.Uid = _rpFxAddAt!(mgr, l.Model, l.Def.Path, l.Def.Point, l.Def.Off, l.Def.Rot); }
+            bool blk;
+            try { l.Uid = RpFxAddGuarded(mgr, l.Model, l.Def.Path, l.Def.Point, l.Def.Off, l.Def.Rot, "player skill", out blk); }   // FxGuard.cs
             catch (Exception ex) { l.EndAt = 0; _services.Log.Warning($"[MechReplay] player skill {l.Skill}: AddWeaponEffect '{l.Def.Path}' failed: {ex.InnerException?.Message ?? ex.Message}"); continue; }
+            if (l.Uid == 0 && !blk) { l.EndAt = 0; continue; }   // failed: dropped next tick, never retried (the crash: retried every tick)
             if (l.Uid != 0 && l.Def.Scaled) { try { _rpFxSetScale!(mgr, l.Uid, l.Def.Scale); } catch { } }
         }
     }

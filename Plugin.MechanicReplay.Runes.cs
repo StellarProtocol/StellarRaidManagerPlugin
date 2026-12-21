@@ -98,12 +98,14 @@ public sealed partial class Plugin
             int lit = _rpRingLit[i];
             int wantLit = model == null ? 0 : lit >= 829513 && lit <= 829515 ? 1 : lit >= 829521 && lit <= 829523 ? 4 : 0;
 
-            if (wantBase != _rpFxBaseOn[i])
+            // Spawning only while playing or in a rebuild window (FxGuard.cs) and with room for a whole unit (4 base glyphs).
+            bool canSpawn = RpFxSpawnAllowed() && RpFxQuotaLeft() >= 4;
+            if (wantBase != _rpFxBaseOn[i] && (!wantBase || canSpawn))
             {
                 if (wantBase) RpFxSpawnBase(i, model!); else RpFxRemoveBase(i);
                 if (_rpFxDead) return;
             }
-            if (wantLit != _rpFxLitRune[i])
+            if (wantLit != _rpFxLitRune[i] && (wantLit == 0 || canSpawn))
             {
                 RpFxRemove(ref _rpFxLit[i]);
                 _rpFxLitRune[i] = 0;
@@ -143,8 +145,10 @@ public sealed partial class Plugin
     private bool RpFxAddOne(object mgr, object model, string path, Vector3 off, float yaw, out long uid)
     {
         uid = 0;
-        try { uid = _rpFxAdd!(mgr, model, path, off, Quaternion.Euler(0f, yaw, 0f)); }
+        bool blk = false;
+        try { uid = RpFxAddGuarded(mgr, model, path, RpFxPoint, off, Quaternion.Euler(0f, yaw, 0f), "rune glyph", out blk); }   // FxGuard.cs
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] rune glyph AddWeaponEffect failed: {ex.InnerException?.Message ?? ex.Message} — glyphs off"); }
+        if (uid == 0 && blk) return false;                     // paused / cap: not now (no "glyphs off")
         if (uid != 0)
         {
             // Once per uid, at spawn — never polled. A failure leaves the glyph at native size (still useful), logged once.

@@ -222,7 +222,7 @@ public sealed partial class Plugin
     private HudElement RpInRow(string labelKey, string helpKey, string statusKey, Func<bool> get, Action<bool> set,
         Func<bool>? avail = null)
         => SettingRow(labelKey, RpLabelW, RpTip(labelKey, RpInSection, helpKey), avail, false,
-            OnOffChip(avail == null ? get : () => avail() && get(), set, avail),
+            OnOffChip(avail == null ? get : () => avail() && get(), v => { RpFxArmRebuild(); set(v); }, avail),   // FxGuard.cs: a chip change may rebuild effects while paused
             new TextElement(avail == null ? () => _loc.T(statusKey) : () => _loc.T(avail() ? statusKey : "rm.mech.replay.in.missing"),
                 Color: () => MutedColor(), NoWrap: true) { Ellipsize = true });
 

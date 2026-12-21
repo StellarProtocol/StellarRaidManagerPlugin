@@ -207,7 +207,7 @@ public sealed partial class Plugin
     private long RpDbSpawn(object mgr, object model, RpDbFx d, int buffId, int rec, bool dm)
     {
         long uid = 0;
-        try { uid = _rpFxAddAt!(mgr, model, d.Path, d.Point, d.Off, d.Rot); }
+        try { uid = RpFxAddGuarded(mgr, model, d.Path, d.Point, d.Off, d.Rot, dm ? "mechanic dummy" : "debuff", out _); }   // FxGuard.cs
         catch (Exception ex)
         {
             if (_rpDbFailLogged.Add(buffId)) _services.Log.Warning($"[MechReplay] debuff {buffId}: AddWeaponEffect '{d.Path}' failed: {ex.InnerException?.Message ?? ex.Message}");
