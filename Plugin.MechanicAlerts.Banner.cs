@@ -37,8 +37,10 @@ public sealed partial class Plugin
         public bool DangerTile;            // MOVE OFF: Danger caption + ring, never a timer
         public bool Sample;                // layout-edit sample: fixed "8.0s"
         // Moonveil Hide and Seek card (Plugin.MechanicAlerts.Moonveil.cs): caption colour override (the prop colour), ring
-        // mode (0 = mechanic colour as usual, 1 = theme Danger, 2 = theme Success — the game's verdict, theme-live) and the
-        // optional THIRD line (rich text, "" = none → the normal two-line card).
+        // mode (0 = mechanic colour as usual, 1 = theme Danger, 2 = theme Success — the game's verdict, theme-live, 3 = the
+        // mechanic colour at EVERY time: ring and timer never turn Danger in the last 3 s — Midnight Sun's yellow "warning,
+        // not danger yet" card, prototype twilight-p2-judgment.html) and the optional THIRD line (rich text, "" = none →
+        // the normal two-line card).
         public bool HasCapColor;
         public ColorRgba CapColor;
         public int  RingMode;
@@ -141,7 +143,7 @@ public sealed partial class Plugin
     private bool AnyBanner()
     {
         if (DangerBanner() != null || RingBanner() != null || SpinBanner() != null || MirrorBanner() != null
-            || MoonveilBanner() != null || HideSeekBanner() != null || TwilightBanner() != null) return true;
+            || MoonveilBanner() != null || HideSeekBanner() != null || TwilightBanner() != null || MidnightBanner(0) != null) return true;
         foreach (var b in _banners) if (BannerLive(b) && !MvHideOnMe(b)) return true;
         return false;
     }
@@ -163,6 +165,11 @@ public sealed partial class Plugin
         if (hs != null) { if (i == 0) return hs; i--; }
         var te = TwilightBanner();                              // Twilight's Edge Scissor Chop / Frontal Cleave next
         if (te != null) { if (i == 0) return te; i--; }
+        for (int m = 0; m < 2; m++)                             // Twilight Phase II Midnight Sun cards (Plugin.MechanicAlerts.Midnight.cs)
+        {
+            var ms = MidnightBanner(m);
+            if (ms != null) { if (i == 0) return ms; i--; }
+        }
         int k = 0;
         foreach (var b in _banners)
             if (BannerLive(b) && !MvHideOnMe(b) && k++ == i) return b;

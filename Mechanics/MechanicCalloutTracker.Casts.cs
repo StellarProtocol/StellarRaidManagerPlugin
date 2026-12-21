@@ -26,16 +26,18 @@ internal sealed partial class MechanicCalloutTracker
         public readonly float X, Z, Facing;
         public readonly int   CastUuid;        // ZStateSkillComp.curSkillUuid_ (0 = unavailable → AttrSkillId fallback)
         public readonly string FacingSrc;      // "rot" = caster model rotation read at detection; "rot-scan"/"attr" = scan; "" = none
+        public readonly long  Seq;             // grows with every sampled cast (the Midnight Sun live source sends newer ones)
         public McCast(long caster, int skillId, long tick, bool hasPos = false, float x = 0f, float z = 0f,
-                      float facing = float.NaN, int castUuid = 0, string facingSrc = "")
+                      float facing = float.NaN, int castUuid = 0, string facingSrc = "", long seq = 0)
         {
             Caster = caster; SkillId = skillId; Tick = tick; HasPos = hasPos; X = x; Z = z; Facing = facing;
-            CastUuid = castUuid; FacingSrc = facingSrc;
+            CastUuid = castUuid; FacingSrc = facingSrc; Seq = seq;
         }
     }
 
     private const int MaxCastLog = 64;   // upstream MAX_SKILL_CAST_LOG
     private readonly List<McCast> _casts = new();
+    private long _castSeqN;                // McCast.Seq source (never reset: a new scene keeps counting up)
     private readonly Dictionary<long, (int Id, int Uuid)> _castState = new();
 
     private void SampleCasts()
@@ -59,7 +61,7 @@ internal sealed partial class MechanicCalloutTracker
                 if (TryGoPos(e.GoComp, out var lp) && !(lp.x == 0f && lp.z == 0f)) { hasPos = true; x = lp.x; z = lp.z; }
                 if (TryGoYaw(e.GoComp, out float yaw)) { facing = yaw; src = "rot"; }
             }
-            _casts.Add(new McCast(e.Uuid, id, now, hasPos, x, z, facing, uuid, src));
+            _casts.Add(new McCast(e.Uuid, id, now, hasPos, x, z, facing, uuid, src, ++_castSeqN));
             CastsSeen++;                                  // developer readout (Readout.cs)
             if (_casts.Count > MaxCastLog) _casts.RemoveAt(0);
         }

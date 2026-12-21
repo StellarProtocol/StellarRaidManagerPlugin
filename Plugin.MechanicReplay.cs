@@ -148,6 +148,7 @@ public sealed partial class Plugin
         _rp = data;
         _rpT = 0; _rpPlaying = false; _rpClock.Reset();
         _rpScene = _mechTracker.CurrentSceneId;
+        RpViewReset();                                         // Callouts.cs: View as = the recorder again
         _rpViewBuiltT = -1; _rpViewPainted = -1;
         _rpTicks?.Paint(data.Events, data.DurationMs, RpTickInset);
         RpBuildEventOptions();
@@ -159,12 +160,14 @@ public sealed partial class Plugin
         RpPlayersInit();                                       // Players.cs: slots only — the tick summons
         RpActorsInit();                                        // Actors.cs: boss / adds slots — the tick spawns
         RpDebuffsInit();                                       // Debuffs.cs: monster-sourced buffs mapped onto those slots
+        RpDummiesInit();                                      // Dummies.cs: non-player mechanic dummies + their buff records
         RpLinksInit();                                         // Links.cs: Phantom Ring link lines between those slots
         RpHpInit();                                            // Vitals.cs: HP bars + boss bar (after the slots)
         RpDmgInit();                                           // DamageNumbers.cs: uuid → player slot
         RpFieldsInit();                                        // Fields.cs: ground-zone slots (Mechanic objects)
         RpPskDiag();                                           // PlayerSkills.cs: one show-data check line
         RpTipsClear();                                         // Tips.cs: announcement cursor from the start
+        RpFxArmRebuild();                                      // FxGuard.cs: the first state is built even while paused
         RpBuildView();
         _mechMapPaintedVersion = int.MinValue;
         _services.Log.Info($"[MechReplay] loaded {Path.GetFileName(path)}: scene {data.Scene}, {data.Ents.Length} entities, " +
@@ -181,13 +184,17 @@ public sealed partial class Plugin
         RpCamEnd("replay unload");                             // Camera.cs: the free camera ends with the replay
         RpTownRestore("replay unload", raidGoing: true);      // Map.Town.cs: town back (the map is released below)
         RpDebuffsClear();                                      // Debuffs.cs: buff effects off BEFORE their models go
+        RpDummiesClear();                                     // Dummies.cs: carriers (their effects went just above)
         RpPskClear();                                          // PlayerSkills.cs: skill effects off BEFORE their models go
         RpCfxSummary(); RpCfxClear();                          // SkillFx.cs: one summary line, clip effects off
         RpWpSummary();                                         // Players.Weapon.cs: one line (drawn per route, failed, reverts)
+        RpClipSummary();                                       // Clips.cs: loaded / missing / pending named clips
         RpFieldsClear();                                       // Fields.cs: ground-zone effects + models
+        RpFxGuardReset();                                     // FxGuard.cs: one summary line; failure cache + rebuild window go
         RpHpClear();                                           // Vitals.cs: game overhead titles released, our bars hidden
         RpWarningsClear();                                     // Warnings.cs: our warning meshes
         RpLinksClear();                                        // Links.cs: our link-line beams
+        RpCalloutsOff();                                       // Callouts.cs: the list / cards back to live
         RpTipsClear();                                         // Tips.cs: the fallback banner
         RemoveReplayWorld();                                   // World.cs: recycle models, drop the per-frame tick
         RpPlayersClear("unload");                              // Players.cs: release every player summon
@@ -232,6 +239,7 @@ public sealed partial class Plugin
         if (_rp == null) return;
         RpAdvance();
         _rpT = Math.Clamp(ms, 0, _rp.DurationMs);
+        RpFxArmRebuild();                                      // FxGuard.cs: a seek rebuilds the effects once, even while paused
         if (_rpPlaying) _rpClock.Restart();
         // The map follows within one 10 Hz tick: a slider drag calls this every frame, so no view build here.
     }
@@ -252,6 +260,7 @@ public sealed partial class Plugin
             // A scene change / loading screen / Developer Mode off ends the replay (the world models belong to the scene).
             if (!_devMode || !MechInWorld || _mechTracker.CurrentSceneId != _rpScene) { UnloadReplay(); return; }
             RpAdvance();
+            RpCalloutsTick();                                  // Callouts.cs: Midnight Sun rules on the recording (View as)
             RpBuildView();
             RpWorldTick();                                     // World.cs: model load → place (10 Hz part)
             RpPlayersTick();                                   // Players.cs: summons follow the recording
@@ -262,6 +271,7 @@ public sealed partial class Plugin
             RpHpTick();                                        // Vitals.cs: HP bars + boss bar
             RpDmgTick();                                       // DamageNumbers.cs: the game's numbers over hit players
             RpFieldsTick();                                    // Fields.cs: ground zones
+            RpDummiesTick();                                 // Dummies.cs: mechanic-dummy carriers (effects: RpDebuffsTick)
             RpDebuffsTick();                                   // Debuffs.cs: the game's buff effects on those models
             RpLinksTick();                                     // Links.cs: link lines between those models
             RpWarningsTick();                                  // Warnings.cs: the recorded danger areas
@@ -281,7 +291,7 @@ public sealed partial class Plugin
         int t = (int)_rpT;
         if (t == _rpViewBuiltT && _rpPlayers == _rpViewPlayers && _rpView != null) return;
         _rpViewBuiltT = t; _rpViewPlayers = _rpPlayers;
-        _rpView = _mechTracker.BuildReplayMap(_rp, t, _rpPlayers);
+        _rpView = _mechTracker.BuildReplayMap(_rp, t, _rpPlayers, RpViewUuid());   // white arrow = View as (Callouts.cs)
         _rpViewVersion++;
     }
 

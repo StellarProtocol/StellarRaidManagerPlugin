@@ -43,6 +43,7 @@ public sealed partial class Plugin
     };
 
     private RpObjSet? _rpObj;                                 // the loaded recording's set (null = none)
+    private bool[] _rpObjPresent = Array.Empty<bool>();      // per _rpObj.Bases index: the recording has that entity
     private Vector3 _rpCentre;
     private string _rpMapAddr = "", _rpMapScene = "";         // "scenes/dng_raid_004" / "dng_raid_004"; "" = no map
     private string _rpSceneName = "";
@@ -64,6 +65,19 @@ public sealed partial class Plugin
     {
         var d = _rp!;
         _rpObj = RpObjSetFor(d.Scene);
+        // Only the listed bases that ACTUALLY appear in this recording (user 12-22: the Midnight Sun recording 195120 has no
+        // 103401–03 ring entity, yet the Phase I rings were always spawned for scenes 13031–13033). World.cs then keeps a
+        // model out only while an entity of that base is alive at the replay time (spawn → despawn, follows a seek).
+        if (_rpObj != null)
+        {
+            _rpObjPresent = new bool[_rpObj.Bases.Length];
+            var have = new List<int>();
+            for (int i = 0; i < _rpObj.Bases.Length; i++)
+                if (d.Of(_rpObj.Bases[i]).Length > 0) { _rpObjPresent[i] = true; have.Add(_rpObj.Bases[i]); }
+            _services.Log.Info($"[MechReplay] mechanic models: {(have.Count > 0 ? string.Join("/", have) : "none")} from the recording " +
+                               $"({have.Count} of {_rpObj.Bases.Length} listed)");
+            if (have.Count == 0) _rpObj = null;
+        }
         _rpSceneName = d.SceneName;
         if (_rpSceneName.Length == 0) try { _rpSceneName = _services.GameData.World.GetScene(d.Scene)?.Name ?? ""; } catch { }
         if (_rpSceneName.Length == 0) _rpSceneName = d.Scene.ToString();

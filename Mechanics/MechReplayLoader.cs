@@ -114,7 +114,7 @@ internal static partial class MechReplayLoader
         if (ev.SequenceEqual("pos"u8)) Pos(st, s, t);
         else if (ev.SequenceEqual("buff_add"u8)) BuffAdd(st, s, t);
         else if (ev.SequenceEqual("buff_remove"u8)) BuffRemove(st, s, t);
-        else if (ev.SequenceEqual("buff_change"u8)) DebuffTargets(st, s, t);   // Events.cs: only a changed target list matters
+        else if (ev.SequenceEqual("buff_change"u8)) { DebuffTargets(st, s, t); MsBuffChange(st, s, t); }   // Events.cs: target list · Midnight.cs: layer
         else if (ev.SequenceEqual("buff_fx"u8)) BuffFx(st, s);
         else if (ev.SequenceEqual("cast"u8)) Cast(st, s, t);
         else if (ev.SequenceEqual("ent_spawn"u8)) Spawn(st, s, t);
@@ -167,6 +167,7 @@ internal static partial class MechReplayLoader
         if (b == null) return;
         if (b.E.DespawnT != int.MaxValue) b.E.DespawnT = int.MaxValue;   // seen again after a despawn / scene change
         if (TryLong(s, "\"base\":"u8, out long bs)) b.E.Base = (int)bs;
+        if (TryLong(s, "\"own\":"u8, out long own) && own != 0) b.E.Own = own;   // top summoner (Dummies.cs: player-owned?)
         if (b.E.IsPlayer || b.E.IsMonster)                // players, and named monsters (the boss: "Lampsis")
         {
             var nm = Str(s, "\"name\":\""u8);
@@ -183,6 +184,7 @@ internal static partial class MechReplayLoader
             if (kv.Key.Item1 == u) { var r = st.Buffs[kv.Value]; r.End = t; st.Buffs[kv.Value] = r; }
         if (st.OpenBuffs.Count > 0) RemoveOpenFor(st, u);
         if (st.OpenDebuffs.Count > 0) DebuffsEndFor(st, u, t);   // Events.cs
+        MsEndFor(st, u, t);                                     // Midnight.cs
     }
 
     private static void RemoveOpenFor(State st, long u)
@@ -197,6 +199,7 @@ internal static partial class MechReplayLoader
     private static void Cast(State st, ReadOnlySpan<byte> s, int t)
     {
         if (!TryLong(s, "\"u\":"u8, out long u) || !TryLong(s, "\"skill\":"u8, out long sk)) return;
+        MsCastLine(st, s, t, u, (int)sk);                  // Midnight.cs: rule casts of ANY caster type, with the pose
         if (!st.Ents.TryGetValue(u, out var b) || !b.E.IsMonster) return;
         (b.CastT ??= new List<int>()).Add(t);
         (b.CastSkill ??= new List<int>()).Add((int)sk);
@@ -234,6 +237,7 @@ internal static partial class MechReplayLoader
         if (st.OpenBuffs.TryGetValue(key, out int old))   // same buff uuid, new id: the old one ended here
         { var r = st.Buffs[old]; r.End = t; st.Buffs[old] = r; st.OpenBuffs.Remove(key); }
         DebuffAdd(st, s, t, u, (int)bu, (int)id);          // Events.cs: monster-sourced buffs (Debuff effects)
+        MsBuffAdd(st, s, t, u, (int)bu, (int)id);          // Midnight.cs: Midnight Sun rule buffs (layer, fire, create)
         if (!BuffIds.Contains((int)id)) return;
         st.OpenBuffs[key] = st.Buffs.Count;
         st.Buffs.Add(new ReplayBuff { Target = u, Id = (int)id, Start = t, End = int.MaxValue, Fx = Ints(s, "\"fx\":["u8) });
@@ -268,6 +272,7 @@ internal static partial class MechReplayLoader
         if (!TryLong(s, "\"u\":"u8, out long u) || !TryLong(s, "\"bu\":"u8, out long bu)) return;
         var key = (u, (int)bu);
         DebuffEnd(st, key, t);                             // Events.cs
+        MsBuffRemove(st, key, t);                          // Midnight.cs
         if (!st.OpenBuffs.TryGetValue(key, out int i)) return;
         var r = st.Buffs[i]; r.End = t; st.Buffs[i] = r;
         st.OpenBuffs.Remove(key);
@@ -330,6 +335,7 @@ internal static partial class MechReplayLoader
         d.Markers = st.Markers.ToArray();
         FinishEvents(d, st);                               // Events.cs: debuffs + warnings
         FinishVitals(d, st);                               // Vitals.cs: HP, deaths, player casts, hits, NPCs / pets / zones
+        FinishMidnight(d, st);                             // Midnight.cs: Midnight Sun rule buffs + casts
         if (st.LocalX.Count > 0)
         {
             st.LocalX.Sort(); st.LocalZ.Sort();

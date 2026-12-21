@@ -91,8 +91,10 @@ public sealed partial class Plugin
             int free = RpLnFree();
             if (free < 0) continue;                            // pool full: shown once one ends
             long uid;
-            try { uid = _rpFxAddAt(mgr, start, RpLnFxPath, RpLnPoint, Vector3.zero, Quaternion.identity); }
+            bool blk;
+            try { uid = RpFxAddGuarded(mgr, start, RpLnFxPath, RpLnPoint, Vector3.zero, Quaternion.identity, "link line", out blk); }   // FxGuard.cs
             catch (Exception ex) { RpLnFallback($"AddWeaponEffect failed: {ex.InnerException?.Message ?? ex.Message}"); return; }
+            if (blk) continue;                                 // paused / cap / known failure: not now
             spawned++;
             if (uid == 0) { RpLnFallback("AddWeaponEffect returned no effect"); return; }
             if (_rpLnTryAt == 0) _rpLnTryAt = now;

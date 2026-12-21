@@ -43,7 +43,7 @@ internal static partial class MechReplayLoader
     }
 
     // Ticks: each wheel start; Phantom Ring = waves of lockout 829435 applications (a gap > 10 s starts a new ring);
-    // Pacman = its fan warns (a gap > 6 s starts a new cast).
+    // Pacman = its fan warns (a gap > 6 s starts a new cast); + the Midnight Sun mechanics (MechReplayLoader.Midnight.cs).
     private static void BuildEvents(ReplayData d, State st)
     {
         var ev = new List<ReplayEvent>();
@@ -63,6 +63,7 @@ internal static partial class MechReplayLoader
             if (t - last > 6000) ev.Add(new ReplayEvent { T = t, Kind = ReplayData.EvPacman, N = ++n });
             last = t;
         }
+        BuildMidnightEvents(d, ev);                            // Midnight.cs: Vortex / Judgment / Phantoms / … (none elsewhere)
         ev.Sort((a, b) => a.T.CompareTo(b.T));
         d.Events = ev.ToArray();
     }

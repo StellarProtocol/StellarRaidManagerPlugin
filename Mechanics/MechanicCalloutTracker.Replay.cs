@@ -54,7 +54,7 @@ internal sealed partial class MechanicCalloutTracker
     }
 
     /// <summary>The replay's minimap at time t (ms since the recording start). Reused view — read it before the next call.</summary>
-    internal MinimapView BuildReplayMap(ReplayData d, int t, bool players)
+    internal MinimapView BuildReplayMap(ReplayData d, int t, bool players, long viewAs = 0)
     {
         var v = _rpMap;
         v.Clear();
@@ -66,24 +66,30 @@ internal sealed partial class MechanicCalloutTracker
             v.HalfX = v.HalfZ = 40f; v.RotationQuarters = 3; v.OriginX = d.CenterX; v.OriginZ = d.CenterZ;
             v.LayoutKey = "replay:" + d.Scene;
         }
-        ReplayEnt? local = d.Ent(d.Local);
+        long me = viewAs != 0 ? viewAs : d.Local;          // "View as" (Plugin.MechanicReplay.Callouts.cs): the white arrow
+        ReplayEnt? local = d.Ent(me);
         bool hasLocal = false; float lx = 0f, lz = 0f;
         if (local != null && local.TrySample(t, out lx, out _, out lz, out _)) hasLocal = true;
 
         if (te)
         {
+            // Rune Wheel bands / overlay only while the Phase I boss is in the recording at t (live rule, Minimap.Twilight.cs).
+            bool p1 = d.FindBase(TeBoss, t) != null;
+            TeWheelGate(v, p1);
             ReplayWheelAt(d, t);
-            if (_rpWheel.Active) v.Wheel = _rpWheel;
+            if (_rpWheel.Active && p1) v.Wheel = _rpWheel;
             ReplayPhantoms(d, t, hasLocal, lx, lz);
             if (_rpPh.Count > 0) PhantomRegions(v, _rpPh, _rpWaveAround, _rpPhOrder, _rpPhCmp ??= new TePhAngleCmp(_rpPh));
         }
 
-        if (te && d.FindBase(TeBoss, t) is { } boss && boss.TrySample(t, out float bx, out _, out float bz, out _))
+        if (te) ReplayMidnightMap(v);                      // Midnight Sun marks while the replay owns the callouts
+        if (te && (d.FindBase(TeBoss, t) ?? d.FindBase(MidnightSun.Boss, t) ?? d.FindBase(MidnightSun.BossB, t) ?? d.FindBase(MidnightSun.BossC, t))
+                is { } boss && boss.TrySample(t, out float bx, out _, out float bz, out _))
             v.Dots.Add(new MinimapDot { X = bx, Z = bz, Slot = 3, Kind = MinimapDotKind.Monster });
         foreach (var e in d.Players)
         {
             if (!players || t < e.SpawnT || t >= e.DespawnT || !e.TrySample(t, out float x, out _, out float z, out float yaw)) continue;
-            bool isLocal = e.Uuid == d.Local;
+            bool isLocal = e.Uuid == me;
             var dot = new MinimapDot { X = x, Z = z, Slot = -1, Kind = isLocal ? MinimapDotKind.Local : MinimapDotKind.Teammate };
             if (isLocal && !float.IsNaN(yaw)) { dot.Facing = yaw; dot.HasFacing = true; }
             v.Dots.Add(dot);

@@ -33,7 +33,7 @@ public sealed partial class Plugin
 {
     private const int RpDbMax = 32, RpDbPerTick = 4, RpDbResolvePerTick = 4;
 
-    private struct RpDbLive { public int Rec, Fx; public long Uid; public object? Model; public bool Seen; }
+    private struct RpDbLive { public int Rec, Fx; public long Uid; public object? Model; public bool Seen, Dm; }   // Dm: Rec indexes _rpDmRec (Dummies.cs)
     private readonly RpDbLive[] _rpDbLive = new RpDbLive[RpDbMax];
     private int _rpDbCount;
     private int[] _rpDbRec = Array.Empty<int>();             // kept indices into _rp.Debuffs (start order)
@@ -51,10 +51,11 @@ public sealed partial class Plugin
         for (int i = 0; i < _rpAct.Length; i++) who[_rpAct[i].Ent.Uuid] = -(i + 1);
         var srcOk = new Dictionary<long, bool>();
         var rec = new List<int>(); var on = new List<int>();
-        int noSource = 0, noTarget = 0;
+        int noSource = 0, noTarget = 0, onDummies = 0;
         var all = _rp.Debuffs;
         for (int i = 0; i < all.Length; i++)
         {
+            if (((all[i].Target >> 6) & 31) == 11) { onDummies++; continue; }   // Dummies.cs (Mechanic objects)
             if (!who.TryGetValue(all[i].Target, out int w)) { noTarget++; continue; }
             long f = all[i].Fire;
             if (!srcOk.TryGetValue(f, out bool ok)) srcOk[f] = ok = RpDbSourceOk(f);
@@ -63,7 +64,8 @@ public sealed partial class Plugin
         }
         _rpDbRec = rec.ToArray(); _rpDbWho = on.ToArray();
         _services.Log.Info($"[MechReplay] debuff effects: {_rpDbRec.Length} of {all.Length} monster-sourced buff(s) kept " +
-                           $"({noTarget} on characters not shown, {noSource} from player summons / unrecorded sources)");
+                           $"({noTarget} on characters not shown, {noSource} from player summons / unrecorded sources, " +
+                           $"{onDummies} on dummies → mechanic dummies)");
     }
 
     // A mechanic source: a recorded monster that is not a player Resonance / talent summon (DefaultCamp 999 — expected to
@@ -106,14 +108,19 @@ public sealed partial class Plugin
     // ── 10 Hz (ReplayTick, after the players / actors) ───────────────────────────────────────────────────────────
     private void RpDebuffsTick()
     {
-        if (_rp == null || !_rpDebuffs || !_rpHasAnchor || !_devMode || _rpDbRec.Length == 0) { RpDebuffsClear(); return; }
-        RpDbMatTick();                                             // Debuffs.Material.cs: buff materials (no effect API needed)
+        // Two sources share this pool + its caps: the "Debuff effects" chip (players / boss / adds) and the "Mechanic objects"
+        // chip's mechanic dummies (Dummies.cs), whose pass runs FIRST and may evict a debuff effect when the cap is full.
+        bool db = _rpDebuffs && _rpDbRec.Length > 0, dm = _rpObjects && _rpDmRec.Length > 0;
+        if (_rp == null || (!db && !dm) || !_rpHasAnchor || !_devMode) { RpDebuffsClear(); return; }
+        if (_rpDebuffs) RpDbMatTick();                             // Debuffs.Material.cs: buff materials (no effect API needed)
+        else RpDbMatClear();
         if (!RpFxBind() || _rpFxAddAt == null) return;
         for (int i = 0; i < _rpDbCount; i++) _rpDbLive[i].Seen = false;
         int t = (int)_rpT, spawned = 0, resolved = 0;
         object? mgr = null;
+        if (dm && !RpDmFxPass(t, ref spawned, ref resolved, ref mgr)) return;   // Dummies.cs
         var recs = _rp.Debuffs;
-        for (int k = 0; k < _rpDbRec.Length; k++)
+        for (int k = 0; db && k < _rpDbRec.Length; k++)
         {
             ref readonly var r = ref recs[_rpDbRec[k]];
             if (r.Start > t) break;                                // start order: the rest lies in the future
@@ -129,7 +136,7 @@ public sealed partial class Plugin
             if (model == null) continue;
             for (int f = 0; f < defs.Length; f++)
             {
-                int at = RpDbFind(k, f);
+                int at = RpDbFind(k, f, false);
                 if (at >= 0 && ReferenceEquals(_rpDbLive[at].Model, model)) { _rpDbLive[at].Seen = true; continue; }
                 if (at >= 0) continue;                             // the model was replaced: the sweep below removes it
                 if (spawned >= RpDbPerTick) continue;
@@ -140,7 +147,7 @@ public sealed partial class Plugin
                 }
                 mgr ??= StellarInterop.GetSingleton(_rpFxMgrType!);
                 if (mgr == null) return;
-                long uid = RpDbSpawn(mgr, model, defs[f], r.Id, k);
+                long uid = RpDbSpawn(mgr, model, defs[f], r.Id, k, false);
                 spawned++;
                 if (uid == 0) continue;
                 _rpDbLive[_rpDbCount++] = new RpDbLive { Rec = k, Fx = f, Uid = uid, Model = model, Seen = true };
@@ -155,10 +162,24 @@ public sealed partial class Plugin
         }
     }
 
-    private int RpDbFind(int rec, int fx)
+    private int RpDbFind(int rec, int fx, bool dm)
     {
-        for (int i = 0; i < _rpDbCount; i++) if (_rpDbLive[i].Rec == rec && _rpDbLive[i].Fx == fx) return i;
+        for (int i = 0; i < _rpDbCount; i++) if (_rpDbLive[i].Rec == rec && _rpDbLive[i].Fx == fx && _rpDbLive[i].Dm == dm) return i;
         return -1;
+    }
+
+    // Cap full and a mechanic dummy needs a slot: drop one player / boss / add debuff effect (mechanics win). False = none.
+    private bool RpDbEvictForDummy(ref object? mgr)
+    {
+        for (int i = _rpDbCount - 1; i >= 0; i--)
+        {
+            if (_rpDbLive[i].Dm) continue;
+            mgr ??= StellarInterop.GetSingleton(_rpFxMgrType!);
+            RpDbRemove(mgr, _rpDbLive[i].Uid);
+            RpDbRemoveAt(i);
+            return true;
+        }
+        return false;
     }
 
     private void RpDbRemoveAt(int i)
@@ -183,10 +204,10 @@ public sealed partial class Plugin
         return act.Model != null && act.Placed ? act.Model : null;
     }
 
-    private long RpDbSpawn(object mgr, object model, RpDbFx d, int buffId, int rec)
+    private long RpDbSpawn(object mgr, object model, RpDbFx d, int buffId, int rec, bool dm)
     {
         long uid = 0;
-        try { uid = _rpFxAddAt!(mgr, model, d.Path, d.Point, d.Off, d.Rot); }
+        try { uid = RpFxAddGuarded(mgr, model, d.Path, d.Point, d.Off, d.Rot, dm ? "mechanic dummy" : "debuff", out _); }   // FxGuard.cs
         catch (Exception ex)
         {
             if (_rpDbFailLogged.Add(buffId)) _services.Log.Warning($"[MechReplay] debuff {buffId}: AddWeaponEffect '{d.Path}' failed: {ex.InnerException?.Message ?? ex.Message}");
@@ -199,7 +220,7 @@ public sealed partial class Plugin
             catch { }
         }
         if (_rpDbSpawnLogged.Add(buffId))
-            _services.Log.Info($"[MechReplay] debuff {buffId}: first effect '{d.Path}' at '{d.Point}' (uid {uid}, on {RpDbWhoName(rec)})");
+            _services.Log.Info($"[MechReplay] debuff {buffId}: first effect '{d.Path}' at '{d.Point}' (uid {uid}, on {(dm ? RpDmName(rec) : RpDbWhoName(rec))})");
         return uid;
     }
 

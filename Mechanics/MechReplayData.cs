@@ -16,6 +16,9 @@ internal sealed partial class ReplayEnt
     public bool   IsPlayer;
     /// <summary>EEntityType from the uuid ((uuid &gt;&gt; 6) &amp; 31): 1 = monster (11 = dummy, 10 = player).</summary>
     public bool   IsMonster => ((Uuid >> 6) & 31) == 1;
+    /// <summary>ent_spawn "own": the top summoner uuid read once at spawn (0 = none / not synced yet) — Dummies.cs drops
+    /// dummies whose owner is a player.</summary>
+    public long   Own;
     public string Name = "";
     public int    SpawnT, DespawnT = int.MaxValue;
     // Samples (only while the entity was within the recorder's 80 m of the local player). Yaw = degrees, 0 = +Z, growing
@@ -205,15 +208,17 @@ internal struct ReplayDebuff { public long Target, Fire; public int Id, Start, E
 
 /// <summary>One recorded ground warning (recorder <c>warn</c>, ZWarningEffectShowInfo.Init): start + duration, shape
 /// (Share2.WarningType 0 = box, 1 = sector; Sector = SectorRange, a 0..1 fraction of 360° — 1 = a full circle), the
-/// instance size ScaleX / ScaleZ (ShowInfo.scale_: sector radius = x, Boss-Telegraph-Geometry.md), offset_, and the
-/// caster pose at Init (P* + Yaw, "from, else host"; HasPos false = not recorded).</summary>
+/// instance size ScaleX / ScaleZ (ShowInfo.scale_: x = the DIAMETER for circles / fans, box = x wide × z long), offset_, and the
+/// caster pose at Init (P* + Yaw, "from, else host"; HasPos false = not recorded). Circle / Line / Num = the rest of the
+/// recorded shape (Share2.CircleRange — the donut's inner fraction for the game decal —, LineWidth, SectorNum, WarningCount; 0 = not
+/// recorded), used by the game-decal route (Warnings.Game.cs) when the warning's own WarningEffectData can't be resolved.</summary>
 internal struct ReplayWarn
 {
     public int T, DurMs;
     public long Show, Host;
-    public byte Type;
+    public byte Type, Num, Count;      // Count = Share2.WarningCount ("wcount", 0 = not recorded)
     public bool FixRot, HasPos;
-    public float Sector, ScaleX, ScaleZ, OffX, OffY, OffZ, PX, PY, PZ, Yaw;
+    public float Sector, Circle, Line, ScaleX, ScaleZ, OffX, OffY, OffZ, PX, PY, PZ, Yaw;
 }
 
 /// <summary>Party marker change: S4 scene-mark digit 0..9 (the recorder's "slot"), placed / moved (X, Z) or removed.</summary>
@@ -223,7 +228,8 @@ internal struct ReplayMarker { public int T, Digit; public bool Removed; public 
 /// (1 / 4, 0 = never seen) from RuneT on (the boss buff 829506 / 829509 first showing in this run).</summary>
 internal struct ReplayWheel { public int Start, Success, End, Rune, RuneT; }
 
-/// <summary>Timeline event (ticks + "Jump to"): Kind 0 = Rune Wheel, 1 = Phantom Ring, 2 = Pacman; N = its number.</summary>
+/// <summary>Timeline event (ticks + "Jump to"): Kind 0 = Rune Wheel, 1 = Phantom Ring, 2 = Pacman,
+/// 3..8 = Midnight Sun Vortex / Judgment / Phantoms / Tank buster / Strips / Sky phase (ReplayData.EvMs*); N = its number.</summary>
 internal struct ReplayEvent { public int T; public byte Kind; public int N; }
 
 internal sealed partial class ReplayData

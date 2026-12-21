@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline check of the Midnight Sun callouts (Mechanics/Midnight/*): plays a Mechanic Recorder file through the REPLAY
+       source + the rules and prints which rows / cards / map marks fire when. Not part of the plugin build
+       (Stellar.RaidManager.csproj removes tests/**). Run: dotnet run -c Release, then the recording path and optionally a View-as player name or all-cards. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RollForward>Major</RollForward>
+    <NoWarn>CS8632;CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Mechanics/Midnight/*.cs" />
+    <Compile Include="../../Mechanics/MechReplayData*.cs" />
+    <Compile Include="../../Mechanics/MechReplayLoader*.cs" />
+    <Compile Include="../../Mechanics/McText.cs" />
+    <Compile Include="../../Mechanics/McText.Names.cs" />
+    <PackageReference Include="Stellar.Abstractions" Version="2.40.0" />
+  </ItemGroup>
+</Project>

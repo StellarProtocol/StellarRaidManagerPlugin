@@ -6,9 +6,15 @@ using UnityEngine.Rendering;
 
 namespace Stellar.RaidManager;
 
-// ── Mechanic Replay — IN THE REPLAY › Warnings: the recorded red danger areas, drawn by us on the replay floor ─────────
+// ── Mechanic Replay — IN THE REPLAY › Warnings: the recorded red danger areas on the replay floor ───────────────────
 //
-// WHY OUR OWN DRAWING (not the game's warning): the game's telegraph is a POOLED ZWarningEffectShowInfo that only lives
+// 2026-12-21: the FIRST choice is now the GAME'S OWN decal prefab (Plugin.MechanicReplay.Warnings.Game.cs — the
+// `p_fx_yujing_*` prefab spawned with AddWeaponEffect on an invisible carrier, its shader parameters set through the
+// game's EffectBinder_Runtime.SetWarningParam or a MaterialPropertyBlock). The flat meshes below are the automatic
+// FALLBACK when that route can't run (prefab not loaded within 2 s, carrier model not loaded, every parameter route
+// failed — logged once with the reason). Both share the pose rule (RpWnPose), the slot pool and the 10 Hz state loop.
+//
+// WHY OUR OWN DRAWING (the original reasoning, still the fallback): the game's telegraph is a POOLED ZWarningEffectShowInfo that only lives
 // inside a host's show component (ZShow → NormalShowComp.warningEffect → ShowInfo.Init → private createSingleWarning /
 // createSectorArrow / createBoxArrow), and the sector angle / colours / breathing are material parameters those private
 // create* methods set on the `p_fx_yujing_*` prefab — there is no public "warning at (pos, yaw, size, time)" call, our local
@@ -17,7 +23,8 @@ namespace Stellar.RaidManager;
 // would lose the sector angle → wrong shapes. So each recorded `warn` (MechReplayLoader.Events.cs) is a flat mesh of our
 // own: red translucent fill + a brighter rim, Sprites/Default (vertex colours; proven in MinimalNameplate), no collider.
 // Shape (Boss-Telegraph-Geometry.md, in-game confirmed for sectors): WarningType 1 = a fan of SectorRange × 360° centred on
-// the facing (SectorRange 1 = a full circle), radius = scale_.x; WarningType 0 = a box scale_.x wide and scale_.z long,
+// the facing (SectorRange 1 = a full circle), radius = scale_.x / 2 (the recorded scale is the DIAMETER for circles and
+// fans — Mechanic-Callouts.md quick reference, confirmed by hit distances); WarningType 0 = a box scale_.x wide and scale_.z long,
 // running FORWARD from the anchor (INFERRED — BoxDiffuseType is not recorded). Other / unknown types → a circle.
 // Place: the HOST's recorded position at the warning's start (the ShowInfo belongs to its host — 829524 / 829525 / 829517
 // sit on players while the boss casts them), else the recorded caster pose; + offset_ turned by the yaw; 6 cm above it.
@@ -35,7 +42,7 @@ public sealed partial class Plugin
     private const float RpWnLift = 0.06f, RpWnRim = 0.05f;
     private static readonly Color RpWnFill = new(1f, 0.16f, 0.12f, 0.30f), RpWnEdge = new(1f, 0.30f, 0.22f, 0.90f);
 
-    private sealed class RpWnSlot { public GameObject? Go; public MeshFilter? Mf; public int Warn = -1; public bool Seen; }
+    private sealed partial class RpWnSlot { public GameObject? Go; public MeshFilter? Mf; public int Warn = -1; public bool Seen; }
     private readonly RpWnSlot[] _rpWn = RpWnSlots();
     private static RpWnSlot[] RpWnSlots() { var a = new RpWnSlot[RpWnMax]; for (int i = 0; i < a.Length; i++) a[i] = new RpWnSlot(); return a; }
     private readonly Dictionary<int, Mesh> _rpWnMesh = new();          // shape key → unit mesh
@@ -47,8 +54,9 @@ public sealed partial class Plugin
     {
         var warns = _rp?.Warns;
         if (warns == null || warns.Length == 0 || !_rpWarnings || !_rpHasAnchor || !_devMode) { RpWarningsHide(); return; }
-        if (!RpWnMaterial()) return;
         int t = (int)_rpT, spawned = 0;
+        if (RpWnGameTick(warns, t)) return;                       // Warnings.Game.cs: the game's decal (or waiting for its carrier)
+        if (!RpWnMaterial()) return;
         for (int s = 0; s < RpWnMax; s++) _rpWn[s].Seen = false;
         for (int i = RpWnFirst(warns, t - _rp!.WarnMaxMs); i < warns.Length; i++)
         {
@@ -94,15 +102,9 @@ public sealed partial class Plugin
     // Pose + shape onto one pooled GameObject. False = no place for it (no host sample and no recorded pose).
     private bool RpWnPlace(RpWnSlot sl, in ReplayWarn w)
     {
-        float x, y, z, yaw = float.NaN;
-        var host = w.Host != 0 ? _rp!.Ent(w.Host) : null;
-        if (host != null && host.TrySample(w.T, out x, out y, out z, out float hy)) yaw = w.FixRot && w.HasPos ? w.Yaw : hy;
-        else if (w.HasPos) { x = w.PX; y = w.PY; z = w.PZ; }
-        else return false;
-        if (float.IsNaN(yaw)) yaw = w.HasPos ? w.Yaw : 0f;
-        if (float.IsNaN(yaw)) yaw = 0f;
+        if (!RpWnPose(in w, out var at, out float yaw, out bool hostRec)) return false;
         var rot = Quaternion.Euler(0f, yaw, 0f);
-        var at = RpAnchorEff + (new Vector3(x, y, z) - _rpCentre) + rot * new Vector3(w.OffX, w.OffY, w.OffZ) + new Vector3(0f, RpWnLift, 0f);
+        at += new Vector3(0f, RpWnLift, 0f);
         bool box = w.Type == 0;
         float sector = w.Type == 1 ? w.Sector : 1f;
         var mesh = RpWnMeshFor(box, sector);
@@ -121,7 +123,9 @@ public sealed partial class Plugin
             var tr = sl.Go.transform;
             tr.position = at;
             tr.rotation = rot;
-            tr.localScale = new Vector3(w.ScaleX, 1f, w.ScaleZ);
+            // Box: width × length as recorded. Fan / circle: the recorded scale is the DIAMETER (KB quick reference, matched
+            // by the recorded hit distances) and the unit fan mesh has radius 1 → half of it on both axes.
+            tr.localScale = box ? new Vector3(w.ScaleX, 1f, w.ScaleZ) : new Vector3(w.ScaleX * 0.5f, 1f, w.ScaleX * 0.5f);
             sl.Go.SetActive(true);
         }
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] warning draw failed: {ex.Message} — Warnings off"); _rpWarnings = false; RpWarningsClear(); return false; }
@@ -129,18 +133,36 @@ public sealed partial class Plugin
         {
             _rpWnLogged = true;
             _services.Log.Info($"[MechReplay] warnings: first drawn = show {w.Show} type {w.Type} sector {w.Sector:0.##} size {w.ScaleX:0.#}×{w.ScaleZ:0.#} " +
-                               $"for {w.DurMs} ms at ({at.x:0.0}, {at.y:0.0}, {at.z:0.0}) yaw {yaw:0} (host {(host != null ? "recorded" : "not recorded → caster pose")})");
+                               $"for {w.DurMs} ms at ({at.x:0.0}, {at.y:0.0}, {at.z:0.0}) yaw {yaw:0} (host {(hostRec ? "recorded" : "not recorded → caster pose")})");
         }
+        return true;
+    }
+
+    // World pose of a warning (no lift): the HOST's recorded position at its start, else the recorded caster pose; yaw =
+    // FixRot → the recorded caster yaw, else the host's yaw; + offset_ turned by the yaw. False = nowhere to put it.
+    private bool RpWnPose(in ReplayWarn w, out Vector3 at, out float yaw, out bool hostRec)
+    {
+        float x, y, z;
+        yaw = float.NaN; at = default; hostRec = false;
+        var host = w.Host != 0 ? _rp!.Ent(w.Host) : null;
+        if (host != null && host.TrySample(w.T, out x, out y, out z, out float hy)) { hostRec = true; yaw = w.FixRot && w.HasPos ? w.Yaw : hy; }
+        else if (w.HasPos) { x = w.PX; y = w.PY; z = w.PZ; }
+        else return false;
+        if (float.IsNaN(yaw)) yaw = w.HasPos ? w.Yaw : 0f;
+        if (float.IsNaN(yaw)) yaw = 0f;
+        at = RpAnchorEff + (new Vector3(x, y, z) - _rpCentre) + Quaternion.Euler(0f, yaw, 0f) * new Vector3(w.OffX, w.OffY, w.OffZ);
         return true;
     }
 
     private void RpWarningsHide()
     {
+        object? mgr = null;
         for (int s = 0; s < RpWnMax; s++)
         {
             var sl = _rpWn[s];
             if (sl.Warn < 0) continue;
             sl.Warn = -1;
+            if (sl.Uid != 0) RpWnGameRelease(sl, ref mgr);         // Warnings.Game.cs: the game decal goes back to its pool
             if (sl.Go != null) sl.Go.SetActive(false);
         }
     }
@@ -148,12 +170,15 @@ public sealed partial class Plugin
     /// <summary>Destroys the pooled warning objects (Unload and everything that ends the replay).</summary>
     private void RpWarningsClear()
     {
+        object? mgr = null;
         for (int s = 0; s < RpWnMax; s++)
         {
             var sl = _rpWn[s];
+            if (sl.Uid != 0) RpWnGameRelease(sl, ref mgr);         // Warnings.Game.cs
             if (sl.Go != null) { RpKeepForgetGo(sl.Go); try { UnityEngine.Object.Destroy(sl.Go); } catch { } }
             sl.Go = null; sl.Mf = null; sl.Warn = -1; sl.Seen = false;
         }
+        RpWnCarrierDrop();                                         // Warnings.Game.cs: the invisible carrier model
     }
 
     /// <summary>With the window (plugin dispose path): the cached meshes and the material too.</summary>
@@ -164,13 +189,20 @@ public sealed partial class Plugin
         _rpWnMesh.Clear();
         if (_rpWnMat != null) { try { UnityEngine.Object.Destroy(_rpWnMat); } catch { } }
         _rpWnMat = null; _rpWnMatTried = false;
+        _rpWnGame = 0;                                             // Warnings.Game.cs: the next window tries the game decal again
     }
 
-    // Hide town (Map.Town.Keep.cs): the shown warnings stay on the drawn layer.
+    // Hide town (Map.Town.Keep.cs): the shown warnings stay on the drawn layer (game decal effects or our meshes).
     private void RpWarningsKeepMark(long now)
     {
         for (int s = 0; s < RpWnMax; s++)
-            if (_rpWn[s] is { Warn: >= 0, Go: { } go }) RpKeepMarkGo(go, "warning", now);
+        {
+            var sl = _rpWn[s];
+            if (sl.Warn < 0) continue;
+            if (sl.Uid != 0) RpKeepMark(null, sl.Uid, "warning", now);
+            else if (sl.Go != null) RpKeepMarkGo(sl.Go, "warning", now);
+        }
+        if (_rpWnCarrier != null) RpKeepMark(_rpWnCarrier, 0, "warning carrier", now);
     }
 
     private bool RpWnMaterial()

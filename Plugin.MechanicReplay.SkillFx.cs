@@ -207,7 +207,8 @@ public sealed partial class Plugin
             mgr ??= StellarInterop.GetSingleton(_rpFxMgrType!);
             if (mgr == null) return;
             spawned++;
-            try { l.Uid = _rpFxAddAt!(mgr, l.Model, l.Def.Path, l.Def.Point, l.Def.Off, l.Def.Rot); }
+            bool blk;
+            try { l.Uid = RpFxAddGuarded(mgr, l.Model, l.Def.Path, l.Def.Point, l.Def.Off, l.Def.Rot, "skill fx", out blk); }   // FxGuard.cs
             catch (Exception ex)
             {
                 l.EndAt = 0;
@@ -215,7 +216,7 @@ public sealed partial class Plugin
                     _services.Log.Warning($"[MechReplay] skill fx: AddWeaponEffect '{l.Def.Path}' (clip '{l.Clip}') failed: {ex.InnerException?.Message ?? ex.Message}");
                 continue;
             }
-            if (l.Uid == 0) continue;
+            if (l.Uid == 0) { if (!blk) l.EndAt = 0; continue; }   // failed: dropped next tick, never retried (paused retry storm)
             _rpCfxSpawned++;
             if (l.Def.Scaled) { try { _rpFxSetScale!(mgr, l.Uid, l.Def.Scale); } catch { } }
             if (!_rpCfxFirstLogged)

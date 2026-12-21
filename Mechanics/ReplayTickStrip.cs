@@ -17,10 +17,14 @@ internal sealed class ReplayTickStrip : IDisposable
     private GCHandle _pin;
     private Texture2D? _tex;
 
-    // Semantic event colours (fixed, not theme): #ffcc73 / #b385ff / #ff9580, indexed by ReplayEvent.Kind.
+    // Semantic event colours (fixed, not theme): #ffcc73 / #b385ff / #ff9580, indexed by ReplayEvent.Kind; then Midnight
+    // Sun (3..8, the mechanics' callout colours): Vortex orange #F97316, Judgment yellow #FACC15, Phantoms purple #B385FF,
+    // Tank buster red #EF4444, Strips magenta #D946EF, Sky phase green #22C55E.
     public static readonly Stellar.Abstractions.Domain.ColorRgba[] Colors =
     {
         new(1f, 0.8f, 0.451f), new(0.702f, 0.522f, 1f), new(1f, 0.584f, 0.502f),
+        new(0.976f, 0.451f, 0.086f), new(0.980f, 0.800f, 0.082f), new(0.702f, 0.522f, 1f),
+        new(0.937f, 0.267f, 0.267f), new(0.851f, 0.275f, 0.937f), new(0.133f, 0.773f, 0.369f),
     };
 
     public ReplayTickStrip(int width, int height)
