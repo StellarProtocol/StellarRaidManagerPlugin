@@ -53,6 +53,7 @@ internal sealed partial class MidnightSun
         // Yellow circles of THIS domain.
         int solid = 0, total = 0;
         long sig = _jUuid;
+        bool rowUp = _now - _jStart < JRowIntroMs;               // the row: phase start, then around each yellow circle
         foreach (var e in _f.Ents)
         {
             if (e.Base != Yellow || !e.HasPos || !BuffOn(e.Uuid, BYellow, out var yb) || HasBuff(e.Uuid, BYellowEnd)) continue;
@@ -61,6 +62,7 @@ internal sealed partial class MidnightSun
             total++;
             long arm = WarnFor(WYellow, e.Uuid, ys - 2000, ys + 500, out var w) ? w.Tick : ys;
             long solidAt = arm + YellowArmMs;
+            if (_now >= arm && _now < solidAt + JRowAfterSolidMs) rowUp = true;
             if (_now < solidAt)
             {
                 Circle(Shapes, e.X, e.Z, YellowR, CYellow, 0.08f, dashed: true);
@@ -104,8 +106,13 @@ internal sealed partial class MidnightSun
                  _now, hit);
         }
 
-        Row("ms:judg", F1("rm.mech.ms.judgYellow", total), CRed, 410, 0, 0, L("rm.mech.ms.judgHint"));
+        // The phase lasts ~2.5 min: a row for all of it blocks the view (user) → only for the first JRowIntroMs and from
+        // each yellow circle's 5 s warning to JRowAfterSolidMs after it turns solid. Map marks and cards are unaffected.
+        if (rowUp) Row("ms:judg", F1("rm.mech.ms.judgYellow", total), CRed, 410, 0, 0, L("rm.mech.ms.judgHint"));
     }
+
+    private const long JRowIntroMs = 8000;                   // Judgment row after the phase starts
+    private const long JRowAfterSolidMs = 3000;              // … and after each yellow circle turns solid
 
     // Seconds until a pillar at radius r / bearing b (turning clockwise at PillarRate) covers the viewed player; MaxValue =
     // not within the look-ahead, or the player already stands in it (that hit is already happening — no warning).
