@@ -60,6 +60,7 @@ internal sealed partial class MidnightSun
     private const float MeteorR = 5f;                       // drop warn 1035001901 scale 10 (Ø)
     private const long  DropMs = 2700;                      // drop warn dur 2.7 s
     private const long  DropStepMs = 2000;                  // drops every 2 s (first ≈ 1.85 s after 829626)
+    private const long  DropFadeMs = 1000;                  // a drop circle fades out over this after its impact (map only)
     private const int   MeteorDrops = 3;
     private const float PartyNearM = 5f;                    // a teammate this close to the meteor player = PARTY IN RANGE
 

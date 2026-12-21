@@ -10,7 +10,7 @@ namespace Stellar.RaidManager;
 //   Expand: 829624 pull (0.5 s) on the vortex, then 829627 (warn 829627 Ø 21 → r 10.5, 5 s warn / 6 s buff): red circle +
 //   "OUT n"; card GET OUT only while the viewed player is inside. No guide line (spec).
 //   Meteors: 829626 on 3 players (6.5 s); each drops 3 warns 1035001901 (r 5, 2.7 s) 2 s apart, ≈ 1.85 s after the mark.
-//   Dashed orange r 5 ring follows each meteor player; a dropped warn = solid red r 5 circle numbered 1–3 (its step).
+//   Dashed orange r 5 ring follows each meteor player; a dropped warn = solid red r 5 circle (NO number — user 12-21) that fades out over 1 s after its impact.
 //   Card METEORS ON YOU for the target (red "PARTY IN RANGE" when a teammate is within 5 m).
 // The "line laser" 10350020 was never seen → not drawn (spec).
 internal sealed partial class MidnightSun
@@ -157,16 +157,18 @@ internal sealed partial class MidnightSun
             if (_mtLogged != start) { _mtLogged = start; Log?.Invoke($"meteors on {_mtPlayers.Count} player(s)"); }
         }
 
-        // Drops on the ground (their own 2.7 s warns), numbered by their step after the mark.
+        // Drops on the ground (their own 2.7 s warns); the step after the mark only feeds the card's "drops left".
         int maxStep = 0;
         foreach (var w in _warns)
         {
             if (w.Show != WDrop || !w.HasPos || _mtStart == 0 || w.Tick < _mtStart) continue;
             int step = Math.Clamp((int)((w.Tick - _mtStart) / DropStepMs) + 1, 1, MeteorDrops);
             if (step > maxStep) maxStep = step;
-            if (w.Tick + DropMs <= _now) continue;
-            Circle(Shapes, w.X, w.Z, MeteorR, CRed, 0.25f);
-            Text(Shapes, w.X, w.Z + MeteorR + 1.7f, Digit(step), CRed, 2f);
+            long hit = w.Tick + DropMs;
+            if (_now < hit) { Circle(Shapes, w.X, w.Z, MeteorR, CRed, 0.25f); continue; }   // no number (user 12-21)
+            if (_now >= hit + DropFadeMs) continue;
+            // After the impact: fade out (fill → 0, faint outline) over DropFadeMs instead of vanishing at once.
+            Circle(Shapes, w.X, w.Z, MeteorR, CRed, 0.25f * (1f - (_now - hit) / (float)DropFadeMs), faint: true);
         }
         if (_mtPlayers.Count == 0) return;
         Row("ms:meteor", L("rm.mech.ms.meteors"), COrange, 401, end > 0 ? start : 0, end,
