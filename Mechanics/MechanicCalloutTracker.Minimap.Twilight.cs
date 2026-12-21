@@ -23,7 +23,11 @@ internal sealed partial class MechanicCalloutTracker
         spec.Apply(_map);
         // Rune Wheel overlay ON this map (approved prototype §5, user 2026-12-14 — replaced the separate close-up window):
         // emphasised zone bands + target-rune diamonds / spoke / arcs / pills, drawn by MechanicMinimapPainter.Wheel.cs.
-        if (Wheel.Active) _map.Wheel = Wheel;
+        // Phase I only (spec SPEC_midnight_sun.md): the wheel bands are drawn only while Lampsis 103400 is here — the Phase
+        // II boss (Midnight Sun) fights on the same platform, where the OUTER / MIDDLE / INNER bands mean nothing.
+        bool p1 = TeFind(TeBoss) != null;
+        TeWheelGate(_map, p1);
+        if (Wheel.Active && p1) _map.Wheel = Wheel;
         _mjPolyUsed = 0;                                  // pooled strip polygons (Minimap.Mirror.cs MjPoly)
         long now = Environment.TickCount64;
 
@@ -159,4 +163,15 @@ internal sealed partial class MechanicCalloutTracker
     // Words drawn ON the map texture are English in every language (user decision 2026-12-14): the raster font is
     // capitals-only Latin, and one fixed word reads the same for the whole raid. Rows and cards stay localized.
     private const string TeMapSafe = "SAFE", TeMapBreach = "BREACH";
+
+    // No Phase I boss → no wheel zone bands. A DIFFERENT constant layout key, so the painter's cached base layer (where the
+    // bands are baked) is redrawn once on the switch, never per paint (Plugin-Performance-Rules: static overlays in the key).
+    private const string TeNoWheelKey = "twilight:nowheel";
+
+    internal static void TeWheelGate(MinimapView v, bool phase1Boss)
+    {
+        if (phase1Boss) return;
+        v.Bands.Clear();
+        v.LayoutKey = TeNoWheelKey;
+    }
 }

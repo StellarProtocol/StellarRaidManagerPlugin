@@ -72,8 +72,11 @@ internal sealed partial class MechanicCalloutTracker
 
         if (te)
         {
+            // Rune Wheel bands / overlay only while the Phase I boss is in the recording at t (live rule, Minimap.Twilight.cs).
+            bool p1 = d.FindBase(TeBoss, t) != null;
+            TeWheelGate(v, p1);
             ReplayWheelAt(d, t);
-            if (_rpWheel.Active) v.Wheel = _rpWheel;
+            if (_rpWheel.Active && p1) v.Wheel = _rpWheel;
             ReplayPhantoms(d, t, hasLocal, lx, lz);
             if (_rpPh.Count > 0) PhantomRegions(v, _rpPh, _rpWaveAround, _rpPhOrder, _rpPhCmp ??= new TePhAngleCmp(_rpPh));
         }
