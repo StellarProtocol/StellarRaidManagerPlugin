@@ -17,6 +17,7 @@ internal sealed partial class MechanicCalloutTracker
 {
     private bool BuildMoonveilMap()
     {
+        if (MvbMapWanted()) return BuildMoonveilBombMap();   // Hidden Bomb event view takes over while live + near (.Bomb.cs)
         ClearMap();
         var spec = MinimapArenas.Moonveil;
         if (spec.HideOutside && !(_hasLocalPos && spec.InGate(_localPos.x, _localPos.y, _localPos.z))) return false;

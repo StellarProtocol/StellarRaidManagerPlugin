@@ -13,6 +13,7 @@ namespace Stellar.RaidManager;
 //   .Moonveil.Boss.cs     B1 Valor Cyclone, B2 Iaido Slash ×5, B6 Piercing Arrow, B8 Guitar Rings
 //   .Moonveil.Bombs.cs    B3 Nappo Bombs ×5 + Big Circle, B7 Illusion Clones, B4 / B9 gifts
 //   .Moonveil.HideSeek.cs B5 Hide and Seek (props, rules, game verdict)
+//   .Moonveil.HiddenBomb*.cs  mobbing "Hidden Bomb" footprint minigame (row + Minimap.Moonveil.Bomb.cs event view)
 //   Minimap.Moonveil.cs   the boss-room minimap;  Plugin.MechanicAlerts.Moonveil.cs  the on-me cards
 // Groups: boss rows "Nappo" (the approved list card's header), mobbing rows "Illusory Moonveil Wilds". Rows from a player
 // buff key as "<buffId>:mv" so the per-local-instance on-me join and the b<id> hit-offset key work unchanged.
@@ -86,6 +87,7 @@ internal sealed partial class MechanicCalloutTracker
     private void ResetMoonveil()
     {
         ResetMoonveilWarns(); ResetMoonveilMobbing(); ResetMoonveilBoss(); ResetMoonveilBombs(); ResetMoonveilHide();
+        ResetMoonveilHiddenBomb();
         ClearMoonveilOutput();
     }
 
@@ -95,6 +97,7 @@ internal sealed partial class MechanicCalloutTracker
         MinimapPropIcons.Warm();                 // once per session: icon parse/JIT on a worker thread, never on a paint
         MvBeginMove();
         MoonveilMobbingRows(now);
+        MoonveilHiddenBombRows(now);
         MoonveilBossRows(now);
         MoonveilBombRows(now);
         MoonveilCloneRows(now);

@@ -41,6 +41,14 @@ internal sealed partial class MechanicMinimapPainter
         _r.Line(cx, cy, ax, ay, w, EnemyEdge, 0.95f);
     }
 
+    // Sector Style 11 — a fixed-px OUTLINE ring at a world point (Hidden Bomb: an unopened footprint, grey): HalfX = the
+    // radius in base px (default 4.5), 1.5 px stroke, no fill — so it reads the same at any event-view radius.
+    private void DrawPxRing(in MinimapRegion reg, ColorRgba c)
+    {
+        var (x, y) = PDot(reg.X, reg.Z);
+        _r.StrokeCircle(x, y, K(reg.HalfX > 0f ? reg.HalfX : 4.5f), K(1.5f), c, 0.95f);
+    }
+
     private void DrawPropIcon(in MinimapRegion reg)
     {
         if ((uint)reg.Style >= MinimapPropIcons.Count) return;

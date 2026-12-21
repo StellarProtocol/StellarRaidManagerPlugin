@@ -264,6 +264,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     // Style 3 = DANGER ZONE wedge (raid Spin Fan, approved option B): fill only at 0.45 in the region colour, no outline.
     private void DrawSector(in MinimapRegion reg, ColorRgba c)
     {
+        if (reg.Style == 11) { DrawPxRing(reg, c); return; }          // px outline ring (Hidden Bomb footprint, .Moonveil.cs)
         if (reg.Style >= 7) { DrawTwilightSector(reg, c); return; }   // marker disc / dashed sector (.Twilight.cs)
         if (reg.Style >= 4) { DrawMirrorDisc(reg, c); return; }   // hatched / dashed / outline discs (.Mirror.cs)
         int n = SectorPoly(reg.X, reg.Z, reg.ROuter, reg.StartDeg, reg.EndDeg);

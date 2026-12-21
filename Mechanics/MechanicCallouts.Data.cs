@@ -49,7 +49,9 @@ internal static class MechanicCalloutData
     // (upstream 4) / IceSlot (white). WaterSlot is the cyan slot named for the element; Ice = white, its own slot
     // (user, 2026-10-08), so Ice no longer shares blue with the towers/portals. Never point a player-highlighting
     // mechanic at them.
-    internal const int BaseSlots = 12, BlueSlot = 12, CyanSlot = 13, IceSlot = 14, WaterSlot = CyanSlot;
+    // GreySlot (15): hidden / not-yet-revealed OBJECTS (Moonveil Hidden Bomb unopened footprints + the hidden bomb) —
+    // never a player highlight.
+    internal const int BaseSlots = 12, BlueSlot = 12, CyanSlot = 13, IceSlot = 14, WaterSlot = CyanSlot, GreySlot = 15;
     internal static readonly ColorRgba[] Palette =
     {
         Rgb(0xFACC15), // 0 yellow
@@ -67,6 +69,7 @@ internal static class MechanicCalloutData
         Rgb(0x3B82F6), // 12 BlueSlot               blue (upstream 7) — non-player only
         Rgb(0x06B6D4), // 13 CyanSlot (= WaterSlot) cyan (upstream 4) — Water + non-player only
         Rgb(0xFFFFFF), // 14 IceSlot                white — Ice only (user, 2026-10-08)
+        Rgb(0x9B8AA5), // 15 GreySlot               muted grey — hidden objects (approved Hidden Bomb prototype)
     };
 
     // 0xRRGGBB → opaque ColorRgba (explicit floats; avoids depending on FromHex's byte order).
@@ -292,8 +295,10 @@ internal static class MechanicCalloutData
             new[] { 833048, 833036,                           // mobbing: Moonblade Drop mark / Sonic Wave spread mark
                     881950, 881919, 881951,                   // Valor Cyclone (boss) / Piercing Arrow / Illusion Clone lock
                     881910, 881900, 881901, 881902, 881903, 881904, 881905,   // Hide and Seek phase + the 6 prop buffs
-                    881961, 881962 },                         // Silver / Guardian Gift pickup (on the type-3 pickup itself)
+                    881961, 881962,                           // Silver / Guardian Gift pickup (on the type-3 pickup itself)
+                    833009, 833017, 833018, 833019 },         // Hidden Bomb: footprint (type 3) / event start (players) / bomb
             new[] { 33420, 33421, 33422, 33424, 33425, 33412,   // Nappo, helpers, arrow clones
+                    1960,                                       // Hidden Bomb: Nappo's Bomb (hidden until every footprint opens)
                     33406, 33407, 33408, 33409, 33410, 33411,   // Hide and Seek decoy props
                     1955, 1956, 1957,                           // mobbing Katana / Archer / Guitar Soul
                     190502, 190506, 3340180, 3340181, 3340182 },// dummies: Moonblade drop, Sonic spread, Guitar Rings

@@ -73,6 +73,8 @@ internal struct MinimapRegion
                                        // Polygon: 4 = HATCHED danger strip (red fill + stripes + outline), 5 = OUTLINE only
                                        // Line:    1 = DASHED (hint line)
                                        // Ring:    4 = DANGER annulus centred at X/Z (NOT the origin), hatched, clipped to ClipR
+                                       // Sector: 7–10 Twilight's Edge (MechanicMinimapPainter.Twilight.cs); 11 = fixed-px
+                                       //          OUTLINE ring, HalfX = base px radius (Moonveil Hidden Bomb footprint)
 
     public static MinimapRegion Ring(float rInner, float rOuter, int color) =>
         new() { Kind = MinimapRegionKind.Ring, RInner = rInner, ROuter = rOuter, Color = color };

@@ -149,6 +149,7 @@ internal static partial class McText
         ["Big Circle"] = "rm.mech.n.bigCircle",
         ["Silver Gift dropped"] = "rm.mech.n.silverGift",
         ["Guardian Gift dropped"] = "rm.mech.n.guardianGift",
+        ["Hidden Bomb"] = "rm.mech.n.hiddenBomb",
         ["Piercing Arrow"] = "rm.mech.n.piercingArrow",
         ["Illusion Clones"] = "rm.mech.n.illusionClones",
         ["Clone Arrow"] = "rm.mech.n.cloneArrow",

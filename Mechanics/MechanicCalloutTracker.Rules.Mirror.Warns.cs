@@ -47,7 +47,7 @@ internal sealed partial class MechanicCalloutTracker
     // bound (Moonveil: Rules.Moonveil.Warns.cs); anywhere else → sink unbound and the hook released unless the recorder /
     // Telegraph diag still uses it. The two sinks are cached delegates (bound once — no per-poll allocation).
     private Action<long, long, int>? _mjSink, _mvSink, _teSink;
-    private Action<int>? _teTipSink;
+    private Action<int>? _teTipSink, _mvTipSink;
 
     private void MirrorWarnGate(SceneDef? def)
     {
@@ -61,7 +61,8 @@ internal sealed partial class MechanicCalloutTracker
             McWarnPatch.LiveShows = te ? TeWarnShows : mv ? MvWarnShows : MjWarnShows;
             McWarnPatch.Live = sink;
             // Twilight's Edge also reads tip banners (Rune Wheel start / success, Phantom Ring) — Rules.Twilight.Warns.cs.
-            McWarnPatch.LiveTip = te ? (_teTipSink ??= OnTwilightTip) : null;
+            // Moonveil reads the Hidden Bomb tips (start / bomb located / fail) — Rules.Moonveil.HiddenBomb.cs.
+            McWarnPatch.LiveTip = te ? (_teTipSink ??= OnTwilightTip) : mv ? (_mvTipSink ??= OnMoonveilTip) : null;
             return;
         }
         if (McWarnPatch.Live == null) return;
