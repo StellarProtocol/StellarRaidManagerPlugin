@@ -37,7 +37,7 @@ internal sealed partial class MidnightSun
         {
             if (b.Id != BFragile || !TryEnt(b.Target, out var t) || !t.IsPlayer) continue;
             string name = NameOf(b.Target);
-            Row("ms:frag", FS("rm.mech.ms.fragile", name), CYellow, 421, StartOf(b), EndOf(b), FS("rm.mech.ms.fragileHint", name));
+            Row("ms:frag", FS("rm.mech.ms.fragile", name), CYellow, 421, StartOf(b), EndOf(b), L("rm.mech.ms.fragileHint"));
         }
     }
 
@@ -103,9 +103,8 @@ internal sealed partial class MidnightSun
             Mark(MsShapeKind.PxRing, p.X, p.Z, CRed);
         }
         if (live == 0 && !marked) return;
-        int left = Math.Max(0, StripCount - _stCount);
         Row("ms:strips", F2("rm.mech.ms.strips", Math.Min(_stCount, StripCount), StripCount), CRed, 430, 0, 0,
-            F1("rm.mech.ms.stripsHint", left));
+            L("rm.mech.ms.stripsHint"));
     }
 
     // Developer: who stood in the box when it fired (the source's positions at the hit) — checks the estimated size.

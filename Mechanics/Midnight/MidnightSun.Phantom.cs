@@ -212,40 +212,22 @@ internal sealed partial class MidnightSun
     // Still up and not (yet) missed.
     private bool PhUp(in Ph p) => !p.Dodged && !p.Gone && !p.Hit && !(p.Warned && _now >= p.WarnEnd + PhDodgeGraceMs);
 
-    // "Staff, Staff: stand in the red and dodge the hit".
-    private string UpDetail()
-    {
-        long sig = 0;
-        foreach (var p in _ph) if (PhUp(p)) sig = sig * 5 + p.Type + 1;
-        if (Cached("ph:up", sig, out var t)) return t;
-        var sb = new System.Text.StringBuilder();
-        foreach (var p in _ph)
-        {
-            if (!PhUp(p)) continue;
-            if (sb.Length > 0) sb.Append(", ");
-            sb.Append(L(PhTypeKey[p.Type]));
-        }
-        return Store("ph:up", sig, FS("rm.mech.ms.phUpHint", sb.ToString()));
-    }
+    // "Stand in the red, dodge the hit" — one line (≤ 40 chars): the phantom types are on the map letters, not here.
+    private string UpDetail() => L("rm.mech.ms.phUpHint");
 
-    // "Dodged by Cecil · Missed: raid hit in 2 s (+1 Sin count for everyone)".
+    // Missed: "Raid hit in 2s (+1 Sin)" in red, alone (one line). Otherwise "Dodged by Cecil, Teava" (green word).
     private string ResultDetail(int missSecs)
     {
         long sig = missSecs + 1;
         foreach (var p in _ph) if (p.Dodged) sig = sig * 1_000_003L + p.Dodger;
         if (Cached("ph:res", sig, out var t)) return t;
+        if (missSecs >= 0) return Store("ph:res", sig, Col(HexRed, F1("rm.mech.ms.missedLine", missSecs)));
         var sb = new System.Text.StringBuilder();
         foreach (var p in _ph)
         {
             if (!p.Dodged) continue;
-            if (sb.Length > 0) sb.Append(" · ");
-            sb.Append(Col(HexGreen, L("rm.mech.ms.dodged"))).Append(' ').Append(FS("rm.mech.ms.dodgedBy", NameOf(p.Dodger)));
+            sb.Append(sb.Length == 0 ? "" : ", ").Append(NameOf(p.Dodger));
         }
-        if (missSecs >= 0)
-        {
-            if (sb.Length > 0) sb.Append(" · ");
-            sb.Append(Col(HexRed, L("rm.mech.ms.missed"))).Append(": ").Append(F1("rm.mech.ms.missedLine", missSecs));
-        }
-        return Store("ph:res", sig, sb.ToString());
+        return Store("ph:res", sig, sb.Length == 0 ? "" : Col(HexGreen, L("rm.mech.ms.dodged")) + " " + FS("rm.mech.ms.dodgedBy", sb.ToString()));
     }
 }

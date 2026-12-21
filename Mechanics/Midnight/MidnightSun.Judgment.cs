@@ -214,7 +214,7 @@ internal sealed partial class MidnightSun
         long sig = hits * 16 + stacks;
         if (Cached("sin", sig, out var t)) return t;
         string s = string.Format(L("rm.mech.ms.sinCounts"), Col(HexYellow, hits + "/" + SinBoxes), Col(HexRed, stacks + "/" + SinBoxes));
-        if (stacks >= UltSinAt) s += "   " + Col(HexRed, L("rm.mech.ms.nextUlt"));
+        if (stacks >= UltSinAt) s += " · " + Col(HexRed, L("rm.mech.ms.nextUlt"));
         return Store("sin", sig, s);
     }
 }

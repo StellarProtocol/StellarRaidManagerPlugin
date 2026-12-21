@@ -133,7 +133,7 @@ internal sealed partial class MidnightSun
     private string ExpandDetail(int secs)
     {
         if (Cached("vx:exp", secs, out var t)) return t;
-        return Store("vx:exp", secs, Col(HexRed, F1("rm.mech.ms.expandIn", secs)) + ": " + L("rm.mech.ms.expandHint"));
+        return Store("vx:exp", secs, Col(HexRed, F1("rm.mech.ms.expandIn", secs)));
     }
 
     // ── Meteors ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -172,7 +172,7 @@ internal sealed partial class MidnightSun
         }
         if (_mtPlayers.Count == 0) return;
         Row("ms:meteor", L("rm.mech.ms.meteors"), COrange, 401, end > 0 ? start : 0, end,
-            OnList("mt", _mtPlayers, L("rm.mech.ms.meteorsHint")));
+            OnList("mt", _mtPlayers));
 
         if (!_selfOk) return;
         foreach (long u in _mtPlayers)

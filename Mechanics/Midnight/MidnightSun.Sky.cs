@@ -194,7 +194,7 @@ internal sealed partial class MidnightSun
         if (nUncalled == 1 && _orbs.Count == OrbCount) { var o = _orbs[uncalled]; o.Num = OrbCount; _orbs[uncalled] = o; }
     }
 
-    // "Orb 4 (north): a healer or tank stand in the yellow circle".
+    // "Orb 4, north: healer/tank in yellow".
     private string OrbDetail(int num, int k)
     {
         int dir = 0;
@@ -205,7 +205,7 @@ internal sealed partial class MidnightSun
         return Store("sky:orb", sig, McText.F("rm.mech.ms.orbHint", Col(HexYellow, orb), L(DirKeys[dir])));
     }
 
-    // "Orb 4 taken by Cecil · raid explosion in 3 s".
+    // "Orb 4 by Cecil · boom in 3s".
     private string ExplDetail(int num, long who, int secs)
     {
         long sig = (num * 64 + secs) * 1_000_003L + who;
@@ -214,12 +214,12 @@ internal sealed partial class MidnightSun
         return Store("sky:ex", sig, McText.F("rm.mech.ms.takenBy", orb, NameOf(who)) + " · " + Col(HexOrange, F1("rm.mech.ms.raidExpl", secs)));
     }
 
-    // "Boss red circle in 6 s: orb 4 still up, together they can kill" (no orb left: the countdown alone).
+    // "Orb 4 still up: take it now" (no orb left: "Boss red circle in 6 s"). Row details stay ≤ 40 chars (one line).
     private string BossDetail(int secs, int orb)
     {
         long sig = secs * 16 + orb + 1;
         if (Cached("sky:boss", sig, out var t)) return t;
         string head = Col(HexRed, F1("rm.mech.ms.bossIn", secs));
-        return Store("sky:boss", sig, orb < 0 ? head : head + ": " + F1("rm.mech.ms.bossOrbHint", orb));
+        return Store("sky:boss", sig, orb < 0 ? head : Col(HexRed, F1("rm.mech.ms.bossOrbHint", orb)));   // ≤ 40 chars: the row timer has the seconds
     }
 }
