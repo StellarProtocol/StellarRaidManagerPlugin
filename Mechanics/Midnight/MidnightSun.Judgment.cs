@@ -190,6 +190,7 @@ internal sealed partial class MidnightSun
         foreach (var b in _f.Buffs)
         {
             if (b.Id != BUltSin || !TryEnt(b.Target, out var p) || !p.IsPlayer || p.Dead) continue;   // dead → off the list
+            if (EndOf(b) > 0 && EndOf(b) <= _now) continue;   // time up (buff not removed yet): no "Anya 0s" / negative timer
             _usin.Add(b.Target); _usinEnd.Add(EndOf(b));
             // Row timer = the SOONEST holder (whoever dies first) — a 2nd holder must not reset it (195120: 624.7 / 632.1).
             if (end == 0 || EndOf(b) < end) { end = EndOf(b); start = StartOf(b); }
