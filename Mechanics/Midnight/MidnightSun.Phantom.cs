@@ -89,16 +89,16 @@ internal sealed partial class MidnightSun
             Mark(MsShapeKind.Diamond, e.X, e.Z, CPurple, PhLetter[p.Type]);
         }
 
-        // Row.
+        // Row: STATUS ONLY, no timer (user 12-22: the right-hand countdown jumped 1.0 → 0.8 → 1.6 → 1.0 with overlapping
+        // phantoms). The per-phantom countdowns live on the map red circles + the DODGE card, the spawn one on the purple circles.
         int total = _ph.Count;
         if (coming > 0)
-            Row("ms:ph", F1("rm.mech.ms.phComing", coming), CPurple, 450, spotStart, spotEnd, L("rm.mech.ms.phComingHint"));
+            Row("ms:ph", F1("rm.mech.ms.phComing", coming), CPurple, 450, 0, 0, L("rm.mech.ms.phComingHint"));
         else if (up > 0)
-            Row("ms:ph", F1("rm.mech.ms.phUp", up), CPurple, 450, upEnd != long.MaxValue ? _now : 0,
-                upEnd != long.MaxValue ? upEnd : 0, UpDetail());
+            Row("ms:ph", F1("rm.mech.ms.phUp", up), CPurple, 450, 0, 0, UpDetail());
         else if (total > 0 && (dodged > 0 || missed > 0) && (missed > 0 || _now - _phIdleSince < 3000 || _phIdleSince == 0))
-            Row("ms:ph", F2("rm.mech.ms.phDodged", dodged, total), missed > 0 ? CRed : CPurple, 450,
-                raidEnd > _now ? _now : 0, raidEnd > _now ? raidEnd : 0, ResultDetail(missed > 0 ? Secs(raidEnd) : -1));
+            Row("ms:ph", F2("rm.mech.ms.phDodged", dodged, total), missed > 0 ? CRed : CPurple, 450, 0, 0,
+                ResultDetail(missed > 0 ? Secs(raidEnd) : -1));
     }
 
     // Phantom bookkeeping: new phantoms join the wave; their first-skill warn, Praise (dodged), second skill (hit), gone.
