@@ -164,7 +164,10 @@ internal sealed partial class MidnightSun
             if (BuffOn(_self, BHits, out var h)) hits = Math.Clamp(h.Layer, 0, SinBoxes);
             if (BuffOn(_self, BStacks, out var s)) { stacks = Math.Clamp(s.Layer, 0, SinBoxes); sEnd = EndOf(s); sStart = StartOf(s); }
         }
-        Row("ms:sin", L("rm.mech.ms.mySin"), CYellow, 390, sEnd > _now ? sStart : 0, sEnd > _now ? sEnd : 0, SinDetail(hits, stacks));
+        // Only while there is something to count (user decision): no row at the fight start, after the stacks expire or a
+        // death clears them — both 829604 and 829602 at 0 → no row (live and replay alike).
+        if (hits > 0 || stacks > 0)
+            Row("ms:sin", L("rm.mech.ms.mySin"), CYellow, 390, sEnd > _now ? sStart : 0, sEnd > _now ? sEnd : 0, SinDetail(hits, stacks));
 
         _usin.Clear();
         long end = 0, start = 0;
