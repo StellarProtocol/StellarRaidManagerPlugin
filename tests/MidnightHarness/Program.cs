@@ -28,6 +28,11 @@ internal static class Program
         Console.WriteLine($"# loaded {Path.GetFileName(args[0])}: scene {d.Scene}, {d.DurationMs / 1000} s, {d.Players.Length} players, " +
                           $"{d.MsBuffs.Length} rule buffs, {d.MsCasts.Length} rule casts, {d.Warns.Length} warns in {sw.ElapsedMilliseconds} ms");
 
+        if (args.Contains("--events"))                     // the "Jump to" entries (kind, number, time)
+        {
+            foreach (var e in d.Events) Console.WriteLine($"{T(e.T)} EVENT kind {e.Kind} #{e.N}");
+            return 0;
+        }
         if (args.Contains("--all-cards")) { AllCards(d); return 0; }
         long view = 0;
         if (args.Length > 1 && !args[1].StartsWith("--"))

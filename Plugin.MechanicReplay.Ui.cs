@@ -289,7 +289,12 @@ public sealed partial class Plugin
     private string[] _rpEventLabels = Array.Empty<string>();
     private string? _rpEventLang;
 
-    private static readonly string[] RpEventKeys = { "rm.mech.n.runeWheel", "rm.mech.n.phantomRing", "rm.mech.n.pacman" };
+    private static readonly string[] RpEventKeys =        // indexed by ReplayEvent.Kind
+    {
+        "rm.mech.n.runeWheel", "rm.mech.n.phantomRing", "rm.mech.n.pacman",
+        "rm.mech.ms.n.vortex", "rm.mech.ms.n.judgment", "rm.mech.ms.n.phantoms", "rm.mech.ms.n.tankBuster",
+        "rm.mech.ms.n.strips", "rm.mech.ms.n.skyPhase",
+    };
 
     private void RpBuildEventOptions()
     {

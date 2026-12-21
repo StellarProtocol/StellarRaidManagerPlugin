@@ -17,6 +17,9 @@ internal sealed partial class ReplayData
 {
     public ReplayMsBuff[] MsBuffs = Array.Empty<ReplayMsBuff>();   // sorted by Start
     public ReplayMsCast[] MsCasts = Array.Empty<ReplayMsCast>();   // sorted by T
+
+    // Midnight Sun timeline events (ticks + "Jump to"), after Rune Wheel / Phantom Ring / Pacman (MechReplayData.cs).
+    public const byte EvMsVortex = 3, EvMsJudgment = 4, EvMsPhantoms = 5, EvMsTank = 6, EvMsStrips = 7, EvMsSky = 8;
 }
 
 // Mechanic Replay loader — the Midnight Sun rule inputs (spec SPEC_midnight_sun.md §7: the callouts run on the recording).
@@ -112,5 +115,46 @@ internal static partial class MechReplayLoader
         d.MsBuffs = st.MsBuffs.ToArray();
         st.MsCasts.Sort((a, b) => a.T.CompareTo(b.T));
         d.MsCasts = st.MsCasts.ToArray();
+    }
+
+    // ── "Jump to" / ticks: the Midnight Sun mechanics, from the same inputs the rules use ───────────────────────────
+    // Each mechanic = a set of [start, end) spans (rule buffs on anyone, spawns of its entities, its casts); spans that
+    // start within `gap` ms of the previous cluster's end join it, so one cast / phase = one entry (the Sin counter's layer
+    // splits and the raid-wide DoT on every player collapse into one). Ends are capped (a record left open to the end of
+    // the file must not swallow the next phases). Worker thread, once per load.
+    private const int MsEvCapMs = 120_000;
+    private static readonly List<(int S, int E)> MsSpans = new();
+
+    private static void BuildMidnightEvents(ReplayData d, List<ReplayEvent> ev)
+    {
+        if (d.MsBuffs.Length == 0 && d.MsCasts.Length == 0) return;               // not a Midnight Sun recording
+        MsEv(d, ev, ReplayData.EvMsVortex, 20_000, new[] { MidnightSun.BVortex }, new[] { MidnightSun.Vortex }, null);
+        MsEv(d, ev, ReplayData.EvMsJudgment, 20_000, new[] { MidnightSun.BDomain }, null, null);
+        MsEv(d, ev, ReplayData.EvMsPhantoms, 12_000, new[] { MidnightSun.BMarkReal, MidnightSun.BMarkFake },
+             new[] { MidnightSun.PhK, MidnightSun.PhS, MidnightSun.PhL, MidnightSun.PhB }, null);
+        MsEv(d, ev, ReplayData.EvMsTank, 8000, new[] { MidnightSun.BTank }, null, null);
+        MsEv(d, ev, ReplayData.EvMsStrips, 8000, new[] { MidnightSun.BStripMark }, null, new[] { MidnightSun.CStripA, MidnightSun.CStripB });
+        MsEv(d, ev, ReplayData.EvMsSky, 20_000, new[] { MidnightSun.BSky }, new[] { MidnightSun.SkyDomain }, null);
+    }
+
+    private static void MsEv(ReplayData d, List<ReplayEvent> ev, byte kind, int gap, int[] buffs, int[]? bases, int[]? casts)
+    {
+        var spans = MsSpans;
+        spans.Clear();
+        foreach (var b in d.MsBuffs)
+            if (Array.IndexOf(buffs, b.Id) >= 0) spans.Add((b.Start, Math.Min(b.End, b.Start + MsEvCapMs)));
+        if (bases != null)
+            foreach (int id in bases)
+                foreach (var e in d.Of(id)) spans.Add((e.SpawnT, (int)Math.Min((long)e.DespawnT, (long)e.SpawnT + MsEvCapMs)));
+        if (casts != null)
+            foreach (var c in d.MsCasts) if (Array.IndexOf(casts, c.Skill) >= 0) spans.Add((c.T, c.T + 1000));
+        if (spans.Count == 0) return;
+        spans.Sort((a, b) => a.S.CompareTo(b.S));
+        int n = 0, end = int.MinValue / 2;
+        foreach (var (s, e) in spans)
+        {
+            if (s > end + gap) ev.Add(new ReplayEvent { T = Math.Max(0, s), Kind = kind, N = ++n });
+            if (e > end) end = e;
+        }
     }
 }

@@ -223,7 +223,8 @@ internal struct ReplayMarker { public int T, Digit; public bool Removed; public 
 /// (1 / 4, 0 = never seen) from RuneT on (the boss buff 829506 / 829509 first showing in this run).</summary>
 internal struct ReplayWheel { public int Start, Success, End, Rune, RuneT; }
 
-/// <summary>Timeline event (ticks + "Jump to"): Kind 0 = Rune Wheel, 1 = Phantom Ring, 2 = Pacman; N = its number.</summary>
+/// <summary>Timeline event (ticks + "Jump to"): Kind 0 = Rune Wheel, 1 = Phantom Ring, 2 = Pacman,
+/// 3..8 = Midnight Sun Vortex / Judgment / Phantoms / Tank buster / Strips / Sky phase (ReplayData.EvMs*); N = its number.</summary>
 internal struct ReplayEvent { public int T; public byte Kind; public int N; }
 
 internal sealed partial class ReplayData
