@@ -132,7 +132,7 @@ internal sealed partial class MidnightSun
     {
         _lastWarnSeq = _lastCastSeq = -1;
         _warns.Clear(); _casts.Clear(); _buffSeen.Clear();
-        ResetVortex(); ResetJudgment(); ResetPhantom(); ResetStrips(); ResetSky();
+        ResetVortex(); _lcDead.Clear(); ResetJudgment(); ResetPhantom(); ResetStrips(); ResetSky();
         _usinLogged.Clear();
         ClearOut();
         Active = false;

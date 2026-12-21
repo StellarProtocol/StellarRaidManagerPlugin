@@ -76,7 +76,7 @@ internal sealed partial class MechanicCalloutTracker
             if (!e.IsPlayer && IsMidnightBoss(e.MonsterId)) boss = true;
             if (e.IsPlayer && local != 0 && (e.Uuid >> 16) == (local >> 16)) f.Self = e.Uuid;   // the scan's uuid (no isClient bit)
             f.Ents.Add(new MsEnt { Uuid = e.Uuid, Base = e.IsPlayer ? 0 : e.MonsterId, IsPlayer = e.IsPlayer, HasPos = e.HasPos,
-                                   X = e.Pos.x, Z = e.Pos.z, Yaw = e.Facing, Dead = e.IsDead });
+                                   X = e.Pos.x, Z = e.Pos.z, Yaw = e.Facing, Dead = e.IsDead || MsLcHpZero(e) });
         }
         if (!boss && !_ms.Active) { f.Clear(); return false; }
         foreach (var b in _buffs)
@@ -138,6 +138,20 @@ internal sealed partial class MechanicCalloutTracker
             row.StartTick = c.Start; row.DurationMs = dur;
             row.SnapTick = c.Start; row.SnapRemain = dur > 0 ? dur / 1000f : -1f;
         }
+    }
+
+    // A Light Construct at HP ≤ 0 (the Vortex rule counts it dead even without a despawn / 829635 removal). Framework vitals
+    // = the wire mirror of AttrHp / AttrMaxHp (ICombatLookup.GetVitals, as the recorder): no game object touched, O(1),
+    // only for the ≤ 3 construct entities per 10 Hz tick.
+    private bool MsLcHpZero(McEnt e)
+    {
+        if (e.IsPlayer || (e.MonsterId != MidnightSun.LcA && e.MonsterId != MidnightSun.LcB)) return false;
+        try
+        {
+            var v = _services.CombatLookup.GetVitals(new Stellar.Abstractions.Domain.EntityId(e.Uuid));
+            return v.HasHpObservation && v.MaxHp > 0 && v.Hp <= 0;
+        }
+        catch { return false; }
     }
 
     // ── Minimap ─────────────────────────────────────────────────────────────────────────────────────────────────────

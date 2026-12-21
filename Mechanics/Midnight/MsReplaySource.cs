@@ -79,8 +79,10 @@ internal sealed class MsReplaySource : IMsSource
     private void AddEnt(MsFrame f, ReplayEnt e, int baseId)
     {
         if (T < e.SpawnT || T >= e.DespawnT) return;
-        var m = new MsEnt { Uuid = e.Uuid, Base = baseId, IsPlayer = e.IsPlayer, Yaw = float.NaN,
-                            Dead = e.IsPlayer && e.DeadAt(T, out _) };
+        // Dead: players from death / revive; others (Light Constructs) also at a recorded HP ≤ 0 (a construct can reach 0
+        // without a death line, despawn or buff removal — recording 195120, 501.0).
+        bool dead = e.DeadAt(T, out _) || (!e.IsPlayer && e.HpAt(T, out long hp, out _, out _) && hp <= 0);
+        var m = new MsEnt { Uuid = e.Uuid, Base = baseId, IsPlayer = e.IsPlayer, Yaw = float.NaN, Dead = dead };
         if (e.TrySample(T, out float x, out _, out float z, out float yaw)) { m.HasPos = true; m.X = x; m.Z = z; m.Yaw = yaw; }
         f.Ents.Add(m);
     }

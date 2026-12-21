@@ -5,7 +5,8 @@ namespace Stellar.RaidManager;
 
 // 1 VORTEX (tips 1009001/02; recording t 187 and 452). Vortex 103509 at the centre carries 829623 for the whole phase;
 // the boss carries the 54 s bar 829658 (= the row timer — at 0 the vortex collapses). Light Constructs 103508 (first
-// vortex) / 103511 (second) — 3 at a triangle r ≈ 12.4 — are alive while they carry 829635; losing it or despawning = dead.
+// vortex) / 103511 (second) — 3 at a triangle r ≈ 12.4 — are alive while they carry 829635; losing it, despawning or HP ≤ 0
+// = dead (any one is enough — see VortexRules).
 //   Expand: 829624 pull (0.5 s) on the vortex, then 829627 (warn 829627 Ø 21 → r 10.5, 5 s warn / 6 s buff): red circle +
 //   "OUT n"; card GET OUT only while the viewed player is inside. No guide line (spec).
 //   Meteors: 829626 on 3 players (6.5 s); each drops 3 warns 1035001901 (r 5, 2.7 s) 2 s apart, ≈ 1.85 s after the mark.
@@ -18,6 +19,8 @@ internal sealed partial class MidnightSun
     private long _vxStart, _vxUuid;
     private struct Lc { public long Uuid; public float X, Z; public bool Alive; }
     private readonly List<Lc> _lc = new();
+    private readonly HashSet<long> _lcDead = new();       // constructs seen dying (any vortex); cleared by Reset() only
+    private const long VxLcSlackMs = 5000;                 // a construct's 829635 may start a little before the vortex buff
     private long _mtStart;                               // the current meteor wave's mark start
     private readonly List<long> _mtPlayers = new();
     private long _vxExpandLogged, _mtLogged;
@@ -47,10 +50,15 @@ internal sealed partial class MidnightSun
         }
         float cx = v.HasPos ? v.X : 0f, cz = v.HasPos ? v.Z : 0f;
 
-        // Light Constructs: alive = carries 829635 now; a known one without it (or gone) = dead (grey ×).
+        // Light Constructs: alive = present, carries 829635, HP > 0 (MsEnt.Dead: replay `hp` events / live framework vitals),
+        // and its 829635 began with THIS vortex (≥ start − VxLcSlackMs). Dead (grey ×) on ANY of: despawned (not in the frame),
+        // 829635 removed, HP ≤ 0 — recording 195120's last construct of vortex 2 hit HP 0 at 501.0 with neither a despawn
+        // nor a 829635 removal. A dead uuid never comes back (_lcDead; only a full Reset clears it), so nothing of vortex 1
+        // can leak into vortex 2.
         foreach (var e in _f.Ents)
         {
-            if (e.Base != LcA && e.Base != LcB || !e.HasPos || !HasBuff(e.Uuid, BLcActive)) continue;
+            if (e.Base != LcA && e.Base != LcB || !e.HasPos || e.Dead || !BuffOn(e.Uuid, BLcActive, out var lb)) continue;
+            if (_lcDead.Contains(e.Uuid) || StartOf(lb) < _vxStart - VxLcSlackMs) continue;
             int k = LcIndex(e.Uuid);
             if (k < 0) _lc.Add(new Lc { Uuid = e.Uuid, X = e.X, Z = e.Z, Alive = true });
             else { var l = _lc[k]; l.X = e.X; l.Z = e.Z; l.Alive = true; _lc[k] = l; }
@@ -58,9 +66,12 @@ internal sealed partial class MidnightSun
         for (int k = 0; k < _lc.Count; k++)
         {
             var l = _lc[k];
-            if (!l.Alive || HasBuff(l.Uuid, BLcActive)) continue;
+            if (!l.Alive) continue;
+            string why = !TryEnt(l.Uuid, out var le) ? "despawned" : le.Dead ? "HP 0" : !HasBuff(l.Uuid, BLcActive) ? "829635 removed" : "";
+            if (why.Length == 0) continue;
             l.Alive = false; _lc[k] = l;
-            Log?.Invoke($"light construct dead at ({l.X:0.0},{l.Z:0.0}) → {Alive()}/{VxConstructs} alive");
+            _lcDead.Add(l.Uuid);
+            Log?.Invoke($"light construct dead ({why}) at ({l.X:0.0},{l.Z:0.0}) → {Alive()}/{VxConstructs} alive");
         }
         int alive = Alive();
 
