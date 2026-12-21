@@ -24,7 +24,6 @@ internal sealed partial class MidnightSun
     private long _phIdleSince;
     private int  _phSpotsLogged;
     private static readonly string[] PhLetter = { "K", "S", "L", "B" };
-    private static readonly string[] PhTypeKey = { "rm.mech.ms.ph.katana", "rm.mech.ms.ph.staff", "rm.mech.ms.ph.spear", "rm.mech.ms.ph.bow" };
 
     private void ResetPhantom() { _ph.Clear(); _phIdleSince = 0; _phSpotsLogged = 0; }
 
