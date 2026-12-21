@@ -37,8 +37,10 @@ public sealed partial class Plugin
         public bool DangerTile;            // MOVE OFF: Danger caption + ring, never a timer
         public bool Sample;                // layout-edit sample: fixed "8.0s"
         // Moonveil Hide and Seek card (Plugin.MechanicAlerts.Moonveil.cs): caption colour override (the prop colour), ring
-        // mode (0 = mechanic colour as usual, 1 = theme Danger, 2 = theme Success — the game's verdict, theme-live) and the
-        // optional THIRD line (rich text, "" = none → the normal two-line card).
+        // mode (0 = mechanic colour as usual, 1 = theme Danger, 2 = theme Success — the game's verdict, theme-live, 3 = the
+        // mechanic colour at EVERY time: ring and timer never turn Danger in the last 3 s — Midnight Sun's yellow "warning,
+        // not danger yet" card, prototype twilight-p2-judgment.html) and the optional THIRD line (rich text, "" = none →
+        // the normal two-line card).
         public bool HasCapColor;
         public ColorRgba CapColor;
         public int  RingMode;

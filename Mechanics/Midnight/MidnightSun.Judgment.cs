@@ -66,7 +66,7 @@ internal sealed partial class MidnightSun
                 Text(Shapes, e.X, e.Z + YellowR - 1.7f, MapSec("OUT", solidAt), CYellow, 2.6f);
                 if (_selfOk && InCircle(_sx, _sz, e.X, e.Z, YellowR))
                     Card("ms:j:arm", 14, L("rm.mech.ms.n.judgment"), L("rm.mech.ms.yellowArm"), L("rm.mech.ms.yellowArmLine"),
-                         CYellow, false, arm, solidAt);
+                         CYellow, false, arm, solidAt, calm: true);   // yellow at every time (prototype): not active yet
             }
             else
             {

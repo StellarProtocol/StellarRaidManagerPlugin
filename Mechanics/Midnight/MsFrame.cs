@@ -88,6 +88,7 @@ internal sealed class MsCard
     public string Key = "", Caption = "", Headline = "", Line = "";
     public int    Color, Prio;         // palette slot; lower Prio = shown first
     public bool   Danger;              // red ring at every time
+    public bool   Calm;                // (not Danger) card colour at every time: no red ring / timer in the last 3 s
     public long   Start, End;          // End ≤ Start = no timer
 }
 

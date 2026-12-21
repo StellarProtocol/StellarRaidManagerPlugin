@@ -31,7 +31,7 @@ public sealed partial class Plugin
             {
                 Occ = new McOccurrence { Key = c.Key, Color = c.Color, Row = _mechTracker.MsCardRows[k] },
                 Caption = c.Caption.ToUpperInvariant(), Action = c.Headline, Rule = c.Line,
-                Color = c.Color, RingMode = c.Danger ? 1 : 0,
+                Color = c.Color, RingMode = c.Danger ? 1 : c.Calm ? 3 : 0,
                 CapColor = MechanicCalloutData.SlotColor(c.Color), HasCapColor = true,
             };
             if (McDiag.Logs) McDiag.Info($"[MechAlert] midnight card: \"{b.Caption} | {b.Action} | {b.Rule}\"");

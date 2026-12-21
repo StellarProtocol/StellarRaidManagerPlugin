@@ -57,10 +57,11 @@ internal sealed partial class MidnightSun
     }
 
     private void Card(string key, int prio, string caption, string headline, string line, int color, bool danger,
-                      long start = 0, long end = 0)
+                      long start = 0, long end = 0, bool calm = false)
     {
         if (!_cardPool.TryGetValue(key, out var c)) _cardPool[key] = c = new MsCard { Key = key };
         c.Prio = prio; c.Caption = caption; c.Headline = headline; c.Line = line; c.Color = color; c.Danger = danger;
+        c.Calm = calm && !danger;
         c.Start = start; c.End = end;
         Cards.Add(c);
     }
