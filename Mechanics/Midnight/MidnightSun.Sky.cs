@@ -10,7 +10,8 @@ namespace Stellar.RaidManager;
 // orb loses 829612) → grey ×; the orb explodes on the raid ≈ 2.6 s later (10350013).
 //   Orb number = the order the game called it (829618 start order). An orb not called yet has no number — except the last
 //   one, which can only be number 5.
-//   Map: orange numbered suns, the CURRENT strike circle (the next to fire) yellow + "STAND n".
+//   Map: orange numbered suns from spawn until 829612 leaves the orb or it despawns (a call never hides one); every
+//   pending strike circle yellow under them, the CURRENT one (next to fire) stronger + "STAND n".
 //   Boss red circle = warn 1035001501 (Sky Awakening, Ø 120, 8.5 s): whole-map red tint + "BOSS n", orbs still up turn red;
 //   a card for EVERYONE only while it runs AND an orb is still up (together they kill); with no orb left the row just counts.
 internal sealed partial class MidnightSun
@@ -30,7 +31,9 @@ internal sealed partial class MidnightSun
 
     private void SkyRules()
     {
-        // Orbs: join while up; called (829618 start); taken (Absorption fire = the orb, or 829612 gone after it was seen).
+        // Orbs: join while up; called (829618 start); GONE only when 829612 is removed from it (taken / fell) or it despawns
+        // (left the frame). Being called never hides it (recording 195120: orbs are called 415.7…427.6, the first is taken only at
+        // 423.9); the Flare Absorption 829613 below names the absorber but does not end the orb by itself.
         bool anyUp = false;
         foreach (var e in _f.Ents)
         {
@@ -44,6 +47,8 @@ internal sealed partial class MidnightSun
             if (!up && !o.Taken) o.Taken = true;
             _orbs[k] = o;
         }
+        for (int k = 0; k < _orbs.Count; k++)
+            if (!_orbs[k].Taken && !TryEnt(_orbs[k].Uuid, out _)) { var o = _orbs[k]; o.Taken = true; _orbs[k] = o; }   // despawned
         bool dom = false;
         foreach (var e in _f.Ents) if (e.Base == SkyDomain && HasBuff(e.Uuid, BSky)) { dom = true; break; }
         long bossEnd = 0, bossStart = 0;
@@ -64,7 +69,6 @@ internal sealed partial class MidnightSun
         {
             if (b.Id != BAbsorbed) continue;
             int k = OrbIndex(b.Fire);
-            if (k >= 0 && !_orbs[k].Taken) { var o = _orbs[k]; o.Taken = true; _orbs[k] = o; }
             long ex = StartOf(b) + OrbExplodeMs;
             if (ex <= _now) continue;
             if (ex > explEnd) { explEnd = ex; absorber = b.Target; absorbedNum = k >= 0 ? NumOf(k) : 0; }
@@ -86,12 +90,15 @@ internal sealed partial class MidnightSun
                 if (fire > _skyLastStrike && ko >= 0) { _skyLastStrike = fire; _skyLaunchOrb = _orbs[ko].Uuid; }
                 continue;
             }
+            // EVERY pending strike circle is drawn (several are called before the first fires — 195120 has 2 at 418–421);
+            // the next to fire gets the stronger fill + "STAND" below. Added BEFORE the orb suns, so they sit under them.
+            Circle(Shapes, e.X, e.Z, StrikeR, CYellow, 0.15f);
             if (fire < curFire) { curFire = fire; cur = NearestOrb(e.X, e.Z); curX = e.X; curZ = e.Z; curStart = fire - StrikeMs; }
         }
         int curNum = cur >= 0 ? NumOf(cur) : 0;
         if (curFire != long.MaxValue)
         {
-            Circle(Shapes, curX, curZ, StrikeR, CYellow, 0.30f);
+            Circle(Shapes, curX, curZ, StrikeR, CYellow, 0.15f);       // on top of its 0.15 above → the current reads stronger
             Text(Shapes, curX, curZ + StrikeR + 4f, MapDec("STAND", curFire), CYellow, 2.4f);
             if (_selfOk && InCircle(_sx, _sz, curX, curZ, StrikeR))
                 Card("ms:sky:stand", 6, L("rm.mech.ms.n.flareOrbs"), L("rm.mech.ms.stand"), F1("rm.mech.ms.standLine", curNum),
