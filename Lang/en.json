@@ -404,6 +404,7 @@
   "rm.mech.ms.ultSinLine": "You walk to the boss · death in",
   "rm.mech.ms.usinAway": "STAY AWAY FROM {0}",
   "rm.mech.ms.usinAwayLine": "Ultimate Sin hits allies within 5 m",
+  "rm.mech.ms.secShort": "{0}s",
   "rm.mech.ms.phComing": "Phantoms · {0} coming",
   "rm.mech.ms.phComingHint": "Dodge their first hit",
   "rm.mech.ms.phUp": "Phantoms · {0} up",

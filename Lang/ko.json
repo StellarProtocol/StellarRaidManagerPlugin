@@ -404,6 +404,7 @@
   "rm.mech.ms.ultSinLine": "보스에게 걸어갑니다 · 사망까지",
   "rm.mech.ms.usinAway": "{0}에게서 떨어지기",
   "rm.mech.ms.usinAwayLine": "궁극의 죄는 5 m 내 아군에게 피해",
+  "rm.mech.ms.secShort": "{0}초",
   "rm.mech.ms.phComing": "환영 · {0}체 등장",
   "rm.mech.ms.phComingHint": "첫 공격을 회피하세요",
   "rm.mech.ms.phUp": "환영 · {0}체",

@@ -404,6 +404,7 @@
   "rm.mech.ms.ultSinLine": "คุณเดินไปหาบอส · ตายใน",
   "rm.mech.ms.usinAway": "ออกห่างจาก {0}",
   "rm.mech.ms.usinAwayLine": "บาปสูงสุดทำดาเมจเพื่อนในระยะ 5 ม.",
+  "rm.mech.ms.secShort": "{0}วิ",
   "rm.mech.ms.phComing": "ภาพลวง · {0} ตัวกำลังมา",
   "rm.mech.ms.phComingHint": "หลบท่าแรกของมัน",
   "rm.mech.ms.phUp": "ภาพลวง · {0} ตัว",

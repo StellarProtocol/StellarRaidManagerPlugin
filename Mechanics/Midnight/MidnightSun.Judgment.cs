@@ -184,14 +184,15 @@ internal sealed partial class MidnightSun
         if (hits > 0 || stacks > 0)
             Row("ms:sin", L("rm.mech.ms.mySin"), CYellow, 390, sEnd > _now ? sStart : 0, sEnd > _now ? sEnd : 0, SinDetail(hits, stacks));
 
-        _usin.Clear();
+        _usin.Clear(); _usinEnd.Clear();
         long end = 0, start = 0, nearUuid = 0, nearStart = 0, nearEnd = 0;
         float nearD2 = float.MaxValue;
         foreach (var b in _f.Buffs)
         {
-            if (b.Id != BUltSin || !TryEnt(b.Target, out var p) || !p.IsPlayer) continue;
-            _usin.Add(b.Target);
-            if (EndOf(b) > end) { end = EndOf(b); start = StartOf(b); }
+            if (b.Id != BUltSin || !TryEnt(b.Target, out var p) || !p.IsPlayer || p.Dead) continue;   // dead → off the list
+            _usin.Add(b.Target); _usinEnd.Add(EndOf(b));
+            // Row timer = the SOONEST holder (whoever dies first) — a 2nd holder must not reset it (195120: 624.7 / 632.1).
+            if (end == 0 || EndOf(b) < end) { end = EndOf(b); start = StartOf(b); }
             if (_usinLogged.Add(b.Target * 31 + StartOf(b))) Log?.Invoke($"ultimate sin on {NameOf(b.Target)}, ally ring r {UltSinAllyR}");
             if (IsSelf(b.Target))
                 Card("ms:usin", 1, L("rm.mech.ms.n.ultSin"), L("rm.mech.ms.ultSinCard"), L("rm.mech.ms.ultSinLine"), CRed, true,
@@ -207,11 +208,39 @@ internal sealed partial class MidnightSun
         if (nearUuid != 0)                                       // one card: the nearest holder (Card pools by key)
             Card("ms:usin:away", 2, L("rm.mech.ms.n.ultSin"), FS("rm.mech.ms.usinAway", NameOf(nearUuid)), L("rm.mech.ms.usinAwayLine"),
                  CRed, true, nearStart, nearEnd);
-        if (_usin.Count > 0) Row("ms:usin", L("rm.mech.ms.n.ultSin"), CRed, 391, start, end, OnList("usin", _usin));
+        if (_usin.Count > 0) Row("ms:usin", L("rm.mech.ms.n.ultSin"), CRed, 391, start, end, UsinDetail());
     }
 
     private const float UltSinAllyR = 5f;                    // Ultimate Sin ally damage (warn 829603 scale 10 = Ø)
     private readonly HashSet<long> _usinLogged = new();      // (holder, start) already logged
+    private readonly List<long> _usinEnd = new();             // parallel to _usin: each holder's end
+    private readonly List<int> _usinOrder = new();
+    private Comparison<int>? _usinCmp;
+
+    // "Anya 4s · Tiffany 11s" — every holder with their own seconds, soonest first ("You" for the viewed player). One
+    // line: over 40 chars → the first two + " +n". Rebuilt only when a holder or a second changes (Cached).
+    private string UsinDetail()
+    {
+        _usinOrder.Clear();
+        for (int i = 0; i < _usin.Count; i++) _usinOrder.Add(i);
+        _usinOrder.Sort(_usinCmp ??= (a, b) => _usinEnd[a].CompareTo(_usinEnd[b]));   // cached: no delegate per tick
+        long sig = _self;
+        foreach (int i in _usinOrder) sig = (sig * 1_000_003L + _usin[i]) * 64 + Secs(_usinEnd[i]);
+        if (Cached("usin", sig, out var t)) return t;
+        var sb = new System.Text.StringBuilder();
+        int shown = 0;
+        foreach (int i in _usinOrder)
+        {
+            string part = NameOf(_usin[i]) + " " + F1("rm.mech.ms.secShort", Secs(_usinEnd[i]));
+            if (shown > 0) part = " · " + part;
+            int rest = _usinOrder.Count - shown;
+            if (shown >= 2 && sb.Length + part.Length > UsinMaxChars) { sb.Append(" +").Append(rest); break; }
+            sb.Append(part);
+            shown++;
+        }
+        return Store("usin", sig, sb.ToString());
+    }
+    private const int UsinMaxChars = 40;
 
     // "Hits 3/5 · Stacks 2/5" — hit count yellow, stack count red (+ red "Next stack = Ultimate Sin …" at 4 stacks).
     // NUMBERS, not boxes: the "■" glyph is missing from the game font (the first build's row read just "Hits  Stacks").
