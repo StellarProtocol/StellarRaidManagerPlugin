@@ -7,9 +7,11 @@ namespace Stellar.RaidManager;
 // (warn 1035002101 Ø 31): red centre r 15.5 "NO ENTRY" until 829633 goes. Three pillars = dummies 10350052 (829620, warn
 // Ø 12 → r 6) at r ≈ 32 turning clockwise ≈ 7.3 °/s: red circles at their LIVE positions + clockwise arrows. Yellow
 // circles = dummies 10350029 (829644) dropped UNDER THE BOSS: warn 1035002901 (5 s) → dashed + "OUT n" (+ card for players
-// inside), then solid for the rest of the phase. A yellow circle belongs to the CURRENT domain only (its 829644 started
-// after the domain's 829633) — old ones from the first Judgment keep 829644 until the kill and must not come back; 829643
-// on it also ends it.
+// inside), then solid. A yellow circle is ACTIVE (drawn, counted, "inside" checks) while it has 829644 AND NOT 829643 —
+// nothing else: recording 195120 — Judgment 1 circles get 829643 ("hidden at phase switch") at the sky phase (392.3), it is
+// REMOVED at the Judgment 2 domain start (516.2) so the three old circles are live again, two new ones join (548.2, 593.6),
+// all five lose 829644 at the kill (639.2). (The first build kept only circles whose 829644 started after this domain —
+// wrong: the old ones DO come back.) The row count = active circles.
 // Static marks (centre + solid yellow) are baked into the painter's base layer (Static / StaticKey) — redrawn only when
 // that set changes, never per paint (Plugin-Performance-Rules §5).
 // My Sin (viewed player, whole fight): 829604 layers = hits toward a stack (yellow "n/5"), 829602 layers = Sin's
@@ -58,7 +60,6 @@ internal sealed partial class MidnightSun
         {
             if (e.Base != Yellow || !e.HasPos || !BuffOn(e.Uuid, BYellow, out var yb) || HasBuff(e.Uuid, BYellowEnd)) continue;
             long ys = StartOf(yb);
-            if (ys < _jStart - 2000) continue;                       // a circle from an earlier Judgment
             total++;
             long arm = WarnFor(WYellow, e.Uuid, ys - 2000, ys + 500, out var w) ? w.Tick : ys;
             long solidAt = arm + YellowArmMs;
@@ -152,7 +153,6 @@ internal sealed partial class MidnightSun
         {
             if (e.Base != Yellow || !e.HasPos || !BuffOn(e.Uuid, BYellow, out var yb) || HasBuff(e.Uuid, BYellowEnd)) continue;
             long ys = StartOf(yb);
-            if (ys < _jStart - 2000) continue;
             long arm = WarnFor(WYellow, e.Uuid, ys - 2000, ys + 500, out var w) ? w.Tick : ys;
             if (_now >= arm + YellowArmMs) Circle(Static, e.X, e.Z, YellowR, CYellow, 0.22f);
         }
