@@ -19,7 +19,7 @@ namespace Stellar.RaidManager;
 //   rm-replay-hidetown-APPROVED.html, map loaded only), Lift above town chip + "+30 m" (World.cs, default OFF), Camera:
 //   Primary "Free camera" ↔ Danger "Exit camera" + Neutral "Overview" (Camera.cs; rm-replay-freecam-APPROVED.html).
 //   IN THE REPLAY (loaded only, same prototype + Step 2 rm-replay-step2-APPROVED.html; chip + muted status + "?" each):
-//   Players (Players.cs), Names (Names.cs), HP bars (Vitals*.cs), Deaths (Deaths.cs), Player skills (PlayerSkills.cs),
+//   View as + Callouts (Callouts.cs, rm-replay-viewas.html), Players (Players.cs), Names (Names.cs), HP bars (Vitals*.cs), Deaths (Deaths.cs), Player skills (PlayerSkills.cs),
 //   Damage numbers (DamageNumbers.cs, OFF), Boss & adds (Actors.cs), NPCs & pets (Npcs.cs, OFF), Mechanic objects (World.cs +
 //   Fields.cs ground zones), Debuff effects (Debuffs.cs), Warnings (Warnings.cs), Announcements (Tips.cs). A Step 2 row the
 //   recording has no data for is recessed with "not in this recording".
@@ -188,7 +188,8 @@ public sealed partial class Plugin
 
     // IN THE REPLAY (same prototype + Step 2, rm-replay-step2-APPROVED.html): what of the recording is shown; session only.
     // A Step 2 row whose data the recording lacks (Mech-mode / older recordings) is recessed: chip OFF + "not in this recording".
-    private HudElement BuildReplayInPanel() => SectionPanel(() => _loc.T(RpInSection), null,
+    // View as + Callouts first (Plugin.MechanicReplay.Callouts.cs, approved rm-replay-viewas.html).
+    private HudElement BuildReplayInPanel() => SectionPanel(() => _loc.T(RpInSection), null, RpJoin(RpCalloutRows(),
         RpInRow("rm.mech.replay.world.players", "rm.mech.replay.help.players", "rm.mech.replay.in.players.st", () => _rpPlayers, RpSetPlayers),
         RpInRow("rm.mech.replay.in.names", "rm.mech.replay.help.names", "rm.mech.replay.in.names.st", () => _rpNames, RpSetNames),
         RpInRow("rm.mech.replay.in.hp", "rm.mech.replay.help.hp", "rm.mech.replay.in.hp.st", () => _rpHp, RpSetHp,
@@ -207,7 +208,14 @@ public sealed partial class Plugin
         RpInRow("rm.mech.replay.in.debuffs", "rm.mech.replay.help.debuffs", "rm.mech.replay.in.debuffs.st", () => _rpDebuffs, RpSetDebuffs),
         RpInRow("rm.mech.replay.in.warnings", "rm.mech.replay.help.warnings", "rm.mech.replay.in.warnings.st", () => _rpWarnings,
             v => { _rpWarnings = v; if (!v) RpWarningsHide(); }),
-        RpInRow("rm.mech.replay.in.announce", "rm.mech.replay.help.announce", "rm.mech.replay.in.announce.st", () => _rpAnnounce, RpSetAnnounce));
+        RpInRow("rm.mech.replay.in.announce", "rm.mech.replay.help.announce", "rm.mech.replay.in.announce.st", () => _rpAnnounce, RpSetAnnounce)));
+
+    private static HudElement[] RpJoin(HudElement[] head, params HudElement[] rest)
+    {
+        var all = new HudElement[head.Length + rest.Length];
+        head.CopyTo(all, 0); rest.CopyTo(all, head.Length);
+        return all;
+    }
 
     // Label + ON/OFF chip + muted status + "?" (the help title is the row label). `avail` (optional): false = the recording
     // has no such data → label faded, chip recessed showing OFF, status "not in this recording".

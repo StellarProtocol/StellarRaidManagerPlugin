@@ -148,6 +148,7 @@ public sealed partial class Plugin
         _rp = data;
         _rpT = 0; _rpPlaying = false; _rpClock.Reset();
         _rpScene = _mechTracker.CurrentSceneId;
+        RpViewReset();                                         // Callouts.cs: View as = the recorder again
         _rpViewBuiltT = -1; _rpViewPainted = -1;
         _rpTicks?.Paint(data.Events, data.DurationMs, RpTickInset);
         RpBuildEventOptions();
@@ -188,6 +189,7 @@ public sealed partial class Plugin
         RpHpClear();                                           // Vitals.cs: game overhead titles released, our bars hidden
         RpWarningsClear();                                     // Warnings.cs: our warning meshes
         RpLinksClear();                                        // Links.cs: our link-line beams
+        RpCalloutsOff();                                       // Callouts.cs: the list / cards back to live
         RpTipsClear();                                         // Tips.cs: the fallback banner
         RemoveReplayWorld();                                   // World.cs: recycle models, drop the per-frame tick
         RpPlayersClear("unload");                              // Players.cs: release every player summon
@@ -252,6 +254,7 @@ public sealed partial class Plugin
             // A scene change / loading screen / Developer Mode off ends the replay (the world models belong to the scene).
             if (!_devMode || !MechInWorld || _mechTracker.CurrentSceneId != _rpScene) { UnloadReplay(); return; }
             RpAdvance();
+            RpCalloutsTick();                                  // Callouts.cs: Midnight Sun rules on the recording (View as)
             RpBuildView();
             RpWorldTick();                                     // World.cs: model load → place (10 Hz part)
             RpPlayersTick();                                   // Players.cs: summons follow the recording
@@ -281,7 +284,7 @@ public sealed partial class Plugin
         int t = (int)_rpT;
         if (t == _rpViewBuiltT && _rpPlayers == _rpViewPlayers && _rpView != null) return;
         _rpViewBuiltT = t; _rpViewPlayers = _rpPlayers;
-        _rpView = _mechTracker.BuildReplayMap(_rp, t, _rpPlayers);
+        _rpView = _mechTracker.BuildReplayMap(_rp, t, _rpPlayers, RpViewUuid());   // white arrow = View as (Callouts.cs)
         _rpViewVersion++;
     }
 
