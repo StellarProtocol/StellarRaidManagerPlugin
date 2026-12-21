@@ -17,7 +17,8 @@ namespace Stellar.RaidManager;
 // would lose the sector angle → wrong shapes. So each recorded `warn` (MechReplayLoader.Events.cs) is a flat mesh of our
 // own: red translucent fill + a brighter rim, Sprites/Default (vertex colours; proven in MinimalNameplate), no collider.
 // Shape (Boss-Telegraph-Geometry.md, in-game confirmed for sectors): WarningType 1 = a fan of SectorRange × 360° centred on
-// the facing (SectorRange 1 = a full circle), radius = scale_.x; WarningType 0 = a box scale_.x wide and scale_.z long,
+// the facing (SectorRange 1 = a full circle), radius = scale_.x / 2 (the recorded scale is the DIAMETER for circles and
+// fans — Mechanic-Callouts.md quick reference, confirmed by hit distances); WarningType 0 = a box scale_.x wide and scale_.z long,
 // running FORWARD from the anchor (INFERRED — BoxDiffuseType is not recorded). Other / unknown types → a circle.
 // Place: the HOST's recorded position at the warning's start (the ShowInfo belongs to its host — 829524 / 829525 / 829517
 // sit on players while the boss casts them), else the recorded caster pose; + offset_ turned by the yaw; 6 cm above it.
@@ -121,7 +122,9 @@ public sealed partial class Plugin
             var tr = sl.Go.transform;
             tr.position = at;
             tr.rotation = rot;
-            tr.localScale = new Vector3(w.ScaleX, 1f, w.ScaleZ);
+            // Box: width × length as recorded. Fan / circle: the recorded scale is the DIAMETER (KB quick reference, matched
+            // by the recorded hit distances) and the unit fan mesh has radius 1 → half of it on both axes.
+            tr.localScale = box ? new Vector3(w.ScaleX, 1f, w.ScaleZ) : new Vector3(w.ScaleX * 0.5f, 1f, w.ScaleX * 0.5f);
             sl.Go.SetActive(true);
         }
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] warning draw failed: {ex.Message} — Warnings off"); _rpWarnings = false; RpWarningsClear(); return false; }

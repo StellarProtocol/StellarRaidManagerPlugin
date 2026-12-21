@@ -205,7 +205,7 @@ internal struct ReplayDebuff { public long Target, Fire; public int Id, Start, E
 
 /// <summary>One recorded ground warning (recorder <c>warn</c>, ZWarningEffectShowInfo.Init): start + duration, shape
 /// (Share2.WarningType 0 = box, 1 = sector; Sector = SectorRange, a 0..1 fraction of 360° — 1 = a full circle), the
-/// instance size ScaleX / ScaleZ (ShowInfo.scale_: sector radius = x, Boss-Telegraph-Geometry.md), offset_, and the
+/// instance size ScaleX / ScaleZ (ShowInfo.scale_: x = the DIAMETER for circles / fans, box = x wide × z long), offset_, and the
 /// caster pose at Init (P* + Yaw, "from, else host"; HasPos false = not recorded).</summary>
 internal struct ReplayWarn
 {
