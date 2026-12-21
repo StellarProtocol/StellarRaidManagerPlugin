@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+
+namespace Stellar.RaidManager;
+
+// 2 JUDGMENT (recording t 230–392 and 516–639). Domain dummy 10350021 at the centre carries 829633 for the whole phase
+// (warn 1035002101 Ø 31): red centre r 15.5 "NO ENTRY" until 829633 goes. Three pillars = dummies 10350052 (829620, warn
+// Ø 12 → r 6) at r ≈ 32 turning clockwise ≈ 7.3 °/s: red circles at their LIVE positions + clockwise arrows. Yellow
+// circles = dummies 10350029 (829644) dropped UNDER THE BOSS: warn 1035002901 (5 s) → dashed + "OUT n" (+ card for players
+// inside), then solid for the rest of the phase. A yellow circle belongs to the CURRENT domain only (its 829644 started
+// after the domain's 829633) — old ones from the first Judgment keep 829644 until the kill and must not come back; 829643
+// on it also ends it.
+// Static marks (centre + solid yellow) are baked into the painter's base layer (Static / StaticKey) — redrawn only when
+// that set changes, never per paint (Plugin-Performance-Rules §5).
+// My Sin (viewed player, whole fight): 829604 layers = hits toward a stack (5 yellow boxes), 829602 layers = Sin's
+// Punishment stacks (5 red boxes, 120 s timer); at 4 stacks a red "next stack = Ultimate Sin". Ultimate Sin 829603 (12 s,
+// forced walk + death): row for everyone, card for the holder. The pizza AOE 10350032 is raid-wide → no callout (spec).
+internal sealed partial class MidnightSun
+{
+    private bool _jOn;
+    private long _jUuid, _jStart;
+    private long _jStaticSig = -1;
+    private int _jYellowLogged;
+    private long _jPillarLogT;
+    private float _jPillarLogYaw = float.NaN;
+
+    private void ResetJudgment()
+    {
+        _jOn = false; _jUuid = _jStart = 0; _jStaticSig = -1; _jYellowLogged = 0; _jPillarLogT = 0; _jPillarLogYaw = float.NaN;
+        Static.Clear(); StaticKey = "";
+    }
+
+    private void JudgmentRules()
+    {
+        int di = -1;
+        MsBuff db = default;
+        for (int i = 0; i < _f.Ents.Count; i++)
+            if (_f.Ents[i].Base == Domain && BuffOn(_f.Ents[i].Uuid, BDomain, out db)) { di = i; break; }
+        if (di < 0)
+        {
+            if (_jOn) { Log?.Invoke("judgment end"); ResetJudgment(); }
+            return;
+        }
+        var d = _f.Ents[di];
+        if (!_jOn || _jUuid != d.Uuid)
+        {
+            _jOn = true; _jUuid = d.Uuid; _jStart = StartOf(db); _jYellowLogged = 0;
+            Log?.Invoke($"judgment start, centre {Pose(d.HasPos, d.X, d.Z, float.NaN)} r {CentreR}");
+        }
+        float cx = d.HasPos ? d.X : 0f, cz = d.HasPos ? d.Z : 0f;
+
+        // Yellow circles of THIS domain.
+        int solid = 0, total = 0;
+        long sig = _jUuid;
+        foreach (var e in _f.Ents)
+        {
+            if (e.Base != Yellow || !e.HasPos || !BuffOn(e.Uuid, BYellow, out var yb) || HasBuff(e.Uuid, BYellowEnd)) continue;
+            long ys = StartOf(yb);
+            if (ys < _jStart - 2000) continue;                       // a circle from an earlier Judgment
+            total++;
+            long arm = WarnFor(WYellow, e.Uuid, ys - 2000, ys + 500, out var w) ? w.Tick : ys;
+            long solidAt = arm + YellowArmMs;
+            if (_now < solidAt)
+            {
+                Circle(Shapes, e.X, e.Z, YellowR, CYellow, 0.08f, dashed: true);
+                Text(Shapes, e.X, e.Z + YellowR - 1.7f, MapSec("OUT", solidAt), CYellow, 2.6f);
+                if (_selfOk && InCircle(_sx, _sz, e.X, e.Z, YellowR))
+                    Card("ms:j:arm", 14, L("rm.mech.ms.n.judgment"), L("rm.mech.ms.yellowArm"), L("rm.mech.ms.yellowArmLine"),
+                         CYellow, false, arm, solidAt);
+            }
+            else
+            {
+                solid++;
+                sig = sig * 1_000_003L + e.Uuid;
+                if (_selfOk && InCircle(_sx, _sz, e.X, e.Z, YellowR))
+                    Card("ms:j:yellow", 30, L("rm.mech.ms.n.judgment"), L("rm.mech.ms.outYellow"), L("rm.mech.ms.sinLine"), CRed, true);
+            }
+        }
+        if (total > _jYellowLogged) { _jYellowLogged = total; Log?.Invoke($"yellow circle {total} dropped (r {YellowR})"); }
+        if (_selfOk && InCircle(_sx, _sz, cx, cz, CentreR))
+            Card("ms:j:centre", 29, L("rm.mech.ms.n.judgment"), L("rm.mech.ms.leaveCentre"), L("rm.mech.ms.sinLine"), CRed, true);
+        BuildJudgmentStatic(sig, cx, cz);
+
+        // Pillars at their live spots + clockwise arrows; PILLAR COMING when one reaches the viewed player within ~2 s.
+        int threat = -1; float threatSec = float.MaxValue;
+        for (int i = 0; i < _f.Ents.Count; i++)
+        {
+            var p = _f.Ents[i];
+            if (p.Base != Pillar || !p.HasPos || !HasBuff(p.Uuid, BPillar)) continue;
+            Circle(Shapes, p.X, p.Z, PillarR, CRed, 0.35f);
+            float r = MathF.Sqrt(p.X * p.X + p.Z * p.Z), b = Bearing(p.X, p.Z);
+            Shapes.Add(new MsShape { Kind = MsShapeKind.Arrow, X = 0f, Z = 0f, R = r, Yaw = b + 12f, Half = 14f, Color = CRed });
+            float sec = PillarReach(r, b);
+            if (sec < threatSec) { threatSec = sec; threat = i; }
+            LogPillar(p, b);
+        }
+        if (threat >= 0 && threatSec <= PillarLookSec)
+        {
+            var p = _f.Ents[threat];
+            Circle(Shapes, p.X, p.Z, PillarR, CWhite, 0f, dashed: true);
+            long hit = _now + (long)(threatSec * 1000f);
+            Card("ms:j:pillar", 15, L("rm.mech.ms.n.judgment"), L("rm.mech.ms.pillar"), L("rm.mech.ms.pillarLine"), CRed, true,
+                 _now, hit);
+        }
+
+        Row("ms:judg", F1("rm.mech.ms.judgYellow", total), CRed, 410, 0, 0, L("rm.mech.ms.judgHint"));
+    }
+
+    // Seconds until a pillar at radius r / bearing b (turning clockwise at PillarRate) covers the viewed player; MaxValue =
+    // not within the look-ahead, or the player already stands in it (that hit is already happening — no warning).
+    private float PillarReach(float r, float b)
+    {
+        if (!_selfOk) return float.MaxValue;
+        for (int k = 0; k <= 8; k++)
+        {
+            float tau = PillarLookSec * k / 8f;
+            var (fx, fz) = Fwd(b + PillarRate * tau);
+            if (!InCircle(_sx, _sz, fx * r, fz * r, PillarR)) continue;
+            return k == 0 ? float.MaxValue : tau;
+        }
+        return float.MaxValue;
+    }
+
+    // Developer: the measured turn rate once per ~5 s (the spec's 7.3 °/s clockwise is to be confirmed).
+    private void LogPillar(in MsEnt p, float b)
+    {
+        if (Log == null) return;
+        if (float.IsNaN(_jPillarLogYaw) || _now - _jPillarLogT > 5000)
+        {
+            if (!float.IsNaN(_jPillarLogYaw) && _now - _jPillarLogT < 8000)
+                Log($"pillar turn {Wrap(b - _jPillarLogYaw) / ((_now - _jPillarLogT) / 1000f):0.00} °/s (+ = clockwise), r {MathF.Sqrt(p.X * p.X + p.Z * p.Z):0.0}");
+            _jPillarLogYaw = b; _jPillarLogT = _now;
+        }
+    }
+
+    // Centre "NO ENTRY" + every SOLID yellow circle → the static list (painter base layer), rebuilt when the set changes.
+    private void BuildJudgmentStatic(long sig, float cx, float cz)
+    {
+        if (sig == _jStaticSig) return;
+        _jStaticSig = sig;
+        Static.Clear();
+        Circle(Static, cx, cz, CentreR, CRed, 0.22f);
+        foreach (var e in _f.Ents)
+        {
+            if (e.Base != Yellow || !e.HasPos || !BuffOn(e.Uuid, BYellow, out var yb) || HasBuff(e.Uuid, BYellowEnd)) continue;
+            long ys = StartOf(yb);
+            if (ys < _jStart - 2000) continue;
+            long arm = WarnFor(WYellow, e.Uuid, ys - 2000, ys + 500, out var w) ? w.Tick : ys;
+            if (_now >= arm + YellowArmMs) Circle(Static, e.X, e.Z, YellowR, CYellow, 0.22f);
+        }
+        Text(Static, cx, cz - 4.8f, "NO ENTRY", CRed, 2.4f);
+        StaticKey = "ms" + sig.ToString("x");
+    }
+
+    // ── My Sin / Ultimate Sin ───────────────────────────────────────────────────────────────────────────────────────
+    private readonly List<long> _usin = new();
+
+    private void SinRules()
+    {
+        int hits = 0, stacks = 0;
+        long sEnd = 0, sStart = 0;
+        if (_self != 0)
+        {
+            if (BuffOn(_self, BHits, out var h)) hits = Math.Clamp(h.Layer, 0, SinBoxes);
+            if (BuffOn(_self, BStacks, out var s)) { stacks = Math.Clamp(s.Layer, 0, SinBoxes); sEnd = EndOf(s); sStart = StartOf(s); }
+        }
+        Row("ms:sin", L("rm.mech.ms.mySin"), CYellow, 390, sEnd > _now ? sStart : 0, sEnd > _now ? sEnd : 0, SinDetail(hits, stacks));
+
+        _usin.Clear();
+        long end = 0, start = 0;
+        foreach (var b in _f.Buffs)
+        {
+            if (b.Id != BUltSin || !TryEnt(b.Target, out var p) || !p.IsPlayer) continue;
+            _usin.Add(b.Target);
+            if (EndOf(b) > end) { end = EndOf(b); start = StartOf(b); }
+            if (IsSelf(b.Target))
+                Card("ms:usin", 1, L("rm.mech.ms.n.ultSin"), L("rm.mech.ms.ultSinCard"), L("rm.mech.ms.ultSinLine"), CRed, true,
+                     StartOf(b), EndOf(b));
+        }
+        if (_usin.Count > 0) Row("ms:usin", L("rm.mech.ms.n.ultSin"), CRed, 391, start, end, OnList("usin", _usin));
+    }
+
+    // "Hits ■■■□□   Stacks ■■□□□" (+ red "Next stack = Ultimate Sin …" at 4 stacks); boxes = the "■" glyph, lit in the
+    // spec colour, unlit in the prototype's dim border colour.
+    private string SinDetail(int hits, int stacks)
+    {
+        long sig = hits * 16 + stacks;
+        if (Cached("sin", sig, out var t)) return t;
+        var sb = new System.Text.StringBuilder();
+        sb.Append(L("rm.mech.ms.hits")).Append(' ');
+        Boxes(sb, hits, HexYellow);
+        sb.Append("   ").Append(L("rm.mech.ms.stacks")).Append(' ');
+        Boxes(sb, stacks, HexRed);
+        if (stacks >= UltSinAt) sb.Append("   ").Append(Col(HexRed, L("rm.mech.ms.nextUlt")));
+        return Store("sin", sig, sb.ToString());
+    }
+
+    private static void Boxes(System.Text.StringBuilder sb, int on, string hex)
+    {
+        if (on > 0) sb.Append("<color=").Append(hex).Append('>').Append('■', on).Append("</color>");
+        if (on < SinBoxes) sb.Append("<color=").Append(HexBoxOff).Append('>').Append('■', SinBoxes - on).Append("</color>");
+    }
+}

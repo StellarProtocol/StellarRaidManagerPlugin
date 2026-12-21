@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+
+namespace Stellar.RaidManager;
+
+// Twilight's Edge Phase II "Lampsis: Midnight Sun" (spec _scratch/s4dungeons/raid13031/SPEC_midnight_sun.md) — the RULE
+// INPUTS, abstracted so the same rules run on the live game AND on a Mechanic Replay recording (spec §7):
+//   IMsSource.Fill(frame)  — a Live source (MechanicCalloutTracker.Midnight.cs: the tracker's scan, warn feed, cast
+//                            sampling, local player) and a Replay source (MsReplaySource.cs: a loaded recording at time t,
+//                            "self" = the View-as player) fill ONE reused MsFrame per tick;
+//   MidnightSun.Tick(frame) — the rules (MidnightSun*.cs) read only the frame, and produce rows / cards / map shapes.
+// Everything here is plain managed data: no Unity, no IL2CPP — the offline harness (tests/MidnightHarness) compiles these
+// files alone and plays a recording through them.
+// Clock: every tick / start / end is in the SOURCE's millisecond clock (live: Environment.TickCount64; replay: the
+// recording's t). Rules never read a clock of their own.
+
+/// <summary>One entity present now: a player, or a non-player whose config id the rules use (MidnightSun.Bases).</summary>
+internal struct MsEnt
+{
+    public long  Uuid;
+    public int   Base;                 // monster / dummy config id; 0 = player
+    public bool  IsPlayer, HasPos, Dead;
+    public float X, Z, Yaw;            // yaw degrees, 0 = +Z, clockwise from above; NaN = unknown
+}
+
+/// <summary>One buff (an id in MidnightSun.BuffIds) on a present entity. Start = the buff's own start in the source clock
+/// (server create time converted), 0 = unknown (the rules then fall back to the tick they first saw it).</summary>
+internal struct MsBuff
+{
+    public long Target, Fire, Start, Dur;   // Dur ms; ≤ 0 = no duration (permanent / until removed)
+    public int  Id, Layer;
+}
+
+/// <summary>A ground-warning START (McWarnPatch / recorder "warn"). Seq grows with every warn the source has seen — the
+/// rules keep the ones newer than the last Seq they read. Pose = the host's (or caster's) position + yaw at the warn.</summary>
+internal struct MsWarn
+{
+    public long  Seq, Show, Host, Tick;
+    public bool  HasPos;
+    public float X, Z, Yaw;
+}
+
+/// <summary>A monster / dummy skill cast with the caster's pose at the cast (Seq: as MsWarn).</summary>
+internal struct MsCast
+{
+    public long  Seq, Caster, Tick;
+    public int   Base, Skill;
+    public bool  HasPos;
+    public float X, Z, Yaw;
+}
+
+/// <summary>One tick's inputs. Reused: sources Clear() and refill it, the rules only read it.</summary>
+internal sealed class MsFrame
+{
+    public long Now;                   // source clock (ms)
+    public long Self;                  // the "on you" player's uuid (live: the local player; replay: View as), 0 = none
+    public bool Replay;                // replay frame (logs say so)
+    public readonly List<MsEnt>  Ents  = new();
+    public readonly List<MsBuff> Buffs = new();
+    public readonly List<MsWarn> Warns = new();   // recent warns (≤ MidnightSun.WarnKeepMs old), any order of Seq ≥ 0
+    public readonly List<MsCast> Casts = new();   // recent casts, same rule
+    public Func<long, string>? Name;              // player display name (cached by the source)
+
+    public void Clear() { Ents.Clear(); Buffs.Clear(); Warns.Clear(); Casts.Clear(); }
+}
+
+/// <summary>Fills a frame. Live and replay implementations.</summary>
+internal interface IMsSource
+{
+    /// <summary>False = nothing to run this tick (not in the arena / no data).</summary>
+    bool Fill(MsFrame f);
+}
+
+// ── Outputs ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/// <summary>A target-less callout row: label + second line (rich text, already localized) + optional countdown in the
+/// source clock. Pooled per key by the rules — the strings only change when what they say changes.</summary>
+internal sealed class MsRow
+{
+    public string Key = "", Label = "", Detail = "";
+    public int    Color, Order;
+    public long   Start, End;          // End ≤ Start = untimed
+}
+
+/// <summary>An on-me card (existing Twilight card look: caption / big headline / third line + timer column).</summary>
+internal sealed class MsCard
+{
+    public string Key = "", Caption = "", Headline = "", Line = "";
+    public int    Color, Prio;         // palette slot; lower Prio = shown first
+    public bool   Danger;              // red ring at every time
+    public long   Start, End;          // End ≤ Start = no timer
+}
+
+internal enum MsShapeKind : byte
+{
+    Circle,     // X,Z centre, R radius (world m)
+    Box,        // X,Z = start of the box, Yaw = direction, W = width, L = length (forward from the start)
+    Fan,        // X,Z apex, R radius, Yaw centre, Half = half angle (deg)
+    Diamond,    // X,Z marker (fixed px size), Label = letter inside
+    Sun,        // X,Z orb marker (fixed px size), Label = number inside
+    Cross,      // X,Z grey × (fixed px size)
+    PxRing,     // X,Z ring around a player dot (fixed px size)
+    Arrow,      // clockwise arc arrow around the arena centre: R radius, Yaw = start bearing, Half = sweep (deg)
+    Text,       // X,Z label (Label), Scale = font scale
+}
+
+/// <summary>One minimap mark (world coordinates; the tracker turns it into a MinimapRegion).</summary>
+internal struct MsShape
+{
+    public MsShapeKind Kind;
+    public float X, Z, R, W, L, Yaw, Half, Scale;
+    public float Fill;                 // fill alpha (0 = none)
+    public int   Color;                // palette slot (MechanicCalloutData.SlotColor)
+    public bool  Dashed, Clip, Faint;  // dashed outline · clip to the arena circle · 0.7 alpha outline (prototype)
+    public string? Label;
+}

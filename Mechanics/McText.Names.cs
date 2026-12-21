@@ -164,6 +164,7 @@ internal static partial class McText
         // Twilight's Edge, Phase I (Rules.Twilight*.cs)
         ["Twilight's Edge"] = "rm.mech.n.twilightsEdge",
         ["Lampsis · Phase I"] = "rm.mech.n.lampsisP1",
+        ["Lampsis · Midnight Sun"] = "rm.mech.n.lampsisP2",
         ["Pacman"] = "rm.mech.n.pacman",
         ["Light Spear"] = "rm.mech.n.lightSpear",
         ["Phantom Ring"] = "rm.mech.n.phantomRing",
