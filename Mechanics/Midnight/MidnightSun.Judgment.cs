@@ -12,8 +12,8 @@ namespace Stellar.RaidManager;
 // on it also ends it.
 // Static marks (centre + solid yellow) are baked into the painter's base layer (Static / StaticKey) — redrawn only when
 // that set changes, never per paint (Plugin-Performance-Rules §5).
-// My Sin (viewed player, whole fight): 829604 layers = hits toward a stack (5 yellow boxes), 829602 layers = Sin's
-// Punishment stacks (5 red boxes, 120 s timer); at 4 stacks a red "next stack = Ultimate Sin". Ultimate Sin 829603 (12 s,
+// My Sin (viewed player, whole fight): 829604 layers = hits toward a stack (yellow "n/5"), 829602 layers = Sin's
+// Punishment stacks (red "n/5", 120 s timer); at 4 stacks a red "next stack = Ultimate Sin". Ultimate Sin 829603 (12 s,
 // forced walk + death): row for everyone, card for the holder. The pizza AOE 10350032 is raid-wide → no callout (spec).
 internal sealed partial class MidnightSun
 {
@@ -180,24 +180,15 @@ internal sealed partial class MidnightSun
         if (_usin.Count > 0) Row("ms:usin", L("rm.mech.ms.n.ultSin"), CRed, 391, start, end, OnList("usin", _usin));
     }
 
-    // "Hits ■■■□□   Stacks ■■□□□" (+ red "Next stack = Ultimate Sin …" at 4 stacks); boxes = the "■" glyph, lit in the
-    // spec colour, unlit in the prototype's dim border colour.
+    // "Hits 3/5 · Stacks 2/5" — hit count yellow, stack count red (+ red "Next stack = Ultimate Sin …" at 4 stacks).
+    // NUMBERS, not boxes: the "■" glyph is missing from the game font (the first build's row read just "Hits  Stacks").
+    // Built only when a count changes (Cached), so no per-poll string building.
     private string SinDetail(int hits, int stacks)
     {
         long sig = hits * 16 + stacks;
         if (Cached("sin", sig, out var t)) return t;
-        var sb = new System.Text.StringBuilder();
-        sb.Append(L("rm.mech.ms.hits")).Append(' ');
-        Boxes(sb, hits, HexYellow);
-        sb.Append("   ").Append(L("rm.mech.ms.stacks")).Append(' ');
-        Boxes(sb, stacks, HexRed);
-        if (stacks >= UltSinAt) sb.Append("   ").Append(Col(HexRed, L("rm.mech.ms.nextUlt")));
-        return Store("sin", sig, sb.ToString());
-    }
-
-    private static void Boxes(System.Text.StringBuilder sb, int on, string hex)
-    {
-        if (on > 0) sb.Append("<color=").Append(hex).Append('>').Append('■', on).Append("</color>");
-        if (on < SinBoxes) sb.Append("<color=").Append(HexBoxOff).Append('>').Append('■', SinBoxes - on).Append("</color>");
+        string s = string.Format(L("rm.mech.ms.sinCounts"), Col(HexYellow, hits + "/" + SinBoxes), Col(HexRed, stacks + "/" + SinBoxes));
+        if (stacks >= UltSinAt) s += "   " + Col(HexRed, L("rm.mech.ms.nextUlt"));
+        return Store("sin", sig, s);
     }
 }

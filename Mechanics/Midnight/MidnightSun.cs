@@ -70,7 +70,7 @@ internal sealed partial class MidnightSun
     private const float PillarLookSec = 2f;                 // PILLAR COMING when one reaches you within this
     private const float YellowR = 15.5f;                    // yellow warn 1035002901 scale 31 (Ø)
     private const long  YellowArmMs = 5000;                 // yellow warn dur 5.0 s → solid
-    private const int   SinBoxes = 5;
+    private const int   SinBoxes = 5;                       // hits per stack / stacks to Ultimate Sin (the "n/5" counts)
     private const int   UltSinAt = 4;                       // stacks: the next one is Ultimate Sin
 
     // ── 3 Phantoms ──────────────────────────────────────────────────────────────────────────────────────────────────

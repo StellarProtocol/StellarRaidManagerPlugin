@@ -11,8 +11,7 @@ internal sealed partial class MidnightSun
     // Palette slots (MechanicCalloutData.Palette): spec colours yellow / green / red / orange / purple.
     internal const int CYellow = 0, CGreen = 1, CRed = 3, COrange = 5,
                        CWhite = 14, CGrey = 15, CPurple = 16;   // = MechanicCalloutData.IceSlot / GreySlot / PurpleSlot (literal: the harness compiles this file alone)
-    private const string HexYellow = "#FACC15", HexGreen = "#22C55E", HexRed = "#EF4444", HexOrange = "#F97316",
-                         HexBoxOff = "#6B5A75";
+    private const string HexYellow = "#FACC15", HexGreen = "#22C55E", HexRed = "#EF4444", HexOrange = "#F97316";
 
     public readonly List<MsRow>   Rows   = new();
     public readonly List<MsCard>  Cards  = new();      // lowest Prio first
