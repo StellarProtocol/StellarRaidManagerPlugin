@@ -115,7 +115,8 @@ internal sealed partial class MechanicMinimapPainter
         if (fillA > 0f) _r.FillPolygon(_poly, n, c, fillA);
         if (dashed)
         {
-            DashedOutline(n, K(2f), K(6f), K(4f), lineA < 1f ? Fade(c, lineA) : c);
+            bool ghost = lineA < 0.5f;                     // hidden reminder (approved twilight-p2-hidden-yellow.html): thin 1.5, dash 5/5
+            DashedOutline(n, K(ghost ? 1.5f : 2f), K(ghost ? 5f : 6f), K(ghost ? 5f : 4f), lineA < 1f ? Fade(c, lineA) : c);
             return;
         }
         for (int i = 0, j = n - 1; i < n; j = i++)
