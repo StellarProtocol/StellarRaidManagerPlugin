@@ -35,6 +35,13 @@ internal sealed partial class MidnightSun
 
     private void JudgmentRules()
     {
+        // Yellow circles HIDDEN by 829643 (sky phase / vortex 2 — 392.3–516.2 in recording 195120): a faint reminder on the
+        // minimap only (user 12-21) — thin dashed yellow outline at 0.35 alpha, no fill, no label; never counted, no cards,
+        // no inside checks (those loops below skip 829643). Back to solid when 829643 goes.
+        foreach (var e in _f.Ents)
+            if (e.Base == Yellow && e.HasPos && HasBuff(e.Uuid, BYellow) && HasBuff(e.Uuid, BYellowEnd))
+                Shapes.Add(new MsShape { Kind = MsShapeKind.Circle, X = e.X, Z = e.Z, R = YellowR, Color = CYellow, Dashed = true,
+                                         Clip = true, Ghost = true });
         int di = -1;
         MsBuff db = default;
         for (int i = 0; i < _f.Ents.Count; i++)

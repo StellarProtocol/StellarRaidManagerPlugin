@@ -170,7 +170,7 @@ internal sealed partial class MechanicCalloutTracker
         if (s.Kind == MsShapeKind.Text)
             return new MinimapRegion { Kind = MinimapRegionKind.Text, X = s.X, Z = s.Z, Style = 3, Color = s.Color, HalfX = s.Scale,
                                        Label = s.Label };
-        byte flags = (byte)((s.Dashed ? 1 : 0) | (s.Clip ? 2 : 0) | (s.Faint ? 4 : 0));
+        byte flags = (byte)((s.Dashed ? 1 : 0) | (s.Clip ? 2 : 0) | (s.Faint ? 4 : 0) | (s.Ghost ? 8 : 0));
         return new MinimapRegion
         {
             Kind = MinimapRegionKind.Ms, Style = (int)s.Kind, X = s.X, Z = s.Z, ROuter = s.R, HalfX = s.W / 2f, HalfZ = s.L,

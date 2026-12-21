@@ -25,7 +25,7 @@ internal sealed partial class MechanicMinimapPainter
     {
         var c = MechanicCalloutData.SlotColor(reg.Color);
         bool dashed = (reg.MsFlags & 1) != 0, clip = (reg.MsFlags & 2) != 0;
-        float lineA = (reg.MsFlags & 4) != 0 ? 0.7f : 1f;
+        float lineA = (reg.MsFlags & 8) != 0 ? 0.35f : (reg.MsFlags & 4) != 0 ? 0.7f : 1f;   // 8 = ghost (hidden reminder), 4 = faint
         switch ((MsShapeKind)reg.Style)
         {
             case MsShapeKind.Circle:

@@ -62,7 +62,7 @@ internal struct MinimapRegion
     public float[]? Points;            // Polygon: world x,z pairs
     public float ClipR;                // Ring Style 4: clip circle radius around the ARENA origin (world m)
     public float FillA;                // Ms: fill alpha (0 = outline only)
-    public byte  MsFlags;              // Ms: 1 dashed outline · 2 clipped to the arena circle · 4 faint (0.7) outline
+    public byte  MsFlags;              // Ms: 1 dashed outline · 2 clipped to the arena circle · 4 faint (0.7) outline · 8 ghost (0.35)
     public int   Color;                // palette slot (MechanicCalloutData.SlotColor)
     public string? Label;              // digits + 'F' / '?' / '#' only (the painter's bitmap font), e.g. "2F"; Style 4 = press order "N"
     public int   Style;                // Rect: 0 = mechanic cell, 1 = cracked floor (hatched), 2 = destroyed floor (dark + X),

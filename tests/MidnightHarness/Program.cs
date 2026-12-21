@@ -105,7 +105,7 @@ internal static class Program
             }
             foreach (var k in cards.Keys.Where(k => !seen.Contains(k)).ToList())
             { cards.Remove(k); if (verbose) Console.WriteLine($"{T(t)} CARD- {k}"); }
-            string sig = string.Join(" ", ms.Shapes.Where(s => s.Kind != MsShapeKind.Text).GroupBy(s => s.Kind + (s.Dashed ? "~" : "") + "c" + s.Color)
+            string sig = string.Join(" ", ms.Shapes.Where(s => s.Kind != MsShapeKind.Text).GroupBy(s => s.Kind + (s.Dashed ? "~" : "") + (s.Ghost ? "ghost" : "") + "c" + s.Color)
                                                  .OrderBy(g => g.Key).Select(g => $"{g.Key}×{g.Count()}"))
                          + (ms.StaticKey.Length > 0 ? $" static×{ms.Static.Count}" : "")
                          + (ms.Shapes.Any(s => s.Kind == MsShapeKind.Sun) ? " suns[" + string.Join(",", ms.Shapes.Where(s => s.Kind == MsShapeKind.Sun).Select(s => s.Label ?? "-")) + "]" : "");

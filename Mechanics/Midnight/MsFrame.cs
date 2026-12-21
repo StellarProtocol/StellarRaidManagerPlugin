@@ -113,5 +113,6 @@ internal struct MsShape
     public float Fill;                 // fill alpha (0 = none)
     public int   Color;                // palette slot (MechanicCalloutData.SlotColor)
     public bool  Dashed, Clip, Faint;  // dashed outline · clip to the arena circle · 0.7 alpha outline (prototype)
+    public bool  Ghost;                // 0.35 alpha outline: a hidden reminder (yellow circles under 829643)
     public string? Label;
 }
