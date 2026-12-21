@@ -51,6 +51,7 @@ internal static class Program
         var cards = new Dictionary<string, string>();
         var firstCard = new Dictionary<string, List<int>>();
         string mapSig = "";
+        bool seeked = false;
         var seen = new HashSet<string>();
         if (verbose) Console.WriteLine($"# view as: {(view == 0 ? d.Ent(d.Local)?.Name + " (recorder)" : d.Ent(view)?.Name)}");
         for (int t = 0; t <= d.DurationMs; t += 100)
@@ -60,7 +61,7 @@ internal static class Program
             if (src.Jumped) ms.Reset();
             src.Fill(f);
             ms.Tick(f);
-            if (seekTest && t == 300_000) { src.T = 290_000; ms.Reset(); src.Fill(f); ms.Tick(f); Console.WriteLine($"{T(t)} # seek back to 290 s"); t = 290_000; }
+            if (seekTest && t == 300_000 && !seeked) { src.T = 290_000; ms.Reset(); src.Fill(f); ms.Tick(f); seeked = true; Console.WriteLine($"{T(t)} # seek back to 290 s"); t = 290_000; }
             seen.Clear();
             foreach (var r in ms.Rows)
             {
