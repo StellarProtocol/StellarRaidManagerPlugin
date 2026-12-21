@@ -413,7 +413,7 @@
   "rm.mech.ms.dodged": "회피",
   "rm.mech.ms.dodgedBy": "{0}",
   "rm.mech.ms.missed": "실패",
-  "rm.mech.ms.missedLine": "{0}초 후 전체 피격 (죄 +1)",
+  "rm.mech.ms.missedLine": "전체 피격 (죄 +1)",
   "rm.mech.ms.phantomComing": "환영이 나에게 옴",
   "rm.mech.ms.phComingLine": "빨간 공격이 떨어질 때 회피하세요",
   "rm.mech.ms.dodgeIn": "회피까지",

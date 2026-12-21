@@ -413,7 +413,7 @@
   "rm.mech.ms.dodged": "Dihindari",
   "rm.mech.ms.dodgedBy": "oleh {0}",
   "rm.mech.ms.missed": "Gagal",
-  "rm.mech.ms.missedLine": "Raid kena {0}s (+1 Dosa)",
+  "rm.mech.ms.missedLine": "Kena (+1 Dosa)",
   "rm.mech.ms.phantomComing": "BAYANGAN DATANG KE KAMU",
   "rm.mech.ms.phComingLine": "Hindari serangan merahnya saat mendarat",
   "rm.mech.ms.dodgeIn": "HINDARI DALAM",

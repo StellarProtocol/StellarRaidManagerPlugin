@@ -413,7 +413,7 @@
   "rm.mech.ms.dodged": "Naiwasan",
   "rm.mech.ms.dodgedBy": "ni {0}",
   "rm.mech.ms.missed": "Palya",
-  "rm.mech.ms.missedLine": "Tatamaan sa {0}s (+1 Sin)",
+  "rm.mech.ms.missedLine": "Tatamaan (+1 Sin)",
   "rm.mech.ms.phantomComing": "PAPUNTA SA IYO ANG ANINO",
   "rm.mech.ms.phComingLine": "Iwasan ang pulang tira pagbagsak nito",
   "rm.mech.ms.dodgeIn": "UMIWAS SA",

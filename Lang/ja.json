@@ -413,7 +413,7 @@
   "rm.mech.ms.dodged": "回避",
   "rm.mech.ms.dodgedBy": "{0}",
   "rm.mech.ms.missed": "失敗",
-  "rm.mech.ms.missedLine": "{0}秒後に全体攻撃（罪+1）",
+  "rm.mech.ms.missedLine": "全体攻撃（罪+1）",
   "rm.mech.ms.phantomComing": "幻影があなたの所へ",
   "rm.mech.ms.phComingLine": "赤い攻撃が来たら回避",
   "rm.mech.ms.dodgeIn": "回避まで",

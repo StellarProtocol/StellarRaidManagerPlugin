@@ -98,7 +98,7 @@ internal sealed partial class MidnightSun
             Row("ms:ph", F1("rm.mech.ms.phUp", up), CPurple, 450, 0, 0, UpDetail());
         else if (total > 0 && (dodged > 0 || missed > 0) && (missed > 0 || _now - _phIdleSince < 3000 || _phIdleSince == 0))
             Row("ms:ph", F2("rm.mech.ms.phDodged", dodged, total), missed > 0 ? CRed : CPurple, 450, 0, 0,
-                ResultDetail(missed > 0 ? Secs(raidEnd) : -1));
+                ResultDetail(missed > 0));
     }
 
     // Phantom bookkeeping: new phantoms join the wave; their first-skill warn, Praise (dodged), second skill (hit), gone.
@@ -215,13 +215,13 @@ internal sealed partial class MidnightSun
     // "Stand in the red, dodge the hit" — one line (≤ 40 chars): the phantom types are on the map letters, not here.
     private string UpDetail() => L("rm.mech.ms.phUpHint");
 
-    // Missed: "Raid hit in 2s (+1 Sin)" in red, alone (one line). Otherwise "Dodged by Cecil, Teava" (green word).
-    private string ResultDetail(int missSecs)
+    // Missed: "Raid hit (+1 Sin)" in red, alone, NO countdown (user 12-22). Otherwise "Dodged by Cecil, Teava" (green word).
+    private string ResultDetail(bool missed)
     {
-        long sig = missSecs + 1;
+        long sig = missed ? 2 : 1;
         foreach (var p in _ph) if (p.Dodged) sig = sig * 1_000_003L + p.Dodger;
         if (Cached("ph:res", sig, out var t)) return t;
-        if (missSecs >= 0) return Store("ph:res", sig, Col(HexRed, F1("rm.mech.ms.missedLine", missSecs)));
+        if (missed) return Store("ph:res", sig, Col(HexRed, L("rm.mech.ms.missedLine")));
         var sb = new System.Text.StringBuilder();
         foreach (var p in _ph)
         {

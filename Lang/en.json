@@ -413,7 +413,7 @@
   "rm.mech.ms.dodged": "Dodged",
   "rm.mech.ms.dodgedBy": "by {0}",
   "rm.mech.ms.missed": "Missed",
-  "rm.mech.ms.missedLine": "Raid hit in {0}s (+1 Sin)",
+  "rm.mech.ms.missedLine": "Raid hit (+1 Sin)",
   "rm.mech.ms.phantomComing": "PHANTOM COMING TO YOU",
   "rm.mech.ms.phComingLine": "Dodge its red hit when it lands",
   "rm.mech.ms.dodgeIn": "DODGE IN",

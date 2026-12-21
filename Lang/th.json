@@ -413,7 +413,7 @@
   "rm.mech.ms.dodged": "หลบได้",
   "rm.mech.ms.dodgedBy": "โดย {0}",
   "rm.mech.ms.missed": "พลาด",
-  "rm.mech.ms.missedLine": "ทีมโดนใน {0}วิ (บาป +1)",
+  "rm.mech.ms.missedLine": "ทีมโดน (บาป +1)",
   "rm.mech.ms.phantomComing": "ภาพลวงมาหาคุณ",
   "rm.mech.ms.phComingLine": "หลบท่าแดงตอนมันลง",
   "rm.mech.ms.dodgeIn": "หลบใน",
