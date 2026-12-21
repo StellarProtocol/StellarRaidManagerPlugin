@@ -26,6 +26,8 @@ public sealed partial class Plugin
     // Names whose load failed ("asset not exist" / timeout / start error), for the PLUGIN's lifetime: never asked again, not
     // even by the next replay load (every miss is a LoadClip the game logs as an error).
     private static readonly HashSet<string> RpClipMissing = new(StringComparer.Ordinal);
+    private static readonly bool RpClipAllowMale = false;                // see RpClipFor: as_m_ names are not requested (interim)
+    private bool _rpClipRouteLogged;
 
     private sealed class RpNClip { public string Name = ""; public object? Task, Clip; public bool Failed; public long Deadline; }
     private readonly Dictionary<string, RpNClip> _rpNClips = new(StringComparer.Ordinal);
@@ -57,6 +59,23 @@ public sealed partial class Plugin
             string m = RpMaleOf(femaleName);
             if (!ReferenceEquals(m, femaleName))
             {
+                // INTERIM (crash 2026-12-22 00:17, crash_20261222_0017, build 319258d): with Player skills ON the game still died
+                // at t≈188 right after first-time LoadClip MISSES of as_m_ names (Player skills OFF = no crash) → the failing
+                // LoadClip call itself is the suspect. No existence check is safe yet (ZResLoader.ExistAsset<object> takes an
+                // `in ZResAddress` = a TempStruct with a native temp string; IResourceProvider.Exist needs the game's
+                // string → uint address hash, unknown), so as_m_ names are NEVER requested: a male body gets no named clip
+                // (skill / death animation) and keeps walking. Walk / run (Players.Anim.cs, fixed names) are unchanged.
+                if (!RpClipAllowMale)
+                {
+                    if (!_rpClipRouteLogged)
+                    {
+                        _rpClipRouteLogged = true;
+                        _services.Log.Info("[MechReplay] clips: existence check via none (no safe API yet) — as_m_ clips are not requested, " +
+                                           "male players get no skill / death animation");
+                    }
+                    done = true;
+                    return null;
+                }
                 var mc = RpClip(m);
                 if (mc != null) return mc;
                 if (!RpClipFailed(m)) return null;               // the male twin is still loading: wait for it
