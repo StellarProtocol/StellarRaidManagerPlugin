@@ -110,13 +110,17 @@ internal static partial class MechReplayLoader
         if (i >= 0)
         {
             i += 9;
-            if (Num(s, ref i, out double type) && Num(s, ref i, out _) && Num(s, ref i, out _) && Num(s, ref i, out double sector))
+            if (Num(s, ref i, out double type) && Num(s, ref i, out double circle) && Num(s, ref i, out double line) && Num(s, ref i, out double sector))
             {
                 w.Type = type is >= 0 and < 255 ? (byte)type : (byte)255;
                 w.Sector = double.IsNaN(sector) ? 1f : (float)Math.Clamp(sector, 0.01, 1.0);
+                w.Circle = double.IsNaN(circle) ? 0f : (float)circle;
+                w.Line = double.IsNaN(line) ? 0f : (float)line;
+                if (Num(s, ref i, out double num) && num is >= 1 and <= 12) w.Num = (byte)num;   // SectorNum (≤ 12 _WarmingFlag slots)
             }
         }
         w.FixRot = TryLong(s, "\"fixRot\":"u8, out long fix) && fix == 1;
+        if (TryLong(s, "\"wcount\":"u8, out long wc) && wc is >= 1 and <= 50) w.Count = (byte)wc;
         if (Vec(s, "\"offset\":["u8, out float ox, out float oy, out float oz)) { w.OffX = ox; w.OffY = oy; w.OffZ = oz; }
         if (Vec(s, "\"pos\":["u8, out float px, out float py, out float pz))
         {

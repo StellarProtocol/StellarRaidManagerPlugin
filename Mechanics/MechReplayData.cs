@@ -206,14 +206,16 @@ internal struct ReplayDebuff { public long Target, Fire; public int Id, Start, E
 /// <summary>One recorded ground warning (recorder <c>warn</c>, ZWarningEffectShowInfo.Init): start + duration, shape
 /// (Share2.WarningType 0 = box, 1 = sector; Sector = SectorRange, a 0..1 fraction of 360° — 1 = a full circle), the
 /// instance size ScaleX / ScaleZ (ShowInfo.scale_: x = the DIAMETER for circles / fans, box = x wide × z long), offset_, and the
-/// caster pose at Init (P* + Yaw, "from, else host"; HasPos false = not recorded).</summary>
+/// caster pose at Init (P* + Yaw, "from, else host"; HasPos false = not recorded). Circle / Line / Num = the rest of the
+/// recorded shape (Share2.CircleRange — the donut's inner fraction for the game decal —, LineWidth, SectorNum, WarningCount; 0 = not
+/// recorded), used by the game-decal route (Warnings.Game.cs) when the warning's own WarningEffectData can't be resolved.</summary>
 internal struct ReplayWarn
 {
     public int T, DurMs;
     public long Show, Host;
-    public byte Type;
+    public byte Type, Num, Count;      // Count = Share2.WarningCount ("wcount", 0 = not recorded)
     public bool FixRot, HasPos;
-    public float Sector, ScaleX, ScaleZ, OffX, OffY, OffZ, PX, PY, PZ, Yaw;
+    public float Sector, Circle, Line, ScaleX, ScaleZ, OffX, OffY, OffZ, PX, PY, PZ, Yaw;
 }
 
 /// <summary>Party marker change: S4 scene-mark digit 0..9 (the recorder's "slot"), placed / moved (X, Z) or removed.</summary>
