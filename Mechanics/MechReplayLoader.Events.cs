@@ -23,13 +23,22 @@ internal static partial class MechReplayLoader
     // buffs on the game thread (MonsterTable.DefaultCamp 999 needs the game's table).
     // End = its own remaining duration when it has one (dur − (srv − create): the recorder may see a buff long after it was
     // made, e.g. when the target walks into its 80 m), else open until a remove / despawn / scene change / end of file.
+    // MECHANIC DUMMIES (2026-12-21, Plugin.MechanicReplay.Dummies.cs): a buff ON a dummy is kept too when its source is not a
+    // player — a monster, a dummy (often the dummy itself) or unknown (fire 0): the Midnight Sun pillars 829620, domain 829633,
+    // yellow circles 829644, strike circles 829653, orbs 829612 / 829618 carry their whole look as buff effects. Whether the
+    // dummy itself is player-owned (ent_spawn "own") is decided on the game thread; the two known player skill-object buffs
+    // are dropped here already (explicit, Rule 12).
+    private static readonly HashSet<int> PlayerDummyBuffs = new() { 44701, 2207141 };   // scythe cart, Double Melody heal
+
     private static void DebuffAdd(State st, ReadOnlySpan<byte> s, int t, long u, int bu, int id)
     {
         var key = (u, bu);
         if (st.OpenDebuffs.TryGetValue(key, out int old)) { Close(st, old, t); st.OpenDebuffs.Remove(key); }
-        if (DebuffSkip.Contains(id) || !TryLong(s, "\"fire\":"u8, out long fire) || fire == 0) return;
+        if (DebuffSkip.Contains(id)) return;
+        TryLong(s, "\"fire\":"u8, out long fire);
         long ft = (fire >> 6) & 31, ut = (u >> 6) & 31;            // EEntityType: 1 monster, 10 player, 11 dummy
-        if (ft != 1 || (ut != 1 && ut != 10)) return;
+        if (ut == 11) { if ((fire != 0 && ft != 1 && ft != 11) || PlayerDummyBuffs.Contains(id)) return; }
+        else if (fire == 0 || ft != 1 || (ut != 1 && ut != 10)) return;
         int end = int.MaxValue;
         if (TryLong(s, "\"dur\":"u8, out long dur) && dur > 0)
         {

@@ -16,6 +16,9 @@ internal sealed partial class ReplayEnt
     public bool   IsPlayer;
     /// <summary>EEntityType from the uuid ((uuid &gt;&gt; 6) &amp; 31): 1 = monster (11 = dummy, 10 = player).</summary>
     public bool   IsMonster => ((Uuid >> 6) & 31) == 1;
+    /// <summary>ent_spawn "own": the top summoner uuid read once at spawn (0 = none / not synced yet) — Dummies.cs drops
+    /// dummies whose owner is a player.</summary>
+    public long   Own;
     public string Name = "";
     public int    SpawnT, DespawnT = int.MaxValue;
     // Samples (only while the entity was within the recorder's 80 m of the local player). Yaw = degrees, 0 = +Z, growing

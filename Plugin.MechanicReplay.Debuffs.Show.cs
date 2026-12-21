@@ -40,6 +40,7 @@ public sealed partial class Plugin
     private static readonly RpDbFx[] RpDbNone = Array.Empty<RpDbFx>();
     private readonly Dictionary<int, RpDbFx[]> _rpDbDefs = new();   // buff id → its effects (empty = none)
     private readonly HashSet<int> _rpDbSpawnLogged = new(), _rpDbFailLogged = new();
+    private readonly Dictionary<int, string> _rpDbWhy = new();          // buff id → how it resolved (Dummies.cs log line)
 
     private RpDbFx[] RpDbResolve(int buffId)
     {
@@ -48,6 +49,7 @@ public sealed partial class Plugin
         try { list = RpDbRead(buffId, out why); }
         catch (Exception ex) { why = "error " + (ex.InnerException?.Message ?? ex.Message); }
         _rpDbDefs[buffId] = list;
+        _rpDbWhy[buffId] = why;
         if (list.Length == 0) _services.Log.Info($"[MechReplay] debuff {buffId}: no effect ({why})");
         else
         {

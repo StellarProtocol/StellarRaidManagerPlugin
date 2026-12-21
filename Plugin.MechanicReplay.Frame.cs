@@ -34,7 +34,7 @@ public sealed partial class Plugin
 
     private void RpSyncFrame()
     {
-        bool want = _rp != null && _devMode && _rpPlaying && (_rpWorldOn || _rpPlLive > 0 || _rpActLive > 0);
+        bool want = _rp != null && _devMode && _rpPlaying && (_rpWorldOn || _rpPlLive > 0 || _rpActLive > 0 || _rpDmLive > 0);
         if (want == _rpFrameSub) return;
         _rpFrameSub = want;
         if (want) _services.Framework.Update += OnRpFrame;
@@ -53,6 +53,7 @@ public sealed partial class Plugin
             RpRingsApply((int)t, RpRingFrameEps);
             RpPlayersMove(t);
             RpActorsMove(t);                                   // Actors.cs: boss / adds
+            RpDummiesMove(t);                                // Dummies.cs: mechanic-dummy carriers
             RpLinksMove();                                     // Links.cs: link lines follow those models
         }
         catch (Exception ex) { _services.Log.Warning($"[MechReplay] frame pass failed: {ex.Message}"); UnloadReplay(); }

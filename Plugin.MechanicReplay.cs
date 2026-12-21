@@ -160,6 +160,7 @@ public sealed partial class Plugin
         RpPlayersInit();                                       // Players.cs: slots only — the tick summons
         RpActorsInit();                                        // Actors.cs: boss / adds slots — the tick spawns
         RpDebuffsInit();                                       // Debuffs.cs: monster-sourced buffs mapped onto those slots
+        RpDummiesInit();                                      // Dummies.cs: non-player mechanic dummies + their buff records
         RpLinksInit();                                         // Links.cs: Phantom Ring link lines between those slots
         RpHpInit();                                            // Vitals.cs: HP bars + boss bar (after the slots)
         RpDmgInit();                                           // DamageNumbers.cs: uuid → player slot
@@ -182,6 +183,7 @@ public sealed partial class Plugin
         RpCamEnd("replay unload");                             // Camera.cs: the free camera ends with the replay
         RpTownRestore("replay unload", raidGoing: true);      // Map.Town.cs: town back (the map is released below)
         RpDebuffsClear();                                      // Debuffs.cs: buff effects off BEFORE their models go
+        RpDummiesClear();                                     // Dummies.cs: carriers (their effects went just above)
         RpPskClear();                                          // PlayerSkills.cs: skill effects off BEFORE their models go
         RpCfxSummary(); RpCfxClear();                          // SkillFx.cs: one summary line, clip effects off
         RpWpSummary();                                         // Players.Weapon.cs: one line (drawn per route, failed, reverts)
@@ -265,6 +267,7 @@ public sealed partial class Plugin
             RpHpTick();                                        // Vitals.cs: HP bars + boss bar
             RpDmgTick();                                       // DamageNumbers.cs: the game's numbers over hit players
             RpFieldsTick();                                    // Fields.cs: ground zones
+            RpDummiesTick();                                 // Dummies.cs: mechanic-dummy carriers (effects: RpDebuffsTick)
             RpDebuffsTick();                                   // Debuffs.cs: the game's buff effects on those models
             RpLinksTick();                                     // Links.cs: link lines between those models
             RpWarningsTick();                                  // Warnings.cs: the recorded danger areas

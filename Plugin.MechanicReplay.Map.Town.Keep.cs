@@ -51,6 +51,7 @@ public sealed partial class Plugin
         RpPskKeepMark(now);                                    // PlayerSkills.cs: skill effects on the summons
         RpCfxKeepMark(now);                                    // SkillFx.cs: clip effects on summons / boss / adds
         RpFieldsKeepMark(now);                                 // Fields.cs: ground-zone models + effects
+        RpDummiesKeepMark(now);                              // Dummies.cs: mechanic-dummy carriers
         for (int i = 0; i < 3; i++)                            // Runes.cs: glyph effects on the rings
         {
             var ids = _rpFxBase[i];

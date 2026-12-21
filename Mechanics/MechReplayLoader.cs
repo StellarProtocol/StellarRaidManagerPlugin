@@ -167,6 +167,7 @@ internal static partial class MechReplayLoader
         if (b == null) return;
         if (b.E.DespawnT != int.MaxValue) b.E.DespawnT = int.MaxValue;   // seen again after a despawn / scene change
         if (TryLong(s, "\"base\":"u8, out long bs)) b.E.Base = (int)bs;
+        if (TryLong(s, "\"own\":"u8, out long own) && own != 0) b.E.Own = own;   // top summoner (Dummies.cs: player-owned?)
         if (b.E.IsPlayer || b.E.IsMonster)                // players, and named monsters (the boss: "Lampsis")
         {
             var nm = Str(s, "\"name\":\""u8);
