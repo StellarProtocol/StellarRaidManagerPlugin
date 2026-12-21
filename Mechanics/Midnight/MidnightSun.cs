@@ -93,8 +93,9 @@ internal sealed partial class MidnightSun
 
     // ── 5 Strips ────────────────────────────────────────────────────────────────────────────────────────────────────
     private const float StripBack = 8f;                     // origin = caster + right·(−8) + forward·(∓8) (show data)
-    private const float StripRotA = 35f, StripRotB = 125f;  // direction = cast yaw + this
-    private const float StripL = 20f, StripW = 4.5f;        // EST from the 23 recorded hits (confirm in game)
+    private const float StripRotA = 35f, StripRotB = 125f;  // direction = caster yaw + this
+    private const float StripL = 20f, StripW = 3.5f;        // EST from 66 recorded hits on the SETTLED caster pose (confirm in game)
+    private const float StripSideShift = 0.25f;             // centre line right of the origin line (hits at side −1.5 … +2.0)
     private const long  StripHitMs = 1700;                  // cast → hit
     private const long  StripSolidMs = 1000;                // dashed until this much is left
     private const int   StripCount = 5;

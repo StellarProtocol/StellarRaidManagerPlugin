@@ -17,13 +17,15 @@ internal sealed class MsReplaySource : IMsSource
     private int _lastT = -1;
     private long _lastView = -1;
 
-    // Entity ids the replay needs (MidnightSun.Bases minus the casters / warn hosts whose pose comes with their event).
+    // Entity ids the replay needs (MidnightSun.Bases minus the casters / warn hosts whose pose comes with their event; a
+    // strip caster joins per cast in Fill).
     private static readonly int[] ReplayBases =
     {
         MidnightSun.Boss, MidnightSun.BossB, MidnightSun.BossC, MidnightSun.Vortex, MidnightSun.LcA, MidnightSun.LcB,
         MidnightSun.Domain, MidnightSun.Pillar, MidnightSun.Yellow, MidnightSun.PhK, MidnightSun.PhS, MidnightSun.PhL,
         MidnightSun.PhB, MidnightSun.Orb, MidnightSun.SkyDomain, MidnightSun.Strike, MidnightSun.OrbBoom,
     };
+    private const int StripFollowMs = 2500;   // a strip caster stays in the frame this long after its cast (hit at 1.7 s)
     private static readonly HashSet<long> Shows = new(MidnightSun.WarnShows);
 
     public MsReplaySource(ReplayData d)
@@ -66,12 +68,18 @@ internal sealed class MsReplaySource : IMsSource
                                      Yaw = w.Yaw });
         }
         var casts = _d.MsCasts;
+        long lastCaster = 0;
         for (int i = 0; i < casts.Length && casts[i].T <= T; i++)
         {
             var c = casts[i];
             if (c.T < from) continue;
             f.Casts.Add(new MsCast { Seq = i, Caster = c.Caster, Base = c.Base, Skill = c.Skill, Tick = c.T, HasPos = c.HasPos,
                                      X = c.X, Z = c.Z, Yaw = c.Yaw });
+            // A strip's casting dummy (generic base 1000 — not in ReplayBases: the raid records many) joins the frame while
+            // its box is live, so the rules follow its pose as it settles after the cast (MidnightSun.Tank.cs).
+            if ((c.Skill == MidnightSun.CStripA || c.Skill == MidnightSun.CStripB) && T - c.T <= StripFollowMs
+                && c.Caster != lastCaster && _d.Ent(c.Caster) is { } ce)
+            { AddEnt(f, ce, MidnightSun.StripCaster); lastCaster = c.Caster; }
         }
         return true;
     }

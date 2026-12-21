@@ -7,10 +7,12 @@ namespace Stellar.RaidManager;
 // red r 5 circle follows the tank + "TANK n"; cards MOVE AWAY FROM THE TANK (others inside) / TANK BUSTER ON YOU (the
 // tank). Then Fragile 829654 (45 s) on the tank: a row only (the other tank holds the boss), no map marker.
 // 5 STRIPS (boss 10350010; t 324 / 608): 5 players marked 829609 (3 s) ~1 s apart; no recorded warn. Each cast of 10350008
-// (A) / 10350009 (B) — by a dummy at the marked player, its own pose — drops a box (show data effshare 1006–1009):
-// corner = caster + right·(−8) + forward·(−8 A / +8 B), direction = yaw + 35° (A) / + 125° (B), 20 m along it and 4.5 m to
-// its right (size ESTIMATED from the recorded hits: along 2–20 m, side 0–4.1 m — logged, confirm in game). Hit ≈ 1.7 s after the cast: dashed until < 1 s
-// left, then solid + countdown. Marked players get a red ring; card OUT OF THE STRIP only while inside (no "on you" card).
+// (A) / 10350009 (B) — by a dummy (base 1000) at the marked player — drops a box (show data effshare 1006–1009): origin =
+// caster + right·(−8) + forward·(−8 A / +8 B), direction = yaw + 35° (A) / + 125° (B), 20 m along it, side −1.5 … +2.0 m
+// (3.5 m wide, centre 0.25 m right). The dummy keeps moving / turning ~1 s after the cast, so the box FOLLOWS its current
+// pose until the hit — the SETTLED pose caught 66/66 recorded hits (cast pose: 60/66, 88 false). EST, confirm in game.
+// Hit ≈ 1.7 s after the cast: dashed until < 1 s left, then solid + countdown. Marked players get a red ring; card OUT OF
+// THE STRIP only while inside (no "on you" card).
 internal sealed partial class MidnightSun
 {
     private long _tbLogged;
@@ -42,7 +44,13 @@ internal sealed partial class MidnightSun
     }
 
     // ── Strips ──────────────────────────────────────────────────────────────────────────────────────────────────────
-    private struct Strip { public long Hit; public float OX, OZ, Yaw; public bool Logged; }
+    // CX/CZ/CYaw = the caster pose at the cast; PX/PZ/PYaw = the latest caster pose the box is drawn from (settles after
+    // ~1 s). Moved = the box was re-anchored from a later caster pose (the hit log says "settled" vs "cast" pose).
+    private struct Strip
+    {
+        public long Hit, Caster; public bool A, Logged, Moved;
+        public float CX, CZ, CYaw, PX, PZ, PYaw, OX, OZ, Yaw;
+    }
     private readonly List<Strip> _strips = new();
     private long _stLast;                  // tick of the latest strip cast (sequence join)
     private int  _stCount;                 // strips cast in the current sequence
@@ -54,19 +62,27 @@ internal sealed partial class MidnightSun
     {
         if (!c.HasPos || float.IsNaN(c.Yaw)) { Log?.Invoke($"strip cast {c.Skill} without a pose — not drawn"); return; }
         bool a = c.Skill == CStripA;
-        var (fx, fz) = Fwd(c.Yaw);
-        float rx = fz, rz = -fx;                             // right = (cos yaw, −sin yaw)
-        float ox = c.X - rx * StripBack + fx * (a ? -StripBack : StripBack);
-        float oz = c.Z - rz * StripBack + fz * (a ? -StripBack : StripBack);
-        float yaw = c.Yaw + (a ? StripRotA : StripRotB);
-        // The origin is the box CORNER: the strip runs 20 m along `yaw` and 4.5 m to its RIGHT (every recorded hit sat at
-        // side 0 … +4.1 m, along 2 … 20 m). The box is kept as a centred strip, so its centre line moves right by W / 2.
-        var (dx, dz) = Fwd(yaw);
-        ox += dz * StripW / 2f; oz -= dx * StripW / 2f;
+        var s = new Strip { Hit = c.Tick + StripHitMs, Caster = c.Caster, A = a, CX = c.X, CZ = c.Z, CYaw = c.Yaw };
+        StripPlace(ref s, c.X, c.Z, c.Yaw);
         if (c.Tick - _stLast > StripSeqGapMs) _stCount = 0;
         _stLast = c.Tick; _stCount++;
-        _strips.Add(new Strip { Hit = c.Tick + StripHitMs, OX = ox, OZ = oz, Yaw = yaw });
-        Log?.Invoke($"strip {_stCount}/{StripCount} {(a ? "A" : "B")}: caster ({c.X:0.0},{c.Z:0.0}) yaw {c.Yaw:0.0} → box centre line from ({ox:0.0},{oz:0.0}) dir {Wrap(yaw):0.0}, {StripL} × {StripW} m (EST)");
+        _strips.Add(s);
+        Log?.Invoke($"strip {_stCount}/{StripCount} {(a ? "A" : "B")} by {c.Caster}: cast pose ({c.X:0.0},{c.Z:0.0}) yaw {c.Yaw:0.0} → box centre line from ({s.OX:0.0},{s.OZ:0.0}) dir {Wrap(s.Yaw):0.0}, {StripL} × {StripW} m (follows the caster until it settles)");
+    }
+
+    // Box from a caster pose (show data effshare 1006–1009): origin = pose + right·(−8) + forward·(−8 A / +8 B), direction
+    // = yaw + 35° (A) / + 125° (B). The box is a centred strip whose centre line sits StripSideShift to the RIGHT of that
+    // origin line (recorded hits at side −1.5 … +2.0 m from the SETTLED pose).
+    private static void StripPlace(ref Strip s, float x, float z, float yaw)
+    {
+        var (fx, fz) = Fwd(yaw);
+        float rx = fz, rz = -fx;                             // right = (cos yaw, −sin yaw)
+        float ox = x - rx * StripBack + fx * (s.A ? -StripBack : StripBack);
+        float oz = z - rz * StripBack + fz * (s.A ? -StripBack : StripBack);
+        float by = yaw + (s.A ? StripRotA : StripRotB);
+        var (dx, dz) = Fwd(by);
+        s.OX = ox + dz * StripSideShift; s.OZ = oz - dx * StripSideShift; s.Yaw = by;
+        s.PX = x; s.PZ = z; s.PYaw = yaw;
     }
 
     private void StripRules()
@@ -77,6 +93,15 @@ internal sealed partial class MidnightSun
         {
             var s = _strips[i];
             if (_now > s.Hit + 300) { _strips.RemoveAt(i); continue; }
+            // The casting dummy keeps moving / turning ~1 s after the cast (1–2 m, +5…+20°), then holds still until the hit:
+            // follow its CURRENT pose; not in the frame → keep the last box.
+            if (_now < s.Hit && TryEnt(s.Caster, out var ce) && ce.HasPos && !float.IsNaN(ce.Yaw)
+                && (ce.X != s.PX || ce.Z != s.PZ || ce.Yaw != s.PYaw))
+            {
+                StripPlace(ref s, ce.X, ce.Z, ce.Yaw);
+                s.Moved = true;
+                _strips[i] = s;
+            }
             if (_now >= s.Hit)
             {
                 if (!s.Logged) { s.Logged = true; _strips[i] = s; StripHitLog(s); }
@@ -115,6 +140,8 @@ internal sealed partial class MidnightSun
         foreach (var e in _f.Ents)
             if (e.IsPlayer && e.HasPos && InBox(e.X, e.Z, s.OX, s.OZ, s.Yaw, StripW, StripL))
                 sb.Append(sb.Length > 0 ? ", " : "").Append(NameOf(e.Uuid));
-        Log($"strip fired at ({s.OX:0.0},{s.OZ:0.0}) dir {Wrap(s.Yaw):0.0}: inside = {(sb.Length > 0 ? sb.ToString() : "nobody")}");
+        string pose = s.Moved ? $"settled pose ({s.PX:0.0},{s.PZ:0.0}) yaw {s.PYaw:0.0}, cast was ({s.CX:0.0},{s.CZ:0.0}) yaw {s.CYaw:0.0}"
+                              : $"cast pose ({s.CX:0.0},{s.CZ:0.0}) yaw {s.CYaw:0.0} (caster not followed)";
+        Log($"strip {(s.A ? "A" : "B")} fired at ({s.OX:0.0},{s.OZ:0.0}) dir {Wrap(s.Yaw):0.0} from {pose}: inside = {(sb.Length > 0 ? sb.ToString() : "nobody")}");
     }
 }
