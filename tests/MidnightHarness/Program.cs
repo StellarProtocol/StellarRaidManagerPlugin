@@ -34,6 +34,18 @@ internal static class Program
             return 0;
         }
         if (args.Contains("--all-cards")) { AllCards(d); return 0; }
+        if (args.Contains("--dummies"))                    // replay "mechanic dummies": dummy-targeted buff records by dummy base
+        {
+            foreach (var g in d.Debuffs.Where(r => ((r.Target >> 6) & 31) == 11)
+                                       .GroupBy(r => (d.Ent(r.Target)?.Base ?? -1, r.Id)).OrderBy(g => g.Key))
+            {
+                var owners = g.Select(r => d.Ent(r.Target)?.Own ?? 0).Distinct().Select(o => o == 0 ? "0" : $"type{(o >> 6) & 31}");
+                var fires = g.Select(r => r.Fire == r.Target ? "self" : r.Fire == 0 ? "0" : $"type{(r.Fire >> 6) & 31}").Distinct();
+                Console.WriteLine($"dummy {g.Key.Item1,-9} buff {g.Key.Item2,-8} ×{g.Count(),-5} dummies {g.Select(r => r.Target).Distinct().Count(),-3} " +
+                                  $"own [{string.Join(",", owners)}] fire [{string.Join(",", fires)}]");
+            }
+            return 0;
+        }
         long view = 0;
         if (args.Length > 1 && !args[1].StartsWith("--"))
             view = d.Players.FirstOrDefault(p => p.Name.Equals(args[1], StringComparison.OrdinalIgnoreCase))?.Uuid ?? 0;
