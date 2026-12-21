@@ -391,7 +391,7 @@
   "rm.mech.ms.partyInRange": "PARTY DALAM JANGKAUAN",
   "rm.mech.ms.meteorLine": "3 jatuhan, jauhkan dari party · sisa {0}",
   "rm.mech.ms.judgYellow": "Penghakiman · Lingkaran kuning {0}",
-  "rm.mech.ms.judgHint": "Jangan masuk tengah dan kuning, hindari pilar. Tank: jaga bos di luar kuning",
+  "rm.mech.ms.judgHint": "Hindari tengah, kuning dan pilar",
   "rm.mech.ms.yellowArm": "LINGKARAN KUNING DI BOS",
   "rm.mech.ms.yellowArmLine": "Keluar sebelum aktif · tank: lalu bawa bos keluar",
   "rm.mech.ms.outYellow": "KELUAR DARI KUNING",

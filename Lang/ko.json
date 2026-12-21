@@ -391,7 +391,7 @@
   "rm.mech.ms.partyInRange": "파티원이 범위 안",
   "rm.mech.ms.meteorLine": "3회 낙하, 파티에서 멀리 · {0}회 남음",
   "rm.mech.ms.judgYellow": "심판 · 노란 원 {0}",
-  "rm.mech.ms.judgHint": "중앙과 노란 원을 피하고 기둥을 피하세요. 탱커: 보스를 노란 원 밖에 두세요",
+  "rm.mech.ms.judgHint": "중앙, 노란 원, 기둥을 피하세요",
   "rm.mech.ms.yellowArm": "보스에 노란 원",
   "rm.mech.ms.yellowArmLine": "발동 전에 나가세요 · 탱커: 이후 보스를 밖으로",
   "rm.mech.ms.outYellow": "노란 원에서 나가기",

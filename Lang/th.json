@@ -391,7 +391,7 @@
   "rm.mech.ms.partyInRange": "เพื่อนอยู่ในระยะ",
   "rm.mech.ms.meteorLine": "ตก 3 ครั้ง ให้ห่างปาร์ตี้ · เหลือ {0}",
   "rm.mech.ms.judgYellow": "พิพากษา · วงเหลือง {0}",
-  "rm.mech.ms.judgHint": "อย่าเข้ากลางและวงเหลือง หลบเสา แทงก์: ดึงบอสไว้นอกวงเหลือง",
+  "rm.mech.ms.judgHint": "หลบกลาง วงเหลือง และเสา",
   "rm.mech.ms.yellowArm": "วงเหลืองที่บอส",
   "rm.mech.ms.yellowArmLine": "ออกก่อนมันลง · แทงก์: แล้วดึงบอสออก",
   "rm.mech.ms.outYellow": "ออกจากวงเหลือง",

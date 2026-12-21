@@ -391,7 +391,7 @@
   "rm.mech.ms.partyInRange": "味方が範囲内",
   "rm.mech.ms.meteorLine": "3回落下、パーティから離す · 残り{0}",
   "rm.mech.ms.judgYellow": "審判 · 黄色い円 {0}",
-  "rm.mech.ms.judgHint": "中央と黄色に入らず、柱を避ける。タンク: ボスを黄色の外に",
+  "rm.mech.ms.judgHint": "中央・黄色・柱を避ける",
   "rm.mech.ms.yellowArm": "ボスに黄色い円",
   "rm.mech.ms.yellowArmLine": "発動前に出る · タンク: その後ボスを外へ",
   "rm.mech.ms.outYellow": "黄色から出る",

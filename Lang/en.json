@@ -391,7 +391,7 @@
   "rm.mech.ms.partyInRange": "PARTY IN RANGE",
   "rm.mech.ms.meteorLine": "3 drops, keep them away from the party · {0} left",
   "rm.mech.ms.judgYellow": "Judgment · Yellow circles {0}",
-  "rm.mech.ms.judgHint": "Stay out of the centre and the yellow, dodge the pillars. Tank: keep the boss outside the yellow",
+  "rm.mech.ms.judgHint": "Avoid the centre, the yellow and the pillars",
   "rm.mech.ms.yellowArm": "YELLOW CIRCLE ON THE BOSS",
   "rm.mech.ms.yellowArmLine": "Leave it before it lands · tank: move the boss out after",
   "rm.mech.ms.outYellow": "OUT OF THE YELLOW",

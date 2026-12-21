@@ -391,7 +391,7 @@
   "rm.mech.ms.partyInRange": "MAY KAKAMPI SA SAKLAW",
   "rm.mech.ms.meteorLine": "3 bagsak, ilayo sa party · {0} pa",
   "rm.mech.ms.judgYellow": "Paghuhukom · Dilaw na bilog {0}",
-  "rm.mech.ms.judgHint": "Lumayo sa gitna at sa dilaw, iwasan ang mga haligi. Tank: ilabas ang boss sa dilaw",
+  "rm.mech.ms.judgHint": "Iwasan ang gitna, dilaw at mga haligi",
   "rm.mech.ms.yellowArm": "DILAW NA BILOG SA BOSS",
   "rm.mech.ms.yellowArmLine": "Umalis bago ito bumagsak · tank: ilabas ang boss pagkatapos",
   "rm.mech.ms.outYellow": "LUMABAS SA DILAW",
