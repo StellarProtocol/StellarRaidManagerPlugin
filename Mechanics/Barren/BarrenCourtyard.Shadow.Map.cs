@@ -2,10 +2,12 @@ using System;
 
 namespace Stellar.RaidManager;
 
-// 4 HRUGA'S SHADOW map (approved barren-hruga-shadow-APPROVED.html): the 4 Engram pools as yellow rings (~2 m, size not in
-// any table) → green + a small filled green disc once filled (the map font has no ✓); the energy balls as a filled blue disc
-// (r 1.5) with a white rim (option B: sets them apart from blue teammate dots) and a solid blue line ball → the player it
-// follows (no name label: the line already points at them); a dashed yellow line from YOUR ball to the nearest empty pool; Omens as orange dots with a short dashed line toward the boss, the one closest to the boss labelled.
+// 4 HRUGA'S SHADOW map (approved barren-hruga-shadow-APPROVED.html, ball look per prototype A): colours follow the game —
+// the 4 Engram pools as light-blue (cyan) rings (~2 m, size not in any table) → a faint dashed grey ring once filled (done, so
+// it recedes; not green, which is the ball colour); the energy balls as a filled GREEN disc (r 1.5, green in game) with a
+// white rim and a solid green line ball → the player it follows (no name label: the line already points at them); a dashed
+// yellow line from YOUR ball to the nearest empty pool; Omens as orange dots with a short dashed line toward the boss, the
+// one closest to the boss labelled.
 internal sealed partial class BarrenCourtyard
 {
     private void ShadowMap()
@@ -14,22 +16,19 @@ internal sealed partial class BarrenCourtyard
         foreach (var p in _f.Ents)
         {
             if (p.IsPlayer || p.Base != Pool || !p.HasPos) continue;
-            if (IsFilled(p.Uuid))
-            {
-                Circle(p.X, p.Z, HsPoolR, CGreen, 0.18f);
-                Circle(p.X, p.Z, HsPoolR * 0.3f, CGreen, 1f);
-            }
-            else Circle(p.X, p.Z, HsPoolR, CYellow, 0.10f);
+            // Filled = done, so it recedes to a faint dashed grey ring (green would read as a ball).
+            if (IsFilled(p.Uuid)) Circle(p.X, p.Z, HsPoolR, CSilver, 0.15f, dashed: true);
+            else Circle(p.X, p.Z, HsPoolR, CCyan, 0.10f);   // light blue, like the pools on the floor
         }
         // Balls + who they follow (884641 fired by the ball).
         foreach (var o in _f.Ents)
         {
             if (o.IsPlayer || !IsOrb(o.Base) || !o.HasPos) continue;
-            // Filled blue disc + white rim: the rim is what tells a ball apart from a (rimless) blue teammate dot.
-            Circle(o.X, o.Z, HsOrbR, CBlue, 1f);
+            // Filled green disc (the balls are green in game) + white rim so it stands out from the cyan pools and the floor.
+            Circle(o.X, o.Z, HsOrbR, CGreen, 1f);
             Circle(o.X, o.Z, HsOrbR, CWhite, 0f);
             if (!FollowedBy(o.Uuid, out long target) || !TryEnt(target, out var t) || !t.HasPos) continue;
-            Line(o.X, o.Z, t.X, t.Z, CBlue, 2f, dashed: false, strong: true);
+            Line(o.X, o.Z, t.X, t.Z, CGreen, 2f, dashed: false, strong: true);
             if (IsSelf(target) && NearestEmptyPool(o.X, o.Z, out float px, out float pz))
                 Line(o.X, o.Z, px, pz, CYellow, 2f, dashed: true);
         }
