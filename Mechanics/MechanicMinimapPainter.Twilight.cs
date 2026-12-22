@@ -121,10 +121,21 @@ internal sealed partial class MechanicMinimapPainter
         if (reg.Style == 4) { _r.Text(reg.Label!, lx, ly + K(14f), K(2f), White, outline: true); return; }
         // Style 5 (Barren Courtyard): lifted ROuter world m + WidthPx px ABOVE the point on screen (negative = below), so
         // "above the orb / tank circle" holds at any map rotation.
+        // The text box (MinimapRaster.TextWidth × 5 cells high) is kept inside the map, so a label lifted off an edge
+        // puddle never gets cut.
         if (reg.Style == 5)
         {
-            float lift = reg.ROuter * _scale + K(reg.WidthPx);
-            _r.Text(reg.Label!, lx, ly - lift, K(reg.HalfX > 0f ? reg.HalfX : 2.2f), MechanicCalloutData.SlotColor(reg.Color), outline: true);
+            float lift = reg.ROuter * _scale + K(reg.WidthPx), sc = K(reg.HalfX > 0f ? reg.HalfX : 2.2f);
+            float hw = MinimapRaster.TextWidth(reg.Label!, sc) / 2f + K(2f), hh = 2.5f * sc + K(2f), ty = ly - lift;
+            lx = MathF.Min(_r.Size - hw, MathF.Max(hw, lx)); ty = MathF.Min(_r.Size - hh, MathF.Max(hh, ty));
+            _r.Text(reg.Label!, lx, ty, sc, MechanicCalloutData.SlotColor(reg.Color), outline: true);
+            return;
+        }
+        // Style 6 (Barren near/far order digit inside the crystal, approved barren-nearfar-label.html A): centred, NO dark
+        // rim (a dark digit on a white crystal would turn into a blob), +0.5 px like the numbered markers (DrawMarker).
+        if (reg.Style == 6)
+        {
+            _r.Text(reg.Label!, lx, ly + K(0.5f), K(reg.HalfX > 0f ? reg.HalfX : 2.2f), MechanicCalloutData.SlotColor(reg.Color), outline: false);
             return;
         }
         _r.Text(reg.Label!, lx, ly, K(reg.HalfX > 0f ? reg.HalfX : 2.2f), MechanicCalloutData.SlotColor(reg.Color), outline: true);

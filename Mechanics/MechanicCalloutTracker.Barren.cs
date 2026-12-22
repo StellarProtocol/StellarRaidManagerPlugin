@@ -136,7 +136,8 @@ internal sealed partial class MechanicCalloutTracker
 
     // ── Minimap ─────────────────────────────────────────────────────────────────────────────────────────────────────
     /// <summary>The rules' map marks → regions of `v`. Text is ARENA-LOCAL in the painter (origin subtracted here); a Text
-    /// with a px lift (W ≠ 0) becomes Style 5 (screen-anchored above / below its point, any map rotation); Line → a plain
+    /// with a px lift (W ≠ 0) becomes Style 5 (screen-anchored above / below its point, any map rotation), a Faint Text
+    /// Style 6 (centred on its point, NO dark rim — the order digit inside a near/far crystal); Line → a plain
     /// Line region (Style 1 dashed, 3 strong, 4 dim, 0 plain); a clipped Ring → ClipR = the arena radius (near/far areas).</summary>
     internal static void BcMapRegions(MinimapView v, BarrenCourtyard bc, float ox, float oz)
     {
@@ -147,7 +148,7 @@ internal sealed partial class MechanicCalloutTracker
             {
                 case MsShapeKind.Text:
                     v.Regions.Add(new MinimapRegion { Kind = MinimapRegionKind.Text, X = s.X - ox, Z = s.Z - oz, Color = s.Color,
-                                                      HalfX = s.Scale, Label = s.Label, Style = s.W != 0f ? 5 : 3,
+                                                      HalfX = s.Scale, Label = s.Label, Style = s.Faint ? 6 : s.W != 0f ? 5 : 3,
                                                       ROuter = s.R, WidthPx = s.W });
                     break;
                 case MsShapeKind.Line:
