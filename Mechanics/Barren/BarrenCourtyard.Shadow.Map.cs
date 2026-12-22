@@ -3,9 +3,9 @@ using System;
 namespace Stellar.RaidManager;
 
 // 4 HRUGA'S SHADOW map (approved barren-hruga-shadow-APPROVED.html): the 4 Engram pools as yellow rings (~2 m, size not in
-// any table) → green + a small filled green disc once filled (the map font has no ✓); the energy balls blue (r 1.2) with a
-// blue line ball → the player it follows (+ their Latin name; not for you); a dashed yellow line from YOUR ball to the
-// nearest empty pool; Omens as orange dots with a short dashed line toward the boss, the one closest to the boss labelled.
+// any table) → green + a small filled green disc once filled (the map font has no ✓); the energy balls as a filled blue disc
+// (r 1.5) with a white rim (option B: sets them apart from blue teammate dots) and a solid blue line ball → the player it
+// follows (no name label: the line already points at them); a dashed yellow line from YOUR ball to the nearest empty pool; Omens as orange dots with a short dashed line toward the boss, the one closest to the boss labelled.
 internal sealed partial class BarrenCourtyard
 {
     private void ShadowMap()
@@ -25,14 +25,13 @@ internal sealed partial class BarrenCourtyard
         foreach (var o in _f.Ents)
         {
             if (o.IsPlayer || !IsOrb(o.Base) || !o.HasPos) continue;
+            // Filled blue disc + white rim: the rim is what tells a ball apart from a (rimless) blue teammate dot.
             Circle(o.X, o.Z, HsOrbR, CBlue, 1f);
+            Circle(o.X, o.Z, HsOrbR, CWhite, 0f);
             if (!FollowedBy(o.Uuid, out long target) || !TryEnt(target, out var t) || !t.HasPos) continue;
             Line(o.X, o.Z, t.X, t.Z, CBlue, 2f, dashed: false, strong: true);
-            if (IsSelf(target))
-            {
-                if (NearestEmptyPool(o.X, o.Z, out float px, out float pz)) Line(o.X, o.Z, px, pz, CYellow, 2f, dashed: true);
-            }
-            else Label(t.X, t.Z, MapName(target), CBlue, 0f, 12f);
+            if (IsSelf(target) && NearestEmptyPool(o.X, o.Z, out float px, out float pz))
+                Line(o.X, o.Z, px, pz, CYellow, 2f, dashed: true);
         }
         // Omens walking to the boss.
         int bi = FindBase(Boss);
