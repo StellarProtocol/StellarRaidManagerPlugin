@@ -481,7 +481,7 @@
   "rm.mech.bc.dis.card": "色違い · 混乱",
   "rm.mech.bc.dis.line": "与ダメ・回復-20%、被ダメ+20% · 死亡後も残る",
   "rm.mech.bc.dis.row": "混乱 · {0}",
-  "rm.mech.bc.dis.hint": "印の色が揃わなかった",
+  "rm.mech.bc.dis.hint": "与ダメ・回復 -20% · 被ダメ +20% · 戦闘中ずっと",
   "rm.mech.bc.pud.blackIn": "黒の溜まりまで {0}",
   "rm.mech.bc.pud.whiteIn": "白の溜まりまで {0}",
   "rm.mech.bc.pud.line": "立っている所に落ちる · 波は後で来る",

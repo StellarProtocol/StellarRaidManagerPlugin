@@ -481,7 +481,7 @@
   "rm.mech.bc.dis.card": "MALING KULAY · DISORDER",
   "rm.mech.bc.dis.line": "-20% damage at heal, +20% natatanggap · nananatili kahit mamatay",
   "rm.mech.bc.dis.row": "Disorder · {0}",
-  "rm.mech.bc.dis.hint": "Hindi tumugma sa marka",
+  "rm.mech.bc.dis.hint": "-20% dmg at heal · +20% damage na tinatanggap · buong laban",
   "rm.mech.bc.pud.blackIn": "ITIM NA LUSAK SA {0}",
   "rm.mech.bc.pud.whiteIn": "PUTING LUSAK SA {0}",
   "rm.mech.bc.pud.line": "Babagsak kung saan ka nakatayo · susunod ang alon",

@@ -481,7 +481,7 @@
   "rm.mech.bc.dis.card": "WARNA SALAH · KEKACAUAN",
   "rm.mech.bc.dis.line": "-20% damage & heal, +20% damage diterima · tetap setelah mati",
   "rm.mech.bc.dis.row": "Kekacauan · {0}",
-  "rm.mech.bc.dis.hint": "Tidak cocok dengan tandanya",
+  "rm.mech.bc.dis.hint": "-20% dmg & heal · +20% dmg diterima · sepanjang pertarungan",
   "rm.mech.bc.pud.blackIn": "GENANGAN HITAM DALAM {0}",
   "rm.mech.bc.pud.whiteIn": "GENANGAN PUTIH DALAM {0}",
   "rm.mech.bc.pud.line": "Jatuh di tempatmu berdiri · gelombangnya nanti",

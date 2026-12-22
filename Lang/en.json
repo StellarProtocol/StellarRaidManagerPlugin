@@ -481,7 +481,7 @@
   "rm.mech.bc.dis.card": "WRONG COLOUR · DISORDER",
   "rm.mech.bc.dis.line": "-20% damage & healing, +20% damage taken · stays after death",
   "rm.mech.bc.dis.row": "Disorder · {0}",
-  "rm.mech.bc.dis.hint": "Didn't match their mark",
+  "rm.mech.bc.dis.hint": "-20% dmg & heal · +20% dmg taken · whole fight",
   "rm.mech.bc.pud.blackIn": "BLACK PUDDLE IN {0}",
   "rm.mech.bc.pud.whiteIn": "WHITE PUDDLE IN {0}",
   "rm.mech.bc.pud.line": "It drops where you stand · its waves come later",
