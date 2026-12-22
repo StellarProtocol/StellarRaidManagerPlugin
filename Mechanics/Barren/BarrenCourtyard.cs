@@ -95,7 +95,8 @@ internal sealed partial class BarrenCourtyard
     private const long  HsHitMs = 15_000;                   // cast 470119 → raid hit 884631 / 884633: +15.1 / +14.9 s (2 runs)
     private const long  HsNoCastMs = 10_000;                // DBM-only phase: no cast / hit buffs / pools this long past the
                                                             // estimated hit → the phase closes // EST
-    private const long  HsCardMs = 5_000;                   // HEAVY RAID DAMAGE card: the last 5 s before the hit (approved)
+    private const long  HsPulseMs = 7_500;                  // EST: first raid pulse at cast + 7.9/8.1 s (2 runs), minus a margin
+                                                            // (pulses repeat ~1.5 s until the hit) → card + row count to it
     private const long  HsMaxMs = 120_000;                  // after the hit with no end signal → the phase closes // EST (seen 41 s)
     private const long  HsRejoinMs = 30_000;                // pools seen this long after a phase ended = a new phase (joined late)
     internal const long ShieldReadMs = 500;                 // boss shield read rate (2 Hz, only while the phase wants it)
