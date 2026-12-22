@@ -76,21 +76,4 @@ internal sealed partial class MechanicCalloutTracker
                    McText.F("rm.mech.fmt.chainHit", i + 1, McText.T(near ? "Near" : "Far")), near ? 5 : MechanicCalloutData.CyanSlot, 104, 0, 4000, c.Tick);
         }
     }
-
-    // Void-Mark resolve, cast half (addSettleRow fallback): resolve skill 470132 within 5 s, when no resolve buff.
-    private void WastelandSettleCastRow()
-    {
-        foreach (var c in RecentCasts(470132, 5000))
-            Upsert("wl:pair:settle", "Void-Mark Swap", "Void-Mark Resolve", 1, 100, 0, 5000, c.Tick);
-    }
-
-    // pairWindowClosed, cast half: a resolve cast (470132) observed since the marks went out.
-    private bool PairResolveCastSeen(long earliestServerMs)
-    {
-        // No synced clock → can't place the marks in local time; fall back to "within the last 25 s window".
-        long since = TickFromServer(earliestServerMs), now = Environment.TickCount64;
-        foreach (var c in _casts)
-            if (c.SkillId == 470132 && (since != 0 ? c.Tick >= since : now - c.Tick <= 25_000)) return true;
-        return false;
-    }
 }

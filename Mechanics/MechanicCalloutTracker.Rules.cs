@@ -105,35 +105,11 @@ internal sealed partial class MechanicCalloutTracker
 
     private void WastelandBuffRows()
     {
-        WastelandPairRows();
-        if (!WastelandSettleBuffRow()) WastelandSettleCastRow();
+        BarrenRows();                     // approved mechanics 1–3: Void Mark, tank buster, Voidscar (MechanicCalloutTracker.Barren.cs)
         WastelandShadowPhaseRow();
         WastelandChainCastRows();
-        WastelandOrbRow();
         WastelandEnergyRows();
         WastelandChainOverview();
-    }
-
-    // Void-Mark resolve (addSettleRow, buff half): 884660 anywhere → untargeted row, 5 s if the buff has no duration.
-    private bool WastelandSettleBuffRow()
-    {
-        if (!AnyBuff(884660, out var s)) return false;
-        Upsert("wl:pair:settle", "Void-Mark Swap", "Void-Mark Resolve", 1, 100, s.Create, s.Dur > 0 ? s.Dur : 5000);
-        return true;
-    }
-
-    // Swap orbs (addOrbRegions): any orb monster 470131 carrying 884664 → "Swapping" (3 s fallback duration).
-    private void WastelandOrbRow()
-    {
-        long create = 0, dur = 0; bool any = false;
-        foreach (var b in _buffs)
-        {
-            if (b.BaseId != 884664 || Ent(b.Target)?.MonsterId != 470131) continue;
-            any = true;
-            if (b.Create > 0 && (create == 0 || b.Create < create)) create = b.Create;
-            if (b.Dur > dur) dur = b.Dur;
-        }
-        if (any) Upsert("wl:orb:active", "Swap Orbs", "Swapping", 1, 101, create, dur > 0 ? dur : 3000);
     }
 
     // Energy orb tracking (addShadowRows, buff half): 884641 on a player whose CASTER is a live energy-ball monster;

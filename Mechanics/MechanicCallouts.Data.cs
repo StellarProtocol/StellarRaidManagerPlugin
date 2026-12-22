@@ -52,7 +52,8 @@ internal static class MechanicCalloutData
     // GreySlot (15): hidden / not-yet-revealed OBJECTS (Moonveil Hidden Bomb unopened footprints + the hidden bomb) —
     // never a player highlight.
     internal const int BaseSlots = 12, BlueSlot = 12, CyanSlot = 13, IceSlot = 14, WaterSlot = CyanSlot, GreySlot = 15,
-                       PurpleSlot = 16;   // = MidnightSun.CPurple (literal there)
+                       PurpleSlot = 16,   // = MidnightSun.CPurple (literal there)
+                       InkSlot = 17, SilverSlot = 18;   // Barren Courtyard black puddle fill / its light rim (= BarrenCourtyard.CInk / CSilver)
     internal static readonly ColorRgba[] Palette =
     {
         Rgb(0xFACC15), // 0 yellow
@@ -72,6 +73,8 @@ internal static class MechanicCalloutData
         Rgb(0xFFFFFF), // 14 IceSlot                white — Ice only (user, 2026-10-08)
         Rgb(0x9B8AA5), // 15 GreySlot               muted grey — hidden objects (approved Hidden Bomb prototype)
         Rgb(0xC084FC), // 16 PurpleSlot             light purple — Midnight Sun phantoms (approved prototype); never a player highlight
+        Rgb(0x15151A), // 17 InkSlot                near-black — Barren Courtyard BLACK puddle fill (approved prototype); objects only
+        Rgb(0xD4D4D8), // 18 SilverSlot             light grey — the black puddle rim / its dashed carrier circle; objects only
     };
 
     // 0xRRGGBB → opaque ColorRgba (explicit floats; avoids depending on FromHex's byte order).
@@ -177,8 +180,8 @@ internal static class MechanicCalloutData
     };
 
     // ── S4 Wasteland Court (s4-wasteland-court) ──────────────────────────────────────────────────────────────
-    // Rules: Void-Mark pairing (884659 effect ids), resolve/penalty, swap orbs, near/far chain, Shadow phase,
-    // energy-orb tracking (884641 with the energy-ball caster check + per-player colour).
+    // Rules: Void Mark / tank buster / Voidscar = the approved Barren Courtyard rules (Mechanics/Barren, ids from
+    // BarrenCourtyard.BuffIds / Bases); still CN port: near/far chain, Shadow phase, energy-orb tracking (884641).
     private static readonly (int Id, CalloutDef Def)[] WastelandCourt =
     {
         (884614, new("Wheels", "Fate Wheel · Stack",  7) { Key = KeyMode.PerTarget }),
@@ -327,6 +330,9 @@ internal static class MechanicCalloutData
             map[s].MechanicBuffs.UnionWith(MidnightSun.BuffIds);
             map[s].Monsters.UnionWith(MidnightSun.Bases);
         }
+        // Barren Courtyard approved mechanics 1–3 (Mechanics/Barren): their rule buffs + entities join the Wasteland def.
+        map[6615].MechanicBuffs.UnionWith(BarrenCourtyard.BuffIds);
+        map[6615].Monsters.UnionWith(BarrenCourtyard.Bases);
         return map;
     }
 }

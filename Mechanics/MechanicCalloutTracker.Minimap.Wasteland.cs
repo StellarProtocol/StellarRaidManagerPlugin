@@ -3,12 +3,13 @@ using System.Collections.Generic;
 
 namespace Stellar.RaidManager;
 
-// Wasteland Court minimap — port of scenes/s4-wasteland-court/{arena.ts, index.ts, mechanics.ts}: swap orbs, star
-// pools, energy balls with their target lines, near/far chain monsters, boss / clone markers. Void-Mark pair players,
-// wheel and energy-orb targets colour through their rows.
+// Wasteland Court (Barren Courtyard) minimap. The approved mechanics 1–3 (Void Mark orbs / partners, tank buster, Voidscar
+// puddles + wave rings) come from the Barren rules (BcMapRegions, MechanicCalloutTracker.Barren.cs). Still the CN port of
+// scenes/s4-wasteland-court until their approved redesigns land: star pools, energy balls with their target lines, near/far
+// chain monsters, boss / clone markers; wheel and energy-orb targets colour through their rows.
 internal sealed partial class MechanicCalloutTracker
 {
-    private const int WlBossA = 4701, WlBossB = 4711, WlClone = 4702, WlSwapOrb = 470131, WlStarPool = 884642;
+    private const int WlBossA = 4701, WlBossB = 4711, WlClone = 4702, WlStarPool = 884642;
 
     private void BuildWastelandMap()
     {
@@ -17,14 +18,7 @@ internal sealed partial class MechanicCalloutTracker
         spec.Apply(_map);
         var monsterColor = new Dictionary<long, int>();
 
-        // Swap orbs (addOrbRegions): r 2.5 disc, green 1 while it carries the swap buff 884664, else orange 5.
-        foreach (var e in _ents.Values)
-        {
-            if (e.MonsterId != WlSwapOrb || !e.HasPos) continue;
-            int c = HasBuff(e.Uuid, 884664) ? 1 : 5;
-            monsterColor[e.Uuid] = c;
-            _map.Regions.Add(MinimapRegion.Disc(e.Pos.x, e.Pos.z, 2.5f, c));
-        }
+        BcMapRegions(_map, _bc, spec.Cx, spec.Cz);       // Void Mark orbs / partners, tank buster, puddles + waves (Barren rules)
 
         // Shadow (addShadowRows): star pools r 1.5 green; energy balls r 1.2 coloured by their newest target
         // assignment (884641 cast by the ball; colour = the target player's team slot) else amber 11, plus a 3 px line
