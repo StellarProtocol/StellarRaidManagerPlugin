@@ -99,7 +99,8 @@ internal sealed partial class MechanicCalloutTracker
                                      Tick = c.Tick, HasPos = c.HasPos, X = c.X, Z = c.Z, Yaw = c.Facing });
         }
         // DBM: re-read only on a new push; a batch carrying an id = its countdown end (server ms → local tick). Both rule
-        // countdowns are CountCDTime 15 s (DbmTable 47013201 Voidscar Dissolution / 47011901 Hruga's Shadow).
+        // countdowns are CountCDTime 15 s (DbmTable 47013201 Voidscar Dissolution / 47011901 Hruga's Shadow — the latter
+        // ends at the boss CAST 470119; the raid hit is 15 s after that, which the rules add — this stays the countdown end).
         McDbmPatch.GetBatch(out var ids, out long start, out int ver);
         if (ver != _bcDbmVer)
         {

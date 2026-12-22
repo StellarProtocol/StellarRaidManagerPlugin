@@ -83,7 +83,11 @@ internal sealed partial class BarrenCourtyard
     private const int   ShadePct = 10;                      // −10 % damage dealt per Phantom Shade stack
 
     // ── 4 Hruga's Shadow ────────────────────────────────────────────────────────────────────────────────────────────
-    private const long  HsHitMs = 15_000;                   // DbmTable 47011901 CountCDTime 15 s = the raid hit (884631) (2 casts)
+    private const long  HsDbmMs = 15_000;                   // DbmTable 47011901 CountCDTime 15 s: its end = the CAST 470119
+                                                            // (1.5–4 s before it, 2 runs), NOT the raid hit
+    private const long  HsHitMs = 15_000;                   // cast 470119 → raid hit 884631 / 884633: +15.1 / +14.9 s (2 runs)
+    private const long  HsNoCastMs = 10_000;                // DBM-only phase: no cast / hit buffs / pools this long past the
+                                                            // estimated hit → the phase closes // EST
     private const long  HsCardMs = 5_000;                   // HEAVY RAID DAMAGE card: the last 5 s before the hit (approved)
     private const long  HsMaxMs = 120_000;                  // after the hit with no end signal → the phase closes // EST (seen 41 s)
     private const long  HsRejoinMs = 30_000;                // pools seen this long after a phase ended = a new phase (joined late)
@@ -219,7 +223,8 @@ internal sealed class BcInputs
     public readonly Dictionary<long, int[]> MarkFx = new();
     /// <summary>Resolve time from the game's DBM countdown (source clock), 0 = no countdown pushed.</summary>
     public long DbmResolveEnd;
-    /// <summary>Hruga's Shadow raid hit from the DBM countdown 47011901 (source clock), 0 = none pushed.</summary>
+    /// <summary>Hruga's Shadow DBM countdown 47011901 end (source clock) = the expected CAST 470119 (the raid hit is
+    /// cast + 15 s), 0 = none pushed.</summary>
     public long DbmShadowEnd;
     /// <summary>Boss shield (Σ AttrShieldList Value), read only while the rules ask for it (WantShield). ShieldOk = the
     /// read path works this session (false → the row shows no %).</summary>
