@@ -13,7 +13,7 @@ namespace Stellar.RaidManager;
 //         <colour> (green, 3 s), TOO LATE TO SWAP (red, from < 3.5 s before the swap deadline while unmatched to the end
 //         of the round; past the deadline just the NOW timer, empty rule line). No card once the resolve cast 470132 is out.
 //   row   "Void Mark · d/p swapped" (one round) or "Void Mark · swap r of R" (several), timer to the swap deadline (the
-//         orbs vanish, DBM end + 2.4 s), then untimed "NOW" until the round closes; detail = the pairs ("Now: … , Next: …"
+//         orbs vanish, DBM end + 1.8 s), then untimed "NOW" until the round closes; detail = the pairs ("Now: … , Next: …"
 //         when several rounds) + "n orbs left".
 internal sealed partial class BarrenCourtyard
 {
@@ -107,7 +107,7 @@ internal sealed partial class BarrenCourtyard
         if (_vmCastAt > 0) return;                                // resolve cast out (even before the deadline): too late
         string cap = L("rm.mech.bc.n.voidMark");
         bool ok = MarkMatched(me);
-        // TOO LATE from deadline − 3.5 s (= DBM end − 1.1 s) and latched for the rest of the round: the round outlives the
+        // TOO LATE from deadline − 3.5 s (= DBM end − 1.7 s) and latched for the rest of the round: the round outlives the
         // deadline (884660 / Disorder come ≈ 1–2 s later), and falling back to SWAP then told the player to swap when no
         // swap can finish. Latched per `_vmEnd` value, so a later DBM push (deadline moved out, e.g. the 25 s fallback
         // replaced) un-latches it. Past the deadline: just the NOW timer (user: "just NOW is enough") — empty rule line,

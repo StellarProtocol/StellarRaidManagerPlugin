@@ -9,10 +9,10 @@ namespace Stellar.RaidManager;
 // row (user). 6 orbs (dummy 470131, r 3): 884665 is removed when someone steps in, 884664 (swap) ~3.1 s later, the fx
 // codes change ~0.4 s after, the orb despawns ~2.2 s later; single-use. Resolve 470132 → 884660 on all; mismatched →
 // Disorder 884661 (+1 s). ⚠️ The DBM countdown 47013201 (BcInputs.DbmResolveEnd) ends at the expected resolve CAST, not the
-// hit: the cast 470132 came 1.5–2.4 s AFTER it (2 recordings), the orbs despawn at cast + 0.9 s (= DBM end + 2.4 / 3.3 s),
+// hit: the cast 470132 came 0.6–2.4 s AFTER it (3 runs), the orbs despawn at cast + 0.9–1.2 s (= DBM end + 1.8–3.3 s),
 // 884660 at cast + 0.9 s, Disorder / Rend at cast + 2.0 s. The real swap deadline is the orbs vanishing, so `_vmEnd` = the
 // DEADLINE = DBM end + VmDeadlineMs (fallback marks + 25 s), and row + card count to it. TOO LATE from `_vmEnd` −
-// VmTooLateMs (= DBM end − 1.1 s), latched for the rest of the round (never back to SWAP); past `_vmEnd` the card shows
+// VmTooLateMs (= DBM end − 1.7 s), latched for the rest of the round (never back to SWAP); past `_vmEnd` the card shows
 // just NOW (empty rule line) and the row turns untimed "NOW" (a timed row at 0 is pruned) until 884660 / Disorder closes
 // the round (timeout `_vmEnd` + VmCloseGraceMs only catches a missed one). Every card goes off at the cast if it comes
 // before the deadline (no swap can finish then). Dev log: orb despawns / your swap near the deadline, timed vs the DBM end
@@ -68,7 +68,7 @@ internal sealed partial class BarrenCourtyard
             ClearVmRound(); ClearVmWatch();
             Log?.Invoke("void mark: round opened");
         }
-        // Deadline = when the orbs vanish (DBM end + 2.4 s), not the DBM end (≈ the cast). The fallback (marks + 25 s) was
+        // Deadline = when the orbs vanish (DBM end + 1.8 s), not the DBM end (≈ the cast). The fallback (marks + 25 s) was
         // measured to the resolve 884660, which already lies past the orbs' despawn — so it stays as is.
         bool dbm = _in.DbmResolveEnd > 0 && _in.DbmResolveEnd - VmDbmMs >= _vmStart - 2000;
         _vmDbmEnd = dbm ? _in.DbmResolveEnd : 0;

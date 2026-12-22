@@ -51,10 +51,10 @@ internal sealed partial class BarrenCourtyard
     private const long  VmFallbackMs = 25_000;              // marks → resolve (884660) when no DBM countdown was pushed (21.4–
                                                             // 40.6 s seen) — already past the orbs' despawn, used as the deadline
     private const long  VmDbmMs = 15_000;                   // DbmTable 47013201 CountCDTime 15 s (countdown → ≈ resolve CAST)
-    private const long  VmDeadlineMs = 2_400;               // swap deadline = DBM end + this: the swap orbs vanish (cast 470132
-                                                            // + 0.9 s = DBM end + 2.4 / 3.3 s) // EST from 2 runs: earliest orb despawn
+    private const long  VmDeadlineMs = 1_800;               // swap deadline = DBM end + this: the swap orbs vanish (cast 470132
+                                                            // + 0.9–1.2 s = DBM end + 1.8 / 2.4 / 3.3 s) // EST: earliest orb despawn of 3 runs
     private const long  VmCloseGraceMs = 3_000;             // past the DEADLINE with no 884660 / Disorder seen → the window
-                                                            // closes = DBM end + 5.4 s; the real resolve closes it first (884660 at
+                                                            // closes = DBM end + 4.8 s; the real resolve closes it first (884660 at
                                                             // cast + 0.9 s, Disorder cast + 2.0 s = DBM end + 3.5–4.4 s, 2 runs)
     private const long  VmDeadlineLogMs = 1_000;            // dev log: orb despawn / your swap this close to the deadline
     private const float OrbR = 3f;                          // orb warn 47013101 scale 6 (Ø)
