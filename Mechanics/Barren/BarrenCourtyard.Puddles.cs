@@ -126,6 +126,9 @@ internal sealed partial class BarrenCourtyard
             if (e.IsPlayer || (e.Base != PudBlack && e.Base != PudWhite) || !e.HasPos || IsChainPuddle(e.Uuid)) continue;   // near/far: .Chains.cs
             if (!_puds.TryGetValue(e.Uuid, out var p))
             {
+                // Grace before claiming (no row / map / log yet): a near/far crystal gets its clone or 884608 inside it and
+                // ChainClassify (run first) takes it. Voidscar puddles sit still ~22 s before they orbit, so this hides nothing.
+                if (!_pudFirst.TryGetValue(e.Uuid, out long first) || _now - first < PuddleGraceMs) continue;
                 _puds[e.Uuid] = p = new Pud { Black = e.Base == PudBlack, X0 = e.X, Z0 = e.Z, Bear = Bearing(e.X, e.Z) };
                 Log?.Invoke($"puddle {(p.Black ? "black" : "white")} at ({e.X:0.0},{e.Z:0.0}) r {Dist(e.X, e.Z, Cx, Cz):0.0}");
             }

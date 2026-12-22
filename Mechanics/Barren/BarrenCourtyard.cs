@@ -78,6 +78,9 @@ internal sealed partial class BarrenCourtyard
     private const float PuddleHazardR = 3f;                 // moving puddle hurts within ~3 m (hit at 1.0–1.9 m, not 3.2 m) // EST
     private const float PuddleMergeR = 1f;                  // puddles closer than this are one spot ("BLACK ×2")
     private const float PuddleMoveM = 0.5f;                 // moved this far from its drop spot = orbiting
+    private const long  PuddleGraceMs = 800;                // a new 884606/884607 dummy waits this long before it can be a Voidscar
+                                                            // puddle: the near/far crystals share the ids and spawn ~0.2 s BEFORE
+                                                            // the clone that classifies them (log 12-22 18:08:26.415 → .623)
     private static readonly float[] WaveOuterR = { 5.25f, 8.25f, 12.5f, 16.5f };   // warn scale 10.5 / 16.5 / 25 / 33 (Ø)
     private static readonly float[] WaveInner  = { 0.6f, 0.75f, 0.76f, 0.83f };    // warn shape inner ratio
     private const long  WaveWarnMs = 4_000;                 // ring warn dur 4.0 s (buff dur reads 5.0 — the warn is the hit)
