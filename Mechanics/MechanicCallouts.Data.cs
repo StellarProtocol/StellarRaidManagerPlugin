@@ -180,14 +180,9 @@ internal static class MechanicCalloutData
     };
 
     // ── S4 Wasteland Court (s4-wasteland-court) ──────────────────────────────────────────────────────────────
-    // Rules: Void Mark / tank buster / Voidscar = the approved Barren Courtyard rules (Mechanics/Barren, ids from
-    // BarrenCourtyard.BuffIds / Bases); still CN port: near/far chain, Shadow phase, energy-orb tracking (884641).
-    private static readonly (int Id, CalloutDef Def)[] WastelandCourt =
-    {
-        (884614, new("Wheels", "Fate Wheel · Stack",  7) { Key = KeyMode.PerTarget }),
-        (884615, new("Wheels", "Woe Wheel · Spread",  3) { Key = KeyMode.PerTarget }),
-        (884616, new("Wheels", "Despair Wheel",       2) { Key = KeyMode.PerTarget }),
-    };
+    // Every row is a rule: the approved Barren Courtyard module (Mechanics/Barren, mechanics 1–7; ids from
+    // BarrenCourtyard.BuffIds / Bases). The CN-port Wheels table rows were replaced by its Wheels rule (live OK / FAIL).
+    private static readonly (int Id, CalloutDef Def)[] WastelandCourt = { };
 
     // ── S4 Mirror Judgment (6591-6594) — spec _scratch/s4dungeons/SPEC_mirror_judgment.md ────────────────────
     // EVERY row is a rule (MechanicCalloutTracker.Rules.Mirror*.cs): the countdowns run to the drop/warn, not to the
@@ -330,7 +325,7 @@ internal static class MechanicCalloutData
             map[s].MechanicBuffs.UnionWith(MidnightSun.BuffIds);
             map[s].Monsters.UnionWith(MidnightSun.Bases);
         }
-        // Barren Courtyard approved mechanics 1–3 (Mechanics/Barren): their rule buffs + entities join the Wasteland def.
+        // Barren Courtyard approved mechanics 1–7 (Mechanics/Barren): their rule buffs + entities join the Wasteland def.
         map[6615].MechanicBuffs.UnionWith(BarrenCourtyard.BuffIds);
         map[6615].Monsters.UnionWith(BarrenCourtyard.Bases);
         return map;

@@ -4,17 +4,21 @@ using System.Collections.Generic;
 namespace Stellar.RaidManager;
 
 // Barren Courtyard (Wasteland Court) 6615 — boss Wirda 4711. Approved spec _scratch/s4dungeons/barren/ANALYSIS_6615.md
-// ("Mechanic N … APPROVED" sections) + prototypes barren-{voidmark,tankbuster,voidscar-waves}-APPROVED.html (user
-// 2026-12-22); data mechrec_6615_20261215_220333.jsonl (old recorder format) + its video.
-// Same shape as Midnight Sun (Mechanics/Midnight): the rules read only an MsFrame (MsFrame.cs) + BcInputs (the Void Mark
-// fx codes and the DBM resolve countdown), and write rows / cards / map shapes. Live source =
+// ("Mechanic N … APPROVED" sections) + prototypes barren-{voidmark,tankbuster,voidscar-waves,hruga-shadow,stack,wheels,
+// chains,chains-line}-APPROVED.html (user 2026-12-22); data mechrec_6615_20261215_220333.jsonl (old recorder format) + video.
+// Same shape as Midnight Sun (Mechanics/Midnight): the rules read only an MsFrame (MsFrame.cs) + BcInputs (Void Mark fx
+// codes, DBM countdowns, the boss shield, the 884608 chain links), and write rows / cards / map shapes. Live source =
 // MechanicCalloutTracker.Barren.cs. THIS file = every manual size / timing constant (Rule 12: MEASURED from that recording
-// unless tagged `// EST`, never auto-learned), the ids and the tick dispatcher. Mechanics (phase A):
+// unless tagged `// EST`, never auto-learned), the ids and the tick dispatcher. Mechanics:
 //   .VoidMark.cs (+ .VoidMark.Plan.cs / .VoidMark.Out.cs)  1 Void Mark swaps (orbs, swap plan, cards, row, map)
 //   .Tank.cs        2 Tank buster
 //   .Puddles.cs     1→3 Voidscar Rend carriers, puddles, wave rings, moving-puddle hazard, Phantom Shade, Disorder
+//   .Shadow.cs (+ .Shadow.Map.cs)  4 Hruga's Shadow: raid hit, boss shield, Engram rings, orbs, Omens
+//   .Stack.cs       5 Stack / share
+//   .Wheels.cs      6 Wheels (Fate / Misery / Despair) + Devour
+//   .Chains.cs (+ .Out / .Order)     7 Near/Far chains (clone 4702 puddles, hit order, chain line)
 //   .Out.cs         outputs (rows / cards / shapes), cached texts, geometry helpers
-// Map words are ENGLISH only (the map's 5×7 font: A–Z, digits); rows and cards are localized (McText).
+// Map words are ENGLISH only (the map's 5×7 font: A–Z, digits, . / · + -); rows and cards are localized (McText).
 internal sealed partial class BarrenCourtyard
 {
     // ── Arena (boss spawn = centre; 99 % of player positions within r 20) ───────────────────────────────────────────
@@ -26,11 +30,22 @@ internal sealed partial class BarrenCourtyard
                        BTank = 884603, BRendBlack = 884618, BRendWhite = 884619, BShade = 884647;
     internal static readonly int[] BWaves = { 884643, 884644, 884645, 884646 };   // ring 1..4 warn buffs on the puddle dummy
     internal const int DbmResolve = 47013201;               // DbmTable "Voidscar Dissolution" (虚痕の剥解)
+    // 4 Hruga's Shadow: cast, DBM, raid hit / freeze, phase buff, boss Emergence, orb-follow, Engram pool dummy, Omen add.
+    internal const int HsCast = 470119, DbmShadow = 47011901, BHsHit = 884631, BHsFreeze = 884633, BHsPhase = 884634,
+                       BEmergence = 884636, BOrbFollow = 884641, Pool = 884642, Omen = 4703, PoolCast = 470121, OmenCast = 170402;
+    internal static readonly int[] HsOrbs = { 884640, 884668, 884669, 884670, 884671 };   // energy-ball dummies (884640 seen)
+    // 5 Stack · 6 Wheels · 7 Near/Far chains.
+    internal const int BStack = 884604, BFate = 884614, BMisery = 884615, BDespair = 884616, BDevour = 884617,
+                       BChain = 884608, BNear = 884609, BFar = 884610, NearCast = 470112, FarCast = 470113, CloneCast = 470111;
 
     /// <summary>Config ids the source must deliver (besides every player).</summary>
-    internal static readonly int[] Bases = { Boss, BossA, Clone, Orb, PudBlack, PudWhite };
+    internal static readonly int[] Bases =
+        { Boss, BossA, Clone, Orb, PudBlack, PudWhite, Pool, Omen, 884640, 884668, 884669, 884670, 884671 };
     internal static readonly int[] BuffIds =
-        { BMark, BSettle, BDisorder, BSwap, BOrbIdle, BTank, BRendBlack, BRendWhite, BShade, 884643, 884644, 884645, 884646 };
+        { BMark, BSettle, BDisorder, BSwap, BOrbIdle, BTank, BRendBlack, BRendWhite, BShade, 884643, 884644, 884645, 884646,
+          BHsHit, BHsFreeze, BHsPhase, BEmergence, BOrbFollow, BStack, BFate, BMisery, BDespair, BDevour, BChain, BNear, BFar };
+    /// <summary>Skill casts the rules read (MsFrame.Casts).</summary>
+    internal static readonly int[] CastSkills = { HsCast, PoolCast, OmenCast, NearCast, FarCast, CloneCast };
 
     // ── 1 Void Mark ─────────────────────────────────────────────────────────────────────────────────────────────────
     private const long  VmFallbackMs = 25_000;              // marks → resolve when no DBM countdown was pushed (21.4–40.6 s seen)
@@ -67,6 +82,46 @@ internal sealed partial class BarrenCourtyard
     private const long  DisorderCardMs = 4_000;             // WRONG COLOUR card
     private const int   ShadePct = 10;                      // −10 % damage dealt per Phantom Shade stack
 
+    // ── 4 Hruga's Shadow ────────────────────────────────────────────────────────────────────────────────────────────
+    private const long  HsHitMs = 15_000;                   // DbmTable 47011901 CountCDTime 15 s = the raid hit (884631) (2 casts)
+    private const long  HsCardMs = 5_000;                   // HEAVY RAID DAMAGE card: the last 5 s before the hit (approved)
+    private const long  HsMaxMs = 120_000;                  // after the hit with no end signal → the phase closes // EST (seen 41 s)
+    private const long  HsRejoinMs = 30_000;                // pools seen this long after a phase ended = a new phase (joined late)
+    internal const long ShieldReadMs = 500;                 // boss shield read rate (2 Hz, only while the phase wants it)
+    private const float HsPoolR = 2f;                       // Engram pool ring (prototype 15 px; no table size) // EST
+    private const float HsOrbR = 1.2f;                      // energy-ball marker (CN port r 1.2)
+    private const float HsOrbEnterR = HsPoolR + 1f;         // an orb that vanished this close to a pool went into it // EST
+    private const float HsOmenR = 0.8f;                     // Omen dot
+    private const float HsOmenLineM = 3f;                   // short dashed line from an Omen toward the boss
+    private const int   HsRings = 4;                        // Engram pools per phase
+    private const int   HsOmenStack = 15;                   // an Omen reaching the boss = Emergence +15 (rec 1433.9)
+    private const int   HsOmenMinJump = 12;                 // one tick's Emergence rise ≥ this = an arrival (the cast ramp is +3)
+    private const long  HsOmenFlashMs = 3_000;              // shield row orange outline + "OMEN +n" (approved option A)
+
+    // ── 5 Stack ─────────────────────────────────────────────────────────────────────────────────────────────────────
+    private const float StackR = 5f;                        // warn 470108 scale 10 (Ø)
+    private const long  StackMs = 5_000;                    // 884604 (4.9 s) → hit 470109 at the 5 s warn end (1 sample)
+    private const int   PartySize = 5;                      // "n/5" denominators (fewer living players → their count)
+
+    // ── 6 Wheels ────────────────────────────────────────────────────────────────────────────────────────────────────
+    private const float FateR = 4.25f;                      // warn scale 8.5 (Ø)
+    private const float MiseryR = 2.1f;                     // warn scale 4.25 (Ø)
+    private const float DespairR = 6f;                      // never seen; the live warn feed carries no scale here // EST
+    private const long  WheelResolveMs = 7_000;             // wheel buffs → Devour 884617 7.0 s later (1 sample)
+    private const long  DevourCardMs = 4_000;               // DEVOUR card (like Disorder / Phantom Shade)
+    private const int   DevourPct = 50;                     // −50 % damage dealt, 10 s
+
+    // ── 7 Near/Far chains ───────────────────────────────────────────────────────────────────────────────────────────
+    private const long  NfFirstMs = 21_500;                 // clone 4702 appears → hit 1 (1 sample)
+    private const long  NfStepMs = 4_000;                   // hits one by one every 4 s (1853.6 / 1857.6 / 1861.5)
+    private const long  NfSpawnWinMs = 3_000;               // puddles spawned this close to the clone = chain puddles (0.2 s seen)
+    private const long  NfHitGraceMs = 1_500;               // a hit due this long ago with no cast seen → still waiting for it
+    private const float NearR = 12f;                        // 470112 warn scale 24 (Ø)
+    private const float FarHoleR = 12.4f;                   // 470113 warn scale 75, inner .33 → safe r 12.4 around the white
+    private const float FarOuterR = 60f;                    // far band outer edge: beyond the arena from anywhere inside it
+    private const float NfPudR = 1.4f;                      // puddle marker (prototype 10 px) // EST map size
+    private const int   NfHits = 4;
+
     /// <summary>Developer log sink ([MechBarren] lines) — null when the diagnostics gate is off.</summary>
     public Action<string>? Log;
     /// <summary>The boss (or a running mechanic) is here — the rules produced something this tick.</summary>
@@ -84,7 +139,7 @@ internal sealed partial class BarrenCourtyard
     public void Reset()
     {
         _buffSeen.Clear();
-        ResetVoidMark(); ResetPuddles();
+        ResetVoidMark(); ResetPuddles(); ResetShadow(); ResetWheels(); ResetChains();
         ClearOut();
         Active = false;
     }
@@ -95,13 +150,19 @@ internal sealed partial class BarrenCourtyard
         BeginOut();
         Index();
         bool boss = FindBase(Boss) >= 0 || FindBase(BossA) >= 0;
-        Active = boss || _vmOn || _pudSeen;
+        Active = boss || _vmOn || _pudSeen || _hsOn || _nfOn;
         if (!Active) { EndOut(); return; }
         VoidMarkRules();
         TankRules();
+        ChainClassify();                 // before the Voidscar puddles: the near/far puddles share their config ids
         PuddleRules();
         ShadeRules();
         DisorderRules();
+        ShadowRules(boss);
+        StackRules();
+        WheelRules();
+        DevourRules();
+        ChainRules(boss);
         EndOut();
     }
 
@@ -158,4 +219,22 @@ internal sealed class BcInputs
     public readonly Dictionary<long, int[]> MarkFx = new();
     /// <summary>Resolve time from the game's DBM countdown (source clock), 0 = no countdown pushed.</summary>
     public long DbmResolveEnd;
+    /// <summary>Hruga's Shadow raid hit from the DBM countdown 47011901 (source clock), 0 = none pushed.</summary>
+    public long DbmShadowEnd;
+    /// <summary>Boss shield (Σ AttrShieldList Value), read only while the rules ask for it (WantShield). ShieldOk = the
+    /// read path works this session (false → the row shows no %).</summary>
+    public bool ShieldOk;
+    public long ShieldCur;
+    /// <summary>Every 884608 tether instance this tick (clone + near/far puddles): host, firer, the Linking target list and
+    /// the PlayEffect / customize ids (McBuffEffectPatch) — input of TryReadChainOrder.</summary>
+    public readonly List<BcLink> Links = new();
+}
+
+/// <summary>One 884608 buff instance. Arrays belong to McBuffEffectPatch (replaced, never mutated) — read only.</summary>
+internal struct BcLink
+{
+    public long   Host, Fire;
+    public int    BuffUuid;
+    public long[] Targets;
+    public int[]  Fx;
 }

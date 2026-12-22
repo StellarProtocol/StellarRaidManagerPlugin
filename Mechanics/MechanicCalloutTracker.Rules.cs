@@ -98,59 +98,10 @@ internal sealed partial class MechanicCalloutTracker
         }
     }
 
-    // ── Wasteland Court (buff-sourced parts) ─────────────────────────────────────────────────────────────────
-    private static readonly HashSet<int> WlEnergyBalls = new() { 884640, 884668, 884669, 884670, 884671 };
-    private static readonly HashSet<int> WlChainMonsters = new() { 884606, 884607 };
-    private static readonly int[] WlEnergyColors = { 0, 2, 6, 8, 10 };
-
-    private void WastelandBuffRows()
-    {
-        BarrenRows();                     // approved mechanics 1–3: Void Mark, tank buster, Voidscar (MechanicCalloutTracker.Barren.cs)
-        WastelandShadowPhaseRow();
-        WastelandChainCastRows();
-        WastelandEnergyRows();
-        WastelandChainOverview();
-    }
-
-    // Energy orb tracking (addShadowRows, buff half): 884641 on a player whose CASTER is a live energy-ball monster;
-    // newest assignment per ball, then newest per player; colour = the player's slot (local first, then uuid order).
-    private void WastelandEnergyRows()
-    {
-        var latestByBall = new Dictionary<long, McBuff>();
-        foreach (var b in _buffs)
-        {
-            if (b.BaseId != 884641) continue;
-            var ball = Ent(b.Fire);
-            if (ball == null || !WlEnergyBalls.Contains(ball.MonsterId) || Ent(b.Target) == null) continue;
-            if (!latestByBall.TryGetValue(ball.Uuid, out var prev) || b.Create >= prev.Create) latestByBall[ball.Uuid] = b;
-        }
-        if (latestByBall.Count == 0) return;
-        var latestByTarget = new Dictionary<long, McBuff>();
-        foreach (var b in latestByBall.Values)
-            if (!latestByTarget.TryGetValue(b.Target, out var prev) || b.Create >= prev.Create) latestByTarget[b.Target] = b;
-
-        var slots = TeamColorSlots(WlEnergyColors);
-        foreach (var b in latestByTarget.Values)
-        {
-            int color = slots.TryGetValue(b.Target, out int c) ? c : WlEnergyColors[0];
-            var a = Upsert($"wl:shadow:target:{b.Target}", "Shadow of Heluga", "Energy Orb Tracking", color, 102,
-                           b.Create, b.Dur > 0 ? b.Dur : 5000);
-            AddTarget(a, b.Target);
-        }
-    }
-
-    // Near/far chain overview (addChainRows, buff half): count near (884609) / far (884610) marks on chain monsters.
-    private void WastelandChainOverview()
-    {
-        int near = 0, far = 0;
-        foreach (var b in _buffs)
-        {
-            if (b.BaseId != 884609 && b.BaseId != 884610) continue;
-            if (!WlChainMonsters.Contains(Ent(b.Target)?.MonsterId ?? 0)) continue;
-            if (b.BaseId == 884609) near++; else far++;
-        }
-        if (near + far > 0) Upsert("wl:chain:overview", "Near/Far Chain", McText.F("rm.mech.fmt.chainOverview", near, far), MechanicCalloutData.CyanSlot, 104, 0, 0);
-    }
+    // ── Wasteland Court ──────────────────────────────────────────────────────────────────────────────────────
+    // Every row is the approved Barren Courtyard module now (mechanics 1–7, MechanicCalloutTracker.Barren.cs): the CN-port
+    // Shadow of Heluga phase / energy-orb tracking / near-far chain rows were replaced by its Hruga's Shadow and Near/Far rules.
+    private void WastelandBuffRows() => BarrenRows();
 
     // ── Team helpers ─────────────────────────────────────────────────────────────────────────────────────────
     // Upstream "local or teammate": the local player plus PartyRoster members (by roleId) among the scanned players.
@@ -166,22 +117,5 @@ internal sealed partial class MechanicCalloutTracker
         }
         catch { }
         return false;
-    }
-
-    // energyPlayerColorSlots: team players sorted local-first then by uuid string, cycling through `palette`.
-    private Dictionary<long, int> TeamColorSlots(int[] palette)
-    {
-        long local = _services.CombatSnapshot.LocalEntityId.Value;
-        var team = new List<long>();
-        foreach (var e in _ents.Values) if (e.IsPlayer && IsTeam(e.Uuid)) team.Add(e.Uuid);
-        team.Sort((x, y) =>
-        {
-            bool lx = local != 0 && (x >> 16) == (local >> 16), ly = local != 0 && (y >> 16) == (local >> 16);
-            if (lx != ly) return lx ? -1 : 1;
-            return string.CompareOrdinal(x.ToString(), y.ToString());
-        });
-        var map = new Dictionary<long, int>();
-        for (int i = 0; i < team.Count; i++) map[team[i]] = palette[i % palette.Length];
-        return map;
     }
 }

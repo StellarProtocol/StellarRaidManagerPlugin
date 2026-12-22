@@ -10,7 +10,7 @@ namespace Stellar.RaidManager;
 internal sealed partial class BarrenCourtyard
 {
     // Palette slots (MechanicCalloutData.Palette): approved prototype colours.
-    internal const int CYellow = 0, CGreen = 1, CRed = 3, CMagenta = 4, COrange = 5,
+    internal const int CYellow = 0, CGreen = 1, CRed = 3, CMagenta = 4, COrange = 5, CBlue = 12, CCyan = 13, CPurple = 16,
                        CWhite = 14, CInk = 17, CSilver = 18;   // = MechanicCalloutData.IceSlot / InkSlot / SilverSlot
     private const string HexYellow = "#FACC15";
 
@@ -45,6 +45,7 @@ internal sealed partial class BarrenCourtyard
     {
         if (!_rowPool.TryGetValue(key, out var r)) _rowPool[key] = r = new MsRow { Key = key };
         r.Label = label; r.Color = color; r.Order = order; r.Start = start; r.End = end; r.Detail = detail;
+        r.Bar = -1f; r.BarColor = -1; r.Right = ""; r.Outline = -1;   // phase-B extras: set by the caller per tick
         Rows.Add(r);
         return r;
     }
@@ -64,11 +65,14 @@ internal sealed partial class BarrenCourtyard
         Shapes.Add(new MsShape { Kind = MsShapeKind.Circle, X = x, Z = z, R = r, Color = color, Fill = fill, Dashed = dashed,
                                  Faint = faint, Ghost = ghost });
 
-    private void Ring(float x, float z, float rOut, float rIn, int color, float fill, bool dashed) =>
-        Shapes.Add(new MsShape { Kind = MsShapeKind.Ring, X = x, Z = z, R = rOut, RIn = rIn, Color = color, Fill = fill, Dashed = dashed });
+    private void Ring(float x, float z, float rOut, float rIn, int color, float fill, bool dashed, bool clip = false) =>
+        Shapes.Add(new MsShape { Kind = MsShapeKind.Ring, X = x, Z = z, R = rOut, RIn = rIn, Color = color, Fill = fill, Dashed = dashed,
+                                 Clip = clip });
 
-    private void Line(float x1, float z1, float x2, float z2, int color, float px, bool dashed) =>
-        Shapes.Add(new MsShape { Kind = MsShapeKind.Line, X = x1, Z = z1, X2 = x2, Z2 = z2, W = px, Color = color, Dashed = dashed });
+    // strong = 0.85 alpha (chain / orb lines), dim = 0.3 (a chain segment already hit), else the plain 0.5 line.
+    private void Line(float x1, float z1, float x2, float z2, int color, float px, bool dashed, bool strong = false, bool dim = false) =>
+        Shapes.Add(new MsShape { Kind = MsShapeKind.Line, X = x1, Z = z1, X2 = x2, Z2 = z2, W = px, Color = color, Dashed = dashed,
+                                 Fill = strong ? 1f : 0f, Ghost = dim });
 
     private void Text(float x, float z, string? label, int color, float scale = 2.2f)
     {

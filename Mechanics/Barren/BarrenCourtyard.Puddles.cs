@@ -123,7 +123,7 @@ internal sealed partial class BarrenCourtyard
         foreach (var p in _puds.Values) p.Present = false;
         foreach (var e in _f.Ents)
         {
-            if (e.IsPlayer || (e.Base != PudBlack && e.Base != PudWhite) || !e.HasPos) continue;
+            if (e.IsPlayer || (e.Base != PudBlack && e.Base != PudWhite) || !e.HasPos || IsChainPuddle(e.Uuid)) continue;   // near/far: .Chains.cs
             if (!_puds.TryGetValue(e.Uuid, out var p))
             {
                 _puds[e.Uuid] = p = new Pud { Black = e.Base == PudBlack, X0 = e.X, Z0 = e.Z, Bear = Bearing(e.X, e.Z) };
