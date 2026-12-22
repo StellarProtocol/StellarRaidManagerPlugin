@@ -8,7 +8,11 @@ namespace Stellar.RaidManager;
 // lock 7/8/9 = slot 1/2/3 locked (target = that slot's colour). The tank gets 884659 WITHOUT codes → no card, not in the
 // row (user). 6 orbs (dummy 470131, r 3): 884665 is removed when someone steps in, 884664 (swap) ~3.1 s later, the fx
 // codes change ~0.4 s after, the orb despawns ~2.2 s later; single-use. Resolve 470132 → 884660 on all; mismatched →
-// Disorder 884661 (+1 s). Timer = the game's DBM countdown 47013201 (BcInputs.DbmResolveEnd), fallback 25 s.
+// Disorder 884661 (+1 s). Timer = the game's DBM countdown 47013201 (BcInputs.DbmResolveEnd), fallback 25 s. ⚠️ The DBM end is
+// the expected resolve CAST, not the hit: the cast 470132 came 1.5–2.4 s AFTER it (2 recordings), the orbs despawn at
+// cast + 0.9 s, Disorder / Rend land at cast + 2.0 s. So the round outlives `_vmEnd` by a few seconds: the TOO LATE card
+// latches for the rest of the round (never back to SWAP while the orbs still lie there) and shows NOW past `_vmEnd`, the
+// row turns untimed "NOW" (a timed row at 0 is pruned), and every card goes off at the cast (no swap can finish then).
 // THIS file = the round state: window open / close, mark parsing, real-swap detection, orb states, the plan (Plan.cs).
 // Rows / cards / map: .VoidMark.Out.cs.
 internal sealed partial class BarrenCourtyard
@@ -18,6 +22,8 @@ internal sealed partial class BarrenCourtyard
 
     private bool _vmOn;
     private long _vmStart, _vmEnd, _vmClosedStart = long.MinValue;
+    private long _vmLateFor;                                    // the _vmEnd the TOO LATE card latched for (0 = not late)
+    private long _vmCastAt;                                     // resolve cast 470132 seen this round (0 = not yet)
     private readonly Dictionary<long, VmMark> _vmMarks = new();
     private readonly List<long> _vmIds = new();                 // swappers in uuid order = planner indices
     private readonly Dictionary<long, OrbSt> _orbs = new();
@@ -38,6 +44,7 @@ internal sealed partial class BarrenCourtyard
     {
         _vmMarks.Clear(); _vmIds.Clear(); _orbs.Clear(); _vmDonePairs.Clear(); _vmChanged.Clear();
         _vmPlan = new List<VmRound>(); _vmPlanSig = long.MinValue; _vmOrbsLeft = 0;
+        _vmLateFor = 0; _vmCastAt = 0;
     }
 
     private void VoidMarkRules()
@@ -58,6 +65,12 @@ internal sealed partial class BarrenCourtyard
             if ((b.Id == BSettle && StartOf(b) >= _vmStart - 500) || (b.Id == BDisorder && StartOf(b) >= _vmStart))
             { CloseVm(b.Id == BSettle ? "resolve" : "disorder"); return; }
         if (_now > _vmEnd + VmCloseGraceMs) { CloseVm("timer"); return; }
+        foreach (var c in _f.Casts)                               // each cast arrives in one frame only (Seq-filtered source)
+            if (c.Skill == VmCast && c.Tick >= _vmStart && _vmCastAt == 0)
+            {
+                _vmCastAt = c.Tick;
+                Log?.Invoke($"void mark: resolve cast ({c.Tick - _vmEnd:+0;-0} ms vs DBM end)");
+            }
 
         UpdateMarks();
         PairChanges();

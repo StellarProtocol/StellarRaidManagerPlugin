@@ -10,9 +10,11 @@ namespace Stellar.RaidManager;
 //         line + yellow rings on both dots + their name above; the other pair(s) of the current round: magenta rings; a
 //         player who just matched: green ring (3 s).
 //   cards SWAP WITH <name> / SWAP n OF m · WITH <name> (yellow, "Your mark: White [Black] White · …"), MATCHED · ALL
-//         <colour> (green, 3 s), TOO LATE TO SWAP (red, < 3.5 s left while unmatched).
-//   row   "Void Mark · d/p swapped" (one round) or "Void Mark · swap r of R" (several), timer to the resolve, detail =
-//         the pairs ("Now: … , Next: …" when several rounds) + "n orbs left".
+//         <colour> (green, 3 s), TOO LATE TO SWAP (red, from < 3.5 s left while unmatched to the end of the round; NOW
+//         past the DBM end). No card once the resolve cast 470132 is out.
+//   row   "Void Mark · d/p swapped" (one round) or "Void Mark · swap r of R" (several), timer to the DBM end (≈ the resolve
+//         cast), then untimed "NOW" until the round closes; detail = the pairs ("Now: … , Next: …" when several rounds) +
+//         "n orbs left".
 internal sealed partial class BarrenCourtyard
 {
     private readonly List<long> _myPartners = new();
@@ -50,7 +52,12 @@ internal sealed partial class BarrenCourtyard
         bool multi = rounds > 1;
         string label = multi ? F2("rm.mech.bc.vm.swapOf", Math.Min(doneMax + 1, rounds), rounds)
                              : F2("rm.mech.bc.vm.swapped", _vmDonePairs.Count, _vmDonePairs.Count + planPairs);
-        Row("bc:vm", label, CYellow, 200, _vmStart, _vmEnd, VoidMarkDetail(multi));
+        // Past the DBM end the round still runs until the cast (+ 1.5–2.4 s): a timed row at 0 would be PRUNED by the
+        // tracker (Expiry.cs) and vanish, so it turns untimed with NOW in the timer column + the red ≤ 3 s ring. Switched
+        // 50 ms early: the tracker's prune reads its own clock a few ms after this tick's `_now`.
+        bool past = _vmEnd - _now <= 50;
+        var row = Row("bc:vm", label, CYellow, 200, _vmStart, past ? 0 : _vmEnd, VoidMarkDetail(multi));
+        if (past) { row.Right = L("rm.mech.now"); row.Outline = CRed; row.Bar = 0f; }
     }
 
     private string VoidMarkDetail(bool multi)
@@ -97,12 +104,17 @@ internal sealed partial class BarrenCourtyard
     // ── Card ────────────────────────────────────────────────────────────────────────────────────────────────────────
     private void VoidMarkCard(VmMark me)
     {
+        if (_vmCastAt > 0) return;                                // resolve cast out: no swap can finish any more
         string cap = L("rm.mech.bc.n.voidMark");
         bool ok = MarkMatched(me);
-        if (!ok && _vmEnd > _now && _vmEnd - _now < VmTooLateMs)
+        // TOO LATE latches for the rest of the round: the round outlives the DBM end (the cast comes 1.5–2.4 s later, the
+        // orbs still lie there), and falling back to SWAP then told the player to swap when no swap can finish. Latched
+        // per `_vmEnd` value, so a later DBM push (end moved out, e.g. the 25 s fallback replaced) un-latches it.
+        if (!ok && (_vmLateFor == _vmEnd || _vmEnd - _now < VmTooLateMs))
         {
-            Card("bc:vm:late", 7, cap, L("rm.mech.bc.vm.late"), F1("rm.mech.bc.vm.lateLine", Secs(_vmEnd)), CRed, true,
-                 _vmEnd - VmTooLateMs, _vmEnd);
+            _vmLateFor = _vmEnd;
+            Card("bc:vm:late", 7, cap, L("rm.mech.bc.vm.late"), FS("rm.mech.bc.vm.lateLine", SecText(_vmEnd)), CRed, true,
+                 _vmEnd - VmTooLateMs, _vmEnd, now: _now >= _vmEnd);
             return;
         }
         if (ok)

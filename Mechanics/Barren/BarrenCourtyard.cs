@@ -25,7 +25,7 @@ internal sealed partial class BarrenCourtyard
     internal const float Cx = -25.05f, Cz = 39.86f, ArenaR = 20f;
 
     // ── Ids ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-    internal const int Boss = 4711, BossA = 4701, Clone = 4702, Orb = 470131, PudBlack = 884606, PudWhite = 884607;
+    internal const int Boss = 4711, BossA = 4701, Clone = 4702, Orb = 470131, VmCast = 470132, PudBlack = 884606, PudWhite = 884607;
     internal const int BMark = 884659, BSettle = 884660, BDisorder = 884661, BSwap = 884664, BOrbIdle = 884665,
                        BTank = 884603, BRendBlack = 884618, BRendWhite = 884619, BShade = 884647;
     internal static readonly int[] BWaves = { 884643, 884644, 884645, 884646 };   // ring 1..4 warn buffs on the puddle dummy
@@ -45,12 +45,13 @@ internal sealed partial class BarrenCourtyard
         { BMark, BSettle, BDisorder, BSwap, BOrbIdle, BTank, BRendBlack, BRendWhite, BShade, 884643, 884644, 884645, 884646,
           BHsHit, BHsFreeze, BHsPhase, BEmergence, BOrbFollow, BStack, BFate, BMisery, BDespair, BDevour, BChain, BNear, BFar };
     /// <summary>Skill casts the rules read (MsFrame.Casts).</summary>
-    internal static readonly int[] CastSkills = { HsCast, PoolCast, OmenCast, NearCast, FarCast, CloneCast };
+    internal static readonly int[] CastSkills = { VmCast, HsCast, PoolCast, OmenCast, NearCast, FarCast, CloneCast };
 
     // ── 1 Void Mark ─────────────────────────────────────────────────────────────────────────────────────────────────
     private const long  VmFallbackMs = 25_000;              // marks → resolve when no DBM countdown was pushed (21.4–40.6 s seen)
-    private const long  VmDbmMs = 15_000;                   // DbmTable 47013201 CountCDTime 15 s (countdown → resolve cast)
-    private const long  VmCloseGraceMs = 3_000;             // past the resolve time with no 884660 seen → the window closes
+    private const long  VmDbmMs = 15_000;                   // DbmTable 47013201 CountCDTime 15 s (countdown → ≈ resolve CAST)
+    private const long  VmCloseGraceMs = 3_000;             // past the DBM end with no 884660 / Disorder seen → the window
+                                                            // closes (cast 470132 came 1.5–2.4 s after the DBM end, 2 runs)
     private const float OrbR = 3f;                          // orb warn 47013101 scale 6 (Ø)
     private const long  OrbChargeMs = 3_100;                // 884665 removed (a player entered) → 884664 swap ~3.1 s later
     private const long  OrbFadeMs = 2_000;                  // a used orb fades out green (map only, approved)
@@ -221,7 +222,8 @@ internal sealed class BcInputs
     /// <summary>Void Mark 884659 effect codes per carrier uuid ([slot1, slot2, slot3, lock], McBuffEffectPatch); a carrier
     /// without codes (the tank) is absent.</summary>
     public readonly Dictionary<long, int[]> MarkFx = new();
-    /// <summary>Resolve time from the game's DBM countdown (source clock), 0 = no countdown pushed.</summary>
+    /// <summary>Void Mark DBM countdown 47013201 end (source clock) ≈ the resolve CAST 470132 (seen 1.5–2.4 s after it; the
+    /// orbs despawn at cast + 0.9 s, Disorder / Rend land at cast + 2.0 s), 0 = no countdown pushed.</summary>
     public long DbmResolveEnd;
     /// <summary>Hruga's Shadow DBM countdown 47011901 end (source clock) = the expected CAST 470119 (the raid hit is
     /// cast + 15 s), 0 = none pushed.</summary>

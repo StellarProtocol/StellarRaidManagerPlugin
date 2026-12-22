@@ -51,12 +51,12 @@ internal sealed partial class BarrenCourtyard
     }
 
     private void Card(string key, int prio, string caption, string headline, string line, int color, bool danger,
-                      long start = 0, long end = 0, bool calm = false)
+                      long start = 0, long end = 0, bool calm = false, bool now = false)
     {
         if (!_cardPool.TryGetValue(key, out var c)) _cardPool[key] = c = new MsCard { Key = key };
         c.Prio = prio; c.Caption = caption; c.Headline = headline; c.Line = line; c.Color = color; c.Danger = danger;
         c.Calm = calm && !danger;
-        c.Start = start; c.End = end;
+        c.Start = start; c.End = end; c.Now = now;
         Cards.Add(c);
     }
 
@@ -125,6 +125,18 @@ internal sealed partial class BarrenCourtyard
 
     /// <summary>Whole seconds left (rounded up), ≥ 0.</summary>
     private int Secs(long end) => end <= _now ? 0 : (int)((end - _now + 999) / 1000);
+
+    /// <summary>Seconds left in the card / list TIMER format (Plugin.MechanicHudText.cs MechSecText): "12s" from 9.95 s up,
+    /// else one decimal "4.6s", clamped at "0.0s" — for prose that quotes the timer ("Resolve in 0.6s"). Built once per value.</summary>
+    private static readonly string?[] SecTenths = new string?[100], SecWhole = new string?[1000];
+
+    private string SecText(long end)
+    {
+        long ms = end > _now ? end - _now : 0;
+        if (ms < 9_950) { int d = (int)((ms + 50) / 100); return SecTenths[d] ??= (d / 10) + "." + (d % 10) + "s"; }
+        int n = (int)Math.Min(999, ms / 1000);
+        return SecWhole[n] ??= n + "s";
+    }
 
     // Display name: "You" for the viewed player, else the source's cached name.
     private readonly Dictionary<long, string> _names = new();

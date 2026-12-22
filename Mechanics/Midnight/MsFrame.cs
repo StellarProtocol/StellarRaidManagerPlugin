@@ -94,6 +94,8 @@ internal sealed class MsCard
     public bool   Danger;              // red ring at every time
     public bool   Calm;                // (not Danger) card colour at every time: no red ring / timer in the last 3 s
     public long   Start, End;          // End ≤ Start = no timer
+    public bool   Now;                 // timer shows NOW (McRow.IsHitNow) instead of a frozen "0.0s" — Barren Void Mark past
+                                       // the DBM end, while the round runs on to the cast (BarrenCourtyard.VoidMark.Out.cs)
 }
 
 internal enum MsShapeKind : byte

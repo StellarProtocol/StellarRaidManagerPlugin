@@ -127,6 +127,7 @@ internal sealed partial class MechanicCalloutTracker
             var row = MsCardRows[k];
             long dur = c.End > c.Start ? c.End - c.Start : 0;
             row.Label = c.Headline;
+            row.HitNowUntil = c.Now ? long.MaxValue : 0;   // re-set every publish: the slot row is shared by every card
             if (replayT >= 0)
             {
                 row.Frozen = true;
