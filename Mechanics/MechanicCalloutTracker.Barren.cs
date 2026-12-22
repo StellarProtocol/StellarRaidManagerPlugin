@@ -34,7 +34,8 @@ internal sealed partial class MechanicCalloutTracker
     {
         long now = Environment.TickCount64;
         if (!McDbmPatch.Installed) McDbmPatch.Install(_services.Harmony.Create("mechdbm"), _services.Log.Warning);
-        if (!FillBarrenFrame(now)) { if (_bc.Active) _bc.Reset(); ClearMidnightCards(); return; }
+        // Nothing left in the scan: a running or boss-down state resets, so the next boss (re-pull, respawn) starts clean.
+        if (!FillBarrenFrame(now)) { if (_bc.Active || _bc.BossDown) _bc.Reset(); ClearMidnightCards(); return; }
         _bc.Log = McDiag.Logs ? (_bcLog ??= s => McDiag.Info($"[MechBarren] {MjClock()} {s}")) : null;
         _bc.Tick(_bcFrame, _bcIn);
         foreach (var r in _bc.Rows)
@@ -60,14 +61,16 @@ internal sealed partial class MechanicCalloutTracker
         foreach (var e in _ents.Values)
         {
             if (!e.IsPlayer && !BcBaseSet.Contains(e.MonsterId)) continue;
+            bool dead = e.IsDead;                         // the scan reads IsDead for players only
             if (!e.IsPlayer && (e.MonsterId == BarrenCourtyard.Boss || e.MonsterId == BarrenCourtyard.BossA))
             {
                 boss = true;
                 if (bossUuid == 0 || e.MonsterId == BarrenCourtyard.Boss) bossUuid = e.Uuid;
+                dead = BcBossHpZero(e);                   // boss killed → the rules clear every Barren row / card / mark
             }
             if (e.IsPlayer && local != 0 && (e.Uuid >> 16) == (local >> 16)) f.Self = e.Uuid;
             f.Ents.Add(new MsEnt { Uuid = e.Uuid, Base = e.IsPlayer ? 0 : e.MonsterId, IsPlayer = e.IsPlayer, HasPos = e.HasPos,
-                                   X = e.Pos.x, Z = e.Pos.z, Yaw = e.Facing, Dead = e.IsDead });
+                                   X = e.Pos.x, Z = e.Pos.z, Yaw = e.Facing, Dead = dead });
         }
         if (!boss && !_bc.Active) { f.Clear(); _bcCastSent = _castSeqN; return false; }
         _bcIn.MarkFx.Clear();
@@ -117,6 +120,18 @@ internal sealed partial class MechanicCalloutTracker
         _bcIn.DbmShadowEnd = _bcHsEnd;
         ReadBarrenShield(now, bossUuid);                  // .Barren.Shield.cs: 2 Hz, only while _bc.WantShield
         return true;
+    }
+
+    // Boss at HP ≤ 0 = killed (as MsLcHpZero): framework vitals = the wire mirror of AttrHp / AttrMaxHp, no game object
+    // touched, O(1), only for the ≤ 2 boss entities per scan. No HP observation yet → alive.
+    private bool BcBossHpZero(McEnt e)
+    {
+        try
+        {
+            var v = _services.CombatLookup.GetVitals(new Stellar.Abstractions.Domain.EntityId(e.Uuid));
+            return v.HasHpObservation && v.MaxHp > 0 && v.Hp <= 0;
+        }
+        catch { return false; }
     }
 
     // ── Minimap ─────────────────────────────────────────────────────────────────────────────────────────────────────

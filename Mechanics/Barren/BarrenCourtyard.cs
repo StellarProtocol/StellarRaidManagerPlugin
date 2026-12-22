@@ -133,6 +133,10 @@ internal sealed partial class BarrenCourtyard
     private const float NfPudR = 1.4f;                      // puddle marker (prototype 10 px) // EST map size
     private const int   NfHits = 4;
 
+    // ── Boss down ───────────────────────────────────────────────────────────────────────────────────────────────────
+    private const long  BossGoneMs = 1_500;                 // boss (seen alive) missing from the scan this long = gone → every
+                                                            // Barren row / card / map mark cleared until a new pull // EST
+
     /// <summary>Developer log sink ([MechBarren] lines) — null when the diagnostics gate is off.</summary>
     public Action<string>? Log;
     /// <summary>The boss (or a running mechanic) is here — the rules produced something this tick.</summary>
@@ -153,6 +157,7 @@ internal sealed partial class BarrenCourtyard
         ResetVoidMark(); ResetPuddles(); ResetShadow(); ResetWheels(); ResetChains();
         ClearOut();
         Active = false;
+        _down = _bossSeen = false; _downUuid = 0;
     }
 
     public void Tick(MsFrame f, BcInputs x)
@@ -160,7 +165,16 @@ internal sealed partial class BarrenCourtyard
         _f = f; _in = x; _now = f.Now; _self = f.Self;
         BeginOut();
         Index();
-        bool boss = FindBase(Boss) >= 0 || FindBase(BossA) >= 0;
+        bool boss = false;
+        long alive = 0, dead = 0;
+        for (int i = 0; i < _f.Ents.Count; i++)
+        {
+            var e = _f.Ents[i];
+            if (e.IsPlayer || (e.Base != Boss && e.Base != BossA)) continue;
+            boss = true;
+            if (!e.Dead) { if (alive == 0) alive = e.Uuid; } else if (dead == 0) dead = e.Uuid;
+        }
+        if (BossDownCheck(boss, alive, dead)) { Active = false; EndOut(); return; }
         Active = boss || _vmOn || _pudSeen || _hsOn || _nfOn;
         if (!Active) { EndOut(); return; }
         VoidMarkRules();
@@ -175,6 +189,37 @@ internal sealed partial class BarrenCourtyard
         DevourRules();
         ChainRules(boss);
         EndOut();
+    }
+
+    // ── Boss down (kill or despawn) ─────────────────────────────────────────────────────────────────────────────────
+    // Run 12-22: the boss died mid Void Mark round and through the kill cutscene the VM row kept counting, the Disorder row
+    // (its buff outlives the fight) stayed and the map kept drawing. Boss DEAD (every boss entity Dead = HP ≤ 0) → down at
+    // once; boss ABSENT from the scan (after it was seen alive) for BossGoneMs → down (wipe / reset despawn). Down = every
+    // mechanic reset, no rows / cards / map until a NEW pull: a living boss that is not the one that died (a respawn after
+    // a despawn counts — the body leaving the scan forgets its uuid). The live source also Reset()s once nothing is left.
+    private bool _down, _bossSeen;
+    private long _bossAliveAt, _downUuid;
+
+    /// <summary>The boss died / left this pull; the rules stay silent until a new living boss shows.</summary>
+    public bool BossDown => _down;
+
+    private bool BossDownCheck(bool present, long alive, long dead)
+    {
+        if (_down)
+        {
+            if (!present) _downUuid = 0;
+            if (alive == 0 || alive == _downUuid) return true;
+            _down = false;                                        // a new pull: every mechanic was reset at the down
+            Log?.Invoke("boss back: new pull");
+        }
+        if (alive != 0) { _bossSeen = true; _bossAliveAt = _now; return false; }
+        bool isDead = present;                                    // boss entities here, none alive = killed
+        if (!isDead && (!_bossSeen || _now - _bossAliveAt < BossGoneMs)) return false;
+        Log?.Invoke(isDead ? "boss dead: Barren state cleared until a new pull" : "boss gone: Barren state cleared until a new pull");
+        ResetVoidMark(); ResetPuddles(); ResetShadow(); ResetWheels(); ResetChains();
+        ClearOut();
+        _down = true; _downUuid = isDead ? dead : 0; _bossSeen = false;
+        return true;
     }
 
     // ── Indexing (no allocation once warm) ──────────────────────────────────────────────────────────────────────────
