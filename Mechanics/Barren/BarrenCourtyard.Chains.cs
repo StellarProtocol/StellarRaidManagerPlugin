@@ -11,7 +11,8 @@ namespace Stellar.RaidManager;
 // Order: (a) the 884608 chain read from the tether parameters (.Chains.Order.cs — field still unverified) → every number
 // from the clone spawn + the purple chain line; (b) fallback (approved): nothing as "next" before hit 1, after hit 1 both
 // neighbouring blacks "2?", after hit 2 the direction is known → 3 and 4 exact. A wrong line is worse than none: the chain
-// line is drawn ONLY from (a).
+// line is drawn ONLY from (a). The hit TYPE (colour / IN / OUT) is shown only once 884609 / 884610 is on the puddle (user);
+// before that a puddle is a dashed silver outline with no label, no next-hit area and no card — order numbers still show.
 //   map    puddles in colour + IN / OUT; the next hit as a dashed red area (far = arena minus the r 12.4 hole, near = r 12
 //          disc) + "n · s"; a dashed yellow line from you to the white puddle when the next is far and you are outside
 //   cards  inside the next red area: INTO THE WHITE PUDDLE · Far hit / AWAY FROM BLACK PUDDLES · Near hit
@@ -19,7 +20,9 @@ namespace Stellar.RaidManager;
 //          Black: get OUT"
 internal sealed partial class BarrenCourtyard
 {
-    private sealed class NfPud { public long U; public bool Black, Present, Hit; public int HitNo; public float X, Z, Bear; }   // HitNo 1..4, 0 = not hit
+    // HitNo 1..4, 0 = not hit. Typed = the game has assigned the hit type (884609 / 884610 seen, latched); until then Black
+    // is only the spawn-colour guess and is never SHOWN (map / row / card treat the puddle as type-unknown).
+    private sealed class NfPud { public long U; public bool Black, Typed, Present, Hit; public int HitNo; public float X, Z, Bear; }
 
     private bool _nfOn, _nfOrderOk;
     private long _nfStart, _nfEndedAt, _nfLastHit, _nfClone;
@@ -115,7 +118,11 @@ internal sealed partial class BarrenCourtyard
             foreach (var q in _nfPuds) if (q.U == e.Uuid) { p = q; break; }
             if (p == null) { if (_nfPuds.Count >= NfHits * 2) continue; _nfPuds.Add(p = new NfPud { U = e.Uuid }); }
             p.Present = true; p.X = e.X; p.Z = e.Z; p.Bear = Bearing(e.X, e.Z);
-            p.Black = HasBuff(e.Uuid, BNear) || (!HasBuff(e.Uuid, BFar) && e.Base == PudBlack);
+            // The real hit type is 884609 near / 884610 far, added ~2.7 s after spawn — NOT the spawn base (12-22 18:05: two
+            // crystals got the opposite type). Latched once seen, so a type buff dropping at the hit can't revert it to the guess.
+            bool near = HasBuff(e.Uuid, BNear), far = HasBuff(e.Uuid, BFar);
+            if (near || far) { p.Typed = true; p.Black = near; }
+            else if (!p.Typed) p.Black = e.Base == PudBlack;     // guess: only for hit matching, never displayed
         }
     }
 
@@ -131,6 +138,7 @@ internal sealed partial class BarrenCourtyard
                 if (!p.Hit && p.Black == black && Dist(p.X, p.Z, c.X, c.Z) < bd) { bd = Dist(p.X, p.Z, c.X, c.Z); hit = p; }
         }
         if (hit == null || hit.Hit) { Log?.Invoke($"near/far {(black ? "near" : "far")} cast by {c.Caster >> 16} — no puddle matched"); return; }
+        if (!hit.Typed) { hit.Typed = true; hit.Black = black; }   // the hit cast itself reveals the type (type buff missed)
         MarkHit(hit, c.Tick, black ? "near cast" : "far cast");
     }
 
