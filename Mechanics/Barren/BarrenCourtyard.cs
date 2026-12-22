@@ -16,7 +16,8 @@ namespace Stellar.RaidManager;
 //   .Shadow.cs (+ .Shadow.Map.cs)  4 Hruga's Shadow: raid hit, boss shield, Engram rings, orbs, Omens
 //   .Stack.cs       5 Stack / share
 //   .Wheels.cs      6 Wheels (Fate / Misery / Despair) + Devour
-//   .Chains.cs (+ .Out / .Order)     7 Near/Far chains (clone 4702 puddles, hit order, chain line)
+//   .Chains.cs (+ .Out / .Order)     7 Near/Far chains (clone 4702 puddles, hit order, chain line; a finished round's
+//                   crystals are released to .Puddles.cs — they orbit + wave in the next Hruga's Shadow)
 //   .Out.cs         outputs (rows / cards / shapes), cached texts, geometry helpers
 // Map words are ENGLISH only (the map's 5×7 font: A–Z, digits, . / · + -); rows and cards are localized (McText).
 internal sealed partial class BarrenCourtyard
@@ -106,7 +107,7 @@ internal sealed partial class BarrenCourtyard
     private const long  HsRejoinMs = 30_000;                // pools seen this long after a phase ended = a new phase (joined late)
     internal const long ShieldReadMs = 500;                 // boss shield read rate (2 Hz, only while the phase wants it)
     private const float HsPoolR = 2f;                       // Engram pool ring (prototype 15 px; no table size) // EST
-    private const float HsOrbR = 1.2f;                      // energy-ball marker (CN port r 1.2)
+    private const float HsOrbR = 1.5f;                      // energy-ball disc + white rim (CN port r 1.2; bigger = option B)
     private const float HsOrbEnterR = HsPoolR + 1f;         // an orb that vanished this close to a pool went into it // EST
     private const float HsOmenR = 0.8f;                     // Omen dot
     private const float HsOmenLineM = 3f;                   // short dashed line from an Omen toward the boss

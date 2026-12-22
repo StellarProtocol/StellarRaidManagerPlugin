@@ -19,10 +19,13 @@ namespace Stellar.RaidManager;
 //   Shade   a hit = Phantom Shade 884647 (10 s, re-hit +1 stack and resets): card VOIDSCAR HIT · PHANTOM SHADE ×n (4 s),
 //           yellow row "Phantom Shade · names ×stacks" (shared with the near/far chains, mechanic 7).
 //   Disorder 884661 (wrong colour at the resolve, stays after death): card WRONG COLOUR · DISORDER (4 s), row "Disorder · names".
+//   Crystals a FINISHED near/far round's 4 crystals (same ids) stay and orbit + wave in the next Hruga's Shadow (12-22 18:05) →
+//           released by .Chains.cs, then taken here as ordinary puddles (base colour, same visuals). Released ones never
+//           raise the "waiting" row (they sit still ~50 s first; the map dots stay).
 internal sealed partial class BarrenCourtyard
 {
-    private sealed class Pud { public bool Black, Moving, Present; public float X0, Z0, X, Z, Bear, Turn; public int Dir; }
-    private struct Spot { public float X, Z, R; public bool Black, Moving; public int Count, Dir; }
+    private sealed class Pud { public bool Black, Moving, Present, Released; public float X0, Z0, X, Z, Bear, Turn; public int Dir; }
+    private struct Spot { public float X, Z, R; public bool Black, Moving, Released; public int Count, Dir; }
 
     private readonly Dictionary<long, Pud> _puds = new();
     private readonly List<Spot> _spots = new();
@@ -44,8 +47,8 @@ internal sealed partial class BarrenCourtyard
         bool rend = RendRules();
         UpdatePuddles();
         if (_spots.Count == 0) return;
-        bool moving = false;
-        foreach (var s in _spots) moving |= s.Moving;
+        bool moving = false, waiting = false;
+        foreach (var s in _spots) { moving |= s.Moving; waiting |= !s.Moving && !s.Released; }
         DrawSpots();
         bool wave = WaveRules();
         if (_selfOk)
@@ -55,7 +58,7 @@ internal sealed partial class BarrenCourtyard
                     Card("bc:pud:under", 6, L("rm.mech.bc.n.waves"), L("rm.mech.bc.wave.under"), L("rm.mech.bc.wave.underLine"), CRed, true);
                     break;
                 }
-        if (!moving && !wave && !rend)
+        if (!moving && !wave && !rend && waiting)                // released near/far crystals alone: no "waiting" row
             Row("bc:pud:wait", L("rm.mech.bc.pud.waiting"), CYellow, 220, 0, 0,
                 FS2("rm.mech.bc.pud.dirs", L(BlackDir < 0 ? "rm.mech.bc.ccw" : "rm.mech.bc.cw"), L(WhiteDir < 0 ? "rm.mech.bc.ccw" : "rm.mech.bc.cw")));
     }
@@ -123,14 +126,15 @@ internal sealed partial class BarrenCourtyard
         foreach (var p in _puds.Values) p.Present = false;
         foreach (var e in _f.Ents)
         {
-            if (e.IsPlayer || (e.Base != PudBlack && e.Base != PudWhite) || !e.HasPos || IsChainPuddle(e.Uuid)) continue;   // near/far: .Chains.cs
+            if (e.IsPlayer || (e.Base != PudBlack && e.Base != PudWhite) || !e.HasPos || IsChainPuddle(e.Uuid)) continue;   // near/far (released = pass): .Chains.cs
             if (!_puds.TryGetValue(e.Uuid, out var p))
             {
                 // Grace before claiming (no row / map / log yet): a near/far crystal gets its clone or 884608 inside it and
                 // ChainClassify (run first) takes it. Voidscar puddles sit still ~22 s before they orbit, so this hides nothing.
                 if (!_pudFirst.TryGetValue(e.Uuid, out long first) || _now - first < PuddleGraceMs) continue;
-                _puds[e.Uuid] = p = new Pud { Black = e.Base == PudBlack, X0 = e.X, Z0 = e.Z, Bear = Bearing(e.X, e.Z) };
-                Log?.Invoke($"puddle {(p.Black ? "black" : "white")} at ({e.X:0.0},{e.Z:0.0}) r {Dist(e.X, e.Z, Cx, Cz):0.0}");
+                _puds[e.Uuid] = p = new Pud { Black = e.Base == PudBlack, X0 = e.X, Z0 = e.Z, Bear = Bearing(e.X, e.Z),
+                                              Released = IsReleasedCrystal(e.Uuid) };
+                Log?.Invoke($"puddle {(p.Black ? "black" : "white")}{(p.Released ? " (near/far crystal)" : "")} at ({e.X:0.0},{e.Z:0.0}) r {Dist(e.X, e.Z, Cx, Cz):0.0}");
             }
             p.Present = true; p.X = e.X; p.Z = e.Z;
             if (!p.Moving && Dist(p.X0, p.Z0, e.X, e.Z) > PuddleMoveM) { p.Moving = true; Log?.Invoke($"puddle {(p.Black ? "black" : "white")} moving"); }
@@ -153,8 +157,8 @@ internal sealed partial class BarrenCourtyard
             int at = -1;
             for (int i = 0; i < _spots.Count; i++)
                 if (_spots[i].Black == p.Black && Dist(_spots[i].X, _spots[i].Z, p.X, p.Z) < PuddleMergeR) { at = i; break; }
-            if (at >= 0) { var s = _spots[at]; s.Count++; s.Moving |= p.Moving; if (s.Dir == 0) s.Dir = p.Dir; _spots[at] = s; continue; }
-            _spots.Add(new Spot { X = p.X, Z = p.Z, R = Dist(p.X, p.Z, Cx, Cz), Black = p.Black, Moving = p.Moving, Count = 1, Dir = p.Dir });
+            if (at >= 0) { var s = _spots[at]; s.Count++; s.Moving |= p.Moving; s.Released &= p.Released; if (s.Dir == 0) s.Dir = p.Dir; _spots[at] = s; continue; }
+            _spots.Add(new Spot { X = p.X, Z = p.Z, R = Dist(p.X, p.Z, Cx, Cz), Black = p.Black, Moving = p.Moving, Released = p.Released, Count = 1, Dir = p.Dir });
         }
     }
 

@@ -20,6 +20,11 @@ namespace Stellar.RaidManager;
 //   cards  inside the next red area: INTO THE WHITE PUDDLE · Far hit / AWAY FROM BLACK PUDDLES · Near hit
 //   row    "Near/Far · n/4 · s" + "Next: White · stand in" / "Next: Black · get out"; before hit 1 "White: stand IN ·
 //          Black: get OUT"
+//   after  the crystals do NOT despawn after hit 4 (12-22 18:05): they sit still, then orbit + carry the wave rings in the
+//          next Hruga's Shadow. So when the round is OVER (4 hits seen, or the clone gone and hit 4's time passed, or the
+//          round timed out past hit 4) its crystals are RELEASED (ReleaseChainPuddles): out of the chain set into
+//          _nfReleased, and UpdatePuddles takes them as ordinary Voidscar puddles (base colour). A later round never
+//          re-classifies a released uuid; its fresh crystals are chain crystals as usual.
 internal sealed partial class BarrenCourtyard
 {
     // HitNo 1..4, 0 = not hit. Typed = the game has assigned the hit type (884609 / 884610 seen, latched); until then Black
@@ -34,6 +39,7 @@ internal sealed partial class BarrenCourtyard
     private readonly NfPud?[] _nfOrder = new NfPud?[NfHits];
     private readonly List<NfPud> _nfNext = new();
     private readonly HashSet<long> _nfChainSet = new();            // chain puddle uuids (the Voidscar rules skip them)
+    private readonly HashSet<long> _nfReleased = new();            // finished-round crystals handed to the Voidscar rules
     private readonly Dictionary<long, long> _pudFirst = new();     // puddle uuid → first-seen tick (classification only)
     private readonly List<long> _nfGone = new();
 
@@ -41,7 +47,7 @@ internal sealed partial class BarrenCourtyard
     {
         ResetChainPhase();
         _nfEndedAt = _nfClone = 0;
-        _nfChainSet.Clear(); _pudFirst.Clear();
+        _nfChainSet.Clear(); _nfReleased.Clear(); _pudFirst.Clear();
     }
 
     // One near/far round's state (the puddle first-seen times survive: the puddles spawn 0.2 s BEFORE the clone).
@@ -53,6 +59,7 @@ internal sealed partial class BarrenCourtyard
     }
 
     private bool IsChainPuddle(long u) => _nfChainSet.Contains(u);
+    private bool IsReleasedCrystal(long u) => _nfReleased.Contains(u);
 
     // Before the Voidscar rules: start the phase on the clone, then mark the near/far puddles (a chain buff on them, or
     // spawned within NfSpawnWinMs of the clone — they appear 0.2 s before it, the marks come 2.5 s later).
@@ -69,12 +76,13 @@ internal sealed partial class BarrenCourtyard
             if (c.Skill == CloneCast && _nfOn && c.Tick < _nfStart && _nfStart - c.Tick < NfSpawnWinMs) _nfStart = c.Tick;
         _nfGone.Clear();
         foreach (var kv in _pudFirst) if (!TryEnt(kv.Key, out _)) _nfGone.Add(kv.Key);
-        foreach (var u in _nfGone) { _pudFirst.Remove(u); _nfChainSet.Remove(u); }
+        foreach (var u in _nfGone) { _pudFirst.Remove(u); _nfChainSet.Remove(u); _nfReleased.Remove(u); }
         foreach (var e in _f.Ents)
         {
             if (e.IsPlayer || (e.Base != PudBlack && e.Base != PudWhite)) continue;
             if (!_pudFirst.TryGetValue(e.Uuid, out long first)) _pudFirst[e.Uuid] = first = _now;
-            if (_nfChainSet.Contains(e.Uuid)) continue;
+            // Released = an old round's crystal (now a Voidscar puddle): a lingering chain/type buff must not pull it back.
+            if (_nfChainSet.Contains(e.Uuid) || _nfReleased.Contains(e.Uuid)) continue;
             bool chain = HasBuff(e.Uuid, BChain) || HasBuff(e.Uuid, BNear) || HasBuff(e.Uuid, BFar)
                          || (_nfOn && Math.Abs(first - _nfStart) <= NfSpawnWinMs);
             if (!chain) continue;
@@ -93,11 +101,21 @@ internal sealed partial class BarrenCourtyard
         bool any = false;
         foreach (var p in _nfPuds) any |= p.Present;
         long next = _nfHits == 0 ? _nfStart + NfFirstMs : _nfLastHit + NfStepMs;
-        if (_nfHits >= NfHits || !boss || (!any && FindBase(Clone) < 0 && _now - _nfStart > NfSpawnWinMs)
-            || _now - _nfStart > NfFirstMs + NfStepMs * NfHits + 6_000)
+        bool cloneGone = FindBase(Clone) < 0;
+        // Hit 4's due time: from the schedule, or later if the real hits ran late (each is 4 s after the last one seen).
+        long hit4Due = _nfStart + NfFirstMs + NfStepMs * (NfHits - 1);
+        if (_nfHits > 0) hit4Due = Math.Max(hit4Due, _nfLastHit + NfStepMs * (NfHits - _nfHits));
+        // Round OVER = every hit seen, or hit 4's time has passed (+ grace) with the clone gone, or the timeout past hit 4.
+        // A missed cast (3/4 seen) still ends via the clone / timeout, so its crystals are released all the same.
+        bool over = _nfHits >= NfHits || (cloneGone && _now > hit4Due + NfHitGraceMs)
+                    || _now - _nfStart > NfFirstMs + NfStepMs * NfHits + 6_000;
+        if (over || !boss || (!any && cloneGone && _now - _nfStart > NfSpawnWinMs))
         {
             Log?.Invoke($"near/far end: {_nfHits}/{NfHits} hits");
-            _nfOn = false; _nfEndedAt = _now;                    // chain set kept: leftovers never turn into Voidscar puddles
+            _nfOn = false; _nfEndedAt = _now;
+            // Over → the crystals become Voidscar puddles (they orbit + wave in the next Hruga's Shadow). Any other end
+            // (boss gone, nothing left) keeps them claimed: a boss down resets everything anyway.
+            if (over) ReleaseChainPuddles();
             return;
         }
         // A hit due longer ago than the grace with no cast seen: with a known next link (order prefix) it is that one (inferred).
@@ -108,6 +126,18 @@ internal sealed partial class BarrenCourtyard
         }
         PickNext();
         ChainOut(next);
+    }
+
+    // The finished round's crystals leave the chain set (ChainRules no longer runs, so the near/far map / rows / cards
+    // stop drawing them) and UpdatePuddles claims them next tick — their first-seen is long past the grace.
+    private void ReleaseChainPuddles()
+    {
+        int n = _nfChainSet.Count;
+        if (n == 0) return;
+        foreach (var u in _nfChainSet) _nfReleased.Add(u);
+        _nfChainSet.Clear();
+        _nfPuds.Clear(); _nfNext.Clear();
+        Log?.Invoke($"near/far crystals released to puddles: {n}");
     }
 
     private void SyncChainPuddles()
