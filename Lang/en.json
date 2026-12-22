@@ -479,7 +479,7 @@
   "rm.mech.bc.vm.late": "TOO LATE TO SWAP",
   "rm.mech.bc.vm.lateLine": "Resolve in {0} · a swap takes 3.5 s",
   "rm.mech.bc.dis.card": "WRONG COLOUR · DISORDER",
-  "rm.mech.bc.dis.line": "-20% damage & healing, +20% damage taken · stays after death",
+  "rm.mech.bc.dis.line": "-20% dmg & heal · +20% dmg taken · whole fight",
   "rm.mech.bc.dis.row": "Disorder · {0}",
   "rm.mech.bc.dis.hint": "-20% dmg & heal · +20% dmg taken · whole fight",
   "rm.mech.bc.pud.blackIn": "BLACK PUDDLE IN {0}",

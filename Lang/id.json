@@ -479,7 +479,7 @@
   "rm.mech.bc.vm.late": "TERLAMBAT UNTUK TUKAR",
   "rm.mech.bc.vm.lateLine": "Resolve dalam {0} · tukar butuh 3.5 dtk",
   "rm.mech.bc.dis.card": "WARNA SALAH · KEKACAUAN",
-  "rm.mech.bc.dis.line": "-20% damage & heal, +20% damage diterima · tetap setelah mati",
+  "rm.mech.bc.dis.line": "-20% dmg & heal · +20% dmg diterima · sepanjang pertarungan",
   "rm.mech.bc.dis.row": "Kekacauan · {0}",
   "rm.mech.bc.dis.hint": "-20% dmg & heal · +20% dmg diterima · sepanjang pertarungan",
   "rm.mech.bc.pud.blackIn": "GENANGAN HITAM DALAM {0}",

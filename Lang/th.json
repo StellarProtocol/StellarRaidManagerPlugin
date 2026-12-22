@@ -479,7 +479,7 @@
   "rm.mech.bc.vm.late": "สายเกินจะสลับ",
   "rm.mech.bc.vm.lateLine": "ปลดใน {0} · สลับใช้ 3.5 วิ",
   "rm.mech.bc.dis.card": "สีผิด · ความสับสน",
-  "rm.mech.bc.dis.line": "ดาเมจและฮีล -20%, รับดาเมจ +20% · ติดอยู่แม้ตาย",
+  "rm.mech.bc.dis.line": "ดาเมจและฮีล -20% · รับดาเมจ +20% · ทั้งไฟต์",
   "rm.mech.bc.dis.row": "ความสับสน · {0}",
   "rm.mech.bc.dis.hint": "ดาเมจและฮีล -20% · รับดาเมจ +20% · ทั้งไฟต์",
   "rm.mech.bc.pud.blackIn": "แอ่งดำใน {0}",

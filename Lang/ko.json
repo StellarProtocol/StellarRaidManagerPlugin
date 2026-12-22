@@ -479,7 +479,7 @@
   "rm.mech.bc.vm.late": "교체하기엔 늦음",
   "rm.mech.bc.vm.lateLine": "해제까지 {0} · 교체 3.5초",
   "rm.mech.bc.dis.card": "색 불일치 · 혼란",
-  "rm.mech.bc.dis.line": "피해·치유 -20%, 받는 피해 +20% · 사망 후에도 유지",
+  "rm.mech.bc.dis.line": "피해·치유 -20% · 받는 피해 +20% · 전투 내내",
   "rm.mech.bc.dis.row": "혼란 · {0}",
   "rm.mech.bc.dis.hint": "피해·치유 -20% · 받는 피해 +20% · 전투 내내",
   "rm.mech.bc.pud.blackIn": "검은 웅덩이 {0}초 후",

@@ -479,7 +479,7 @@
   "rm.mech.bc.vm.late": "HULI NA PARA MAGPALIT",
   "rm.mech.bc.vm.lateLine": "Resolve sa {0} · 3.5 s ang palit",
   "rm.mech.bc.dis.card": "MALING KULAY · DISORDER",
-  "rm.mech.bc.dis.line": "-20% damage at heal, +20% natatanggap · nananatili kahit mamatay",
+  "rm.mech.bc.dis.line": "-20% dmg at heal · +20% damage na tinatanggap · buong laban",
   "rm.mech.bc.dis.row": "Disorder · {0}",
   "rm.mech.bc.dis.hint": "-20% dmg at heal · +20% damage na tinatanggap · buong laban",
   "rm.mech.bc.pud.blackIn": "ITIM NA LUSAK SA {0}",
