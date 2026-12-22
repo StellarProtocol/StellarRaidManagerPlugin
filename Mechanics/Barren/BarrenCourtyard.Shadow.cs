@@ -10,19 +10,22 @@ namespace Stellar.RaidManager;
 // (884641 fired by the ball) and must be walked into one of the 4 Engram pools (884642 dummies; the pool casts 470121 when
 // filled, Emergence −25); Ill Omen adds 4703 walk to the boss and add Emergence +15 on arrival. Phase end = shield break
 // (884634 removed, Omens despawn).
-//   before the hit  row "Hruga's Shadow · n s" (to the first pulse) + "Raid damage · then lead orbs to rings"; card HEAVY
-//                   RAID DAMAGE · Defensive now (everyone, from the seen cast, counting to the first pulse). From the first
-//                   pulse until the hit both hold with "NOW" in the timer (row untimed — a timed row at 0 gets pruned)
+//   before the hit  row "Hruga's Shadow · n s" (to the first pulse) + "Raid damage · then lead orbs to rings", shown only
+//                   in the last HsRowLeadMs (10 s) before the first pulse (estimated or exact; the DBM push alone is ~24 s
+//                   ahead); card HEAVY RAID DAMAGE · Defensive now (everyone, from the seen cast, counting to the first
+//                   pulse; not held to the 10 s rule). From the first pulse until the hit both hold with "NOW" in the
+//                   timer (row untimed — a timed row at 0 gets pruned)
 //   after the hit   row "Boss shield · n%" (cyan value bar = shield left vs its max seen this phase), right "Rings n/4",
 //                   detail "Boss takes −n% damage · fill rings" → (4/4) "… · kill Omens" while Emergence > 0, else "Break
 //                   the shield now"; option A: an Omen arrival (Emergence +15 in one tick) → orange outline 3 s + right
 //                   "OMEN +15" (+30 / +45 when they arrive together); row "Omens · n alive"; card ORB FOLLOWS YOU (blue)
 //   map             .Shadow.Map.cs
 // Timing: a DBM push opens the phase "cast incoming" — the countdown end is the expected CAST, the row counts to the
-// ESTIMATED first pulse (DBM end + HsPulseMs; hit est. DBM end + 15 s) but nothing is decided from it (no card, never "hit
-// done"). The real cast sets the exact hit (cast + 15 s; first pulse = cast + HsPulseMs) and shows the card; hit done = that
-// time passed, or the hit buffs on a player (covers a missed cast). `_hsHit` stays the HIT — the pulse is derived from it.
-// Never the first sight of a dummy. Emergence: the first positive read after the hit is the BASELINE (99), never an Omen.
+// ESTIMATED first pulse (DBM end + HsPulseMs; hit est. DBM end + 15 s; row hidden until 10 s before it) but nothing
+// is decided from it (no card, never "hit done"). The real cast sets the exact hit (cast + 15 s; first pulse = cast +
+// HsPulseMs) and shows the card; hit done = that time passed, or the hit buffs on a player (covers a missed cast).
+// `_hsHit` stays the HIT — the pulse is derived from it. Never the first sight of a dummy.
+// Emergence: the first positive read after the hit is the BASELINE (99), never an Omen.
 internal sealed partial class BarrenCourtyard
 {
     private sealed class HsOrb { public float X, Z; public bool Present; }
@@ -155,10 +158,15 @@ internal sealed partial class BarrenCourtyard
         // Counts to the first raid pulse (estimated until the cast is seen, then exact); the card from the seen cast. The
         // pulses run on until the hit, so past the pulse the row turns UNTIMED with NOW (a timed row at 0 would be pruned by
         // the tracker and vanish — Void Mark pattern, 50 ms early for the prune's clock) and the card holds with a NOW timer.
+        // The row waits for the last HsRowLeadMs before the pulse (its bar starts there, full); the card does not.
         long pulse = _hsHit - HsHitMs + HsPulseMs;
         bool past = pulse - _now <= 50;
-        var row = Row("bc:hs", L("rm.mech.bc.hs.row"), CRed, 230, _hsFrom, past ? 0 : pulse, L("rm.mech.bc.hs.hint"));
-        if (past) { row.Right = L("rm.mech.now"); row.Outline = CRed; row.Bar = 0f; }
+        if (pulse - _now <= HsRowLeadMs)
+        {
+            var row = Row("bc:hs", L("rm.mech.bc.hs.row"), CRed, 230, Math.Max(_hsFrom, pulse - HsRowLeadMs), past ? 0 : pulse,
+                          L("rm.mech.bc.hs.hint"));
+            if (past) { row.Right = L("rm.mech.now"); row.Outline = CRed; row.Bar = 0f; }
+        }
         if (_hsCastSeen)
             Card("bc:hs:hit", 2, L("rm.mech.bc.n.shadow"), L("rm.mech.bc.hs.heavy"), L("rm.mech.bc.hs.heavyLine"), CRed, true,
                  _hsHit - HsHitMs, pulse, now: past);

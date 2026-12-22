@@ -100,6 +100,8 @@ internal sealed partial class BarrenCourtyard
                                                             // estimated hit → the phase closes // EST
     private const long  HsPulseMs = 7_500;                  // EST: first raid pulse at cast + 7.9/8.1 s (2 runs), minus a margin
                                                             // (pulses repeat ~1.5 s until the hit) → card + row count to it
+    private const long  HsRowLeadMs = 10_000;               // the pre-hit row shows only this close to the first pulse (user
+                                                            // decision 12-22: the DBM push alone is ~24 s ahead = too early)
     private const long  HsMaxMs = 120_000;                  // after the hit with no end signal → the phase closes // EST (seen 41 s)
     private const long  HsRejoinMs = 30_000;                // pools seen this long after a phase ended = a new phase (joined late)
     internal const long ShieldReadMs = 500;                 // boss shield read rate (2 Hz, only while the phase wants it)
