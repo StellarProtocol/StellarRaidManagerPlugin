@@ -8,13 +8,15 @@ namespace Stellar.RaidManager;
 // away from the Voidscar rules), marks 884609 near (black) / 884610 far (white), tethers 884608 chaining clone → 1st → 2nd
 // → 3rd → 4th. Hits one by one every 4 s, the first ~21.5 s after the clone: a WHITE = far hit 470113 (everything except
 // r 12.4 around it → stand IN), a BLACK = near hit 470112 (r 12 around it → get OUT). Hits feed Phantom Shade (.Puddles.cs).
-// Order: (a) the 884608 chain read from the tether parameters (.Chains.Order.cs — field still unverified) → every number
-// from the clone spawn + the purple chain line; (b) fallback (approved): nothing as "next" before hit 1, after hit 1 both
-// neighbouring blacks "2?", after hit 2 the direction is known → 3 and 4 exact. A wrong line is worse than none: the chain
-// line is drawn ONLY from (a). The hit TYPE (colour / IN / OUT) is shown only once 884609 / 884610 is on the puddle (user);
-// before that a puddle is a dashed silver outline with no label, no next-hit area and no card — order numbers still show.
-//   map    puddles in colour + IN / OUT; the next hit as a dashed red area (far = arena minus the r 12.4 hole, near = r 12
-//          disc) + "n · s"; a dashed yellow line from you to the white puddle when the next is far and you are outside
+// Order: (a) the 884608 chain links (LogicEffect Linking, one per ~2 s from clone +5.6 s, .Chains.Order.cs) → numbers ONE
+// LINK AT A TIME (approved barren-nearfar-progressive.html; 3 known → the 4th too) + the purple chain line; (b) fallback
+// (approved): nothing as "next" before hit 1, after hit 1 both neighbouring blacks "2?", after hit 2 the direction is known
+// → 3 and 4 exact. A wrong line is worse than none: the chain line is drawn ONLY from (a). The hit TYPE (colour / IN / OUT)
+// is shown only once 884609 / 884610 is on the puddle (user); before that a puddle is a dashed silver outline with no
+// label, no next-hit area and no card — order numbers still show.
+//   map    (approved barren-nearfar-label.html option A) puddles in colour, the order digit INSIDE, IN / OUT below; the
+//          next hit: red ring round the puddle + "9.5S" above + a dashed red area (far = arena minus the r 12.4 hole,
+//          near = r 12 disc); a dashed yellow line from you to the white puddle when the next is far and you are outside
 //   cards  inside the next red area: INTO THE WHITE PUDDLE · Far hit / AWAY FROM BLACK PUDDLES · Near hit
 //   row    "Near/Far · n/4 · s" + "Next: White · stand in" / "Next: Black · get out"; before hit 1 "White: stand IN ·
 //          Black: get OUT"
@@ -87,7 +89,7 @@ internal sealed partial class BarrenCourtyard
         SyncChainPuddles();
         foreach (var c in _f.Casts)
             if (c.Skill == NearCast || c.Skill == FarCast) ChainHit(c);
-        if (!_nfOrderOk) TryChainOrderTick();                    // .Chains.Order.cs
+        if (!_nfOrderOk || _nfInfer) TryChainOrderTick();       // .Chains.Order.cs (progressive; until the 4th link is real)
         bool any = false;
         foreach (var p in _nfPuds) any |= p.Present;
         long next = _nfHits == 0 ? _nfStart + NfFirstMs : _nfLastHit + NfStepMs;
@@ -98,8 +100,8 @@ internal sealed partial class BarrenCourtyard
             _nfOn = false; _nfEndedAt = _now;                    // chain set kept: leftovers never turn into Voidscar puddles
             return;
         }
-        // A hit due longer ago than the grace with no cast seen: with a known order it is the next link (inferred).
-        if (_nfOrderOk && _now > next + NfHitGraceMs && NextInOrder() is { } miss)
+        // A hit due longer ago than the grace with no cast seen: with a known next link (order prefix) it is that one (inferred).
+        if (_nfKnown > 0 && _now > next + NfHitGraceMs && NextInOrder() is { } miss)
         {
             MarkHit(miss, next, "inferred (no cast seen)");
             next = _nfLastHit + NfStepMs;
@@ -154,11 +156,13 @@ internal sealed partial class BarrenCourtyard
         return null;
     }
 
-    // The next hit's puddle(s): from the chain order, else the approved fallback (neighbours of hit 1 → "2?", then the sweep).
+    // The next hit's puddle(s): from the chain order (as soon as its prefix reaches the next hit — order[0] alone already
+    // names hit 1), else the approved fallback (neighbours of hit 1 → "2?", then the sweep).
     private void PickNext()
     {
         _nfNext.Clear();
-        if (_nfOrderOk) { if (NextInOrder() is { } n) _nfNext.Add(n); return; }
+        if (_nfKnown > 0 && NextInOrder() is { } n) { _nfNext.Add(n); return; }
+        if (_nfOrderOk) return;
         if (_nfHits == 0) return;
         NfPud? h1 = ByHitNo(1), h2 = ByHitNo(2);
         if (h1 == null) return;

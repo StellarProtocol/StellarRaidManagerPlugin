@@ -23,16 +23,18 @@ internal sealed partial class BarrenCourtyard
                       : L(nextBlack == 1 ? "rm.mech.bc.nf.nextBlack" : "rm.mech.bc.nf.nextWhite");
         Row("bc:nf", F2("rm.mech.bc.nf.row", n, NfHits), CRed, 235, from, next, detail);
 
-        // Chain line (ONLY from the read order): centre (the clone, else the arena centre) → 1 → 2 → 3 → 4, purple 3 px,
-        // segments into a puddle already hit dim.
-        if (_nfOrderOk)
+        // Chain line (ONLY from the read order, as far as it is known): centre (the clone, else the arena centre) → 1 → 2 →
+        // 3 → 4, purple 3 px, segments into a puddle already hit dim; the inferred last segment (3 known → the one left)
+        // dashed until its real link arrives.
+        if (_nfKnown > 0)
         {
             int ci = FindBase(Clone);
             float px = ci >= 0 && _f.Ents[ci].HasPos ? _f.Ents[ci].X : Cx, pz = ci >= 0 && _f.Ents[ci].HasPos ? _f.Ents[ci].Z : Cz;
-            foreach (var p in _nfOrder)
+            for (int i = 0; i < _nfKnown; i++)
             {
+                var p = _nfOrder[i];
                 if (p == null) break;
-                Line(px, pz, p.X, p.Z, CPurple, 3f, dashed: false, strong: !p.Hit, dim: p.Hit);
+                Line(px, pz, p.X, p.Z, CPurple, 3f, dashed: _nfInfer && i == NfHits - 1, strong: !p.Hit, dim: p.Hit);
                 px = p.X; pz = p.Z;
             }
         }
@@ -62,13 +64,15 @@ internal sealed partial class BarrenCourtyard
             else Circle(p.X, p.Z, NfPudR, CWhite, p.Hit ? 0.35f : 1f, ghost: p.Hit);
             if (p.Hit) continue;
             if (p.Typed) Label(p.X, p.Z, p.Black ? "OUT" : "IN", p.Black ? CSilver : CWhite, -NfPudR, -8f);
-            if (_nfOrderOk && !_nfNext.Contains(p))
+            if (_nfKnown > 0 && !_nfNext.Contains(p))
             {
                 int k = Array.IndexOf(_nfOrder, p);
                 if (k >= 0) Label(p.X, p.Z, NfNumber[k], CYellow, NfPudR, 6f, 2.8f);
             }
         }
-        if (!inDanger || cardP == null) return;
+        // Card timing as before the progressive order: from the REAL full chain (the old all-4-links read, +11.7 s) or a hit
+        // — the earlier prefix shows on the map / row only.
+        if (!inDanger || cardP == null || (!(_nfOrderOk && !_nfInfer) && _nfHits == 0)) return;
         long cardFrom = Math.Max(from, next - NfStepMs);
         if (cardP.Black)
             Card("bc:nf:near", 3, L("rm.mech.bc.n.nearFar"), L("rm.mech.bc.nf.near"), L("rm.mech.bc.nf.nearLine"), CRed, true, cardFrom, next);

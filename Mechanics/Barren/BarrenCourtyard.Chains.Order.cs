@@ -5,26 +5,34 @@ using System.Text;
 namespace Stellar.RaidManager;
 
 // 7 NEAR / FAR — the hit ORDER from the 884608 tethers ("接受参数和目标连线": receives a parameter + draws a line to its
-// target). In game the lines form ONE chain from the centre: clone → 1st → 2nd → 3rd → 4th puddle (user). WHICH field holds
-// the next link is NOT known yet (the old recorder kept only id / fire / create; phase A's buff_raw recorder dump,
-// McBuffEffectPatch.Raw.cs, is how we will find it). So TryReadChainOrder tries every plausible source and accepts only a
-// CONSISTENT 4-link chain over exactly the 4 near/far puddles — anything ambiguous returns false (a wrong line is worse than
-// none; the approved fallback then runs):
-//   A  forward targets   the clone (a non-puddle host) targets exactly one puddle = 1st; each puddle's 884608 targets
-//                        exactly one not-yet-visited puddle = the next link (Linking target list, McBuffEffectPatch.Linking)
-//   B  backward targets  each puddle's tether targets the PREVIOUS link: the one targeting the clone = 1st, then the one
-//                        targeting it = 2nd …
-//   C  firer chain       each puddle's 884608 was fired by the previous link (clone → 1st …). The one recording shows all
-//                        four fired by the clone → this stays ambiguous there, by design
-//   D  index param       each puddle's tether carries one effect / customize value, the 4 are distinct and consecutive
-//                        from 0 or 1 → that is the order
+// target). In game the lines form ONE chain from the centre: clone → 1st → 2nd → 3rd → 4th puddle (user). Validated 12-22
+// 15:42: LogicEffect Linking on 884608 (host = from-node, target = next node), added ONE LINK PER ~2 s from clone +5.6 s
+// (clone→1st +5.6, →2nd +7.6, →3rd +9.7, →4th +11.7; hit 1 at +21.5), each removed again at its hit.
+// PROGRESSIVE (approved barren-nearfar-progressive.html) — the order is shown one link at a time; a wrong line is worse
+// than none, so only CONSISTENT steps count:
+//   A  forward targets   walked from the clone as far as every step is unambiguous: the clone (a non-puddle host) targets
+//                        exactly one puddle = 1st; each puddle's 884608 targets exactly one not-yet-visited puddle = the
+//                        next link (Linking target list, McBuffEffectPatch.Linking). 3 known over exactly 4 puddles → the
+//                        one left is the 4th, certain (its line is dashed until the real link arrives, then solid).
+//   B  backward targets  full-chain fallback only: each puddle's tether targets the PREVIOUS link: the one targeting the
+//                        clone = 1st, then the one targeting it = 2nd …
+//   C  firer chain       full-chain fallback only: each puddle's 884608 was fired by the previous link (clone → 1st …). The
+//                        one recording shows all four fired by the clone → this stays ambiguous there, by design
+//   D  index param       full-chain fallback only: each puddle's tether carries one effect / customize value, the 4 are
+//                        distinct and consecutive from 0 or 1 → that is the order
+// A shown number is LATCHED for the round: never changed, never cleared. The tethers are removed again at each hit, so a
+// later, shorter walk is normal and ignored; a later walk that CONTRADICTS a shown number is logged (Developer Mode) and
+// ignored as a whole (keep, don't extend) — re-numbering a crystal the raid is already moving to is worse than a missing
+// suffix, and the dev log tells us if it ever happens.
 // Runs only when the tether inputs change (a signature), never per tick otherwise; Developer Mode logs what it saw.
 internal sealed partial class BarrenCourtyard
 {
     private long _nfLinkSig = long.MinValue;
-    private readonly List<NfPud> _nfWork = new();
+    private int  _nfKnown;                                         // order[0 .. _nfKnown-1] shown (latched)
+    private bool _nfInfer;                                         // order[3] = the inferred "one left" (no real link yet)
+    private readonly NfPud?[] _nfTmp = new NfPud?[NfHits], _nfTmp2 = new NfPud?[NfHits];
 
-    private void ResetChainOrder() => _nfLinkSig = long.MinValue;
+    private void ResetChainOrder() { _nfLinkSig = long.MinValue; _nfKnown = 0; _nfInfer = false; }
 
     private void TryChainOrderTick()
     {
@@ -39,22 +47,61 @@ internal sealed partial class BarrenCourtyard
         if (sig == _nfLinkSig) return;
         _nfLinkSig = sig;
         if (Log != null) Log($"near/far tethers: {LinkDump()}");
-        if (!TryReadChainOrder(_in.Links, _nfPuds, _nfOrder, out string how)) { Array.Clear(_nfOrder); return; }
-        _nfOrderOk = true;
-        Log?.Invoke($"near/far ORDER read ({how}): {OrderText()}");
+        if (_in.Links.Count == 0 || _nfPuds.Count == 0) return;
+        Array.Clear(_nfTmp);
+        int k = ForwardPrefix(_in.Links, _nfPuds, _nfTmp);
+        bool real = k == NfHits;                                  // every link of the prefix is a real tether
+        string how = "A forward targets";
+        if (k < NfHits && _nfPuds.Count == NfHits && FullFallback(_in.Links, _nfPuds, _nfTmp2, out string fb))
+        {
+            Array.Copy(_nfTmp2, _nfTmp, NfHits); k = NfHits; real = true; how = fb;
+        }
+        else if (k == NfHits - 1 && _nfPuds.Count == NfHits && LastLeft(_nfTmp, k) is { } last)
+            _nfTmp[k++] = last;                                   // 3 of 4 known → the one left is certain (inferred)
+        int shown = _nfKnown;
+        for (int i = 0; i < Math.Min(k, shown); i++)
+            if (_nfTmp[i] != _nfOrder[i])
+            {
+                Log?.Invoke($"near/far ORDER conflict at link {i + 1}: shown {HostTag(_nfOrder[i]!.U)}, tethers now say "
+                            + $"{HostTag(_nfTmp[i]!.U)} — kept what was shown");
+                return;
+            }
+        if (k <= shown)                                           // nothing new (or a shorter walk after hits remove links)
+        {
+            if (_nfInfer && k == NfHits && real) { _nfInfer = false; Log?.Invoke($"near/far ORDER 4th link confirmed ({how})"); }
+            return;
+        }
+        for (int i = shown; i < k; i++) _nfOrder[i] = _nfTmp[i];
+        _nfKnown = k;
+        _nfInfer = k == NfHits && !real;
+        _nfOrderOk = k == NfHits;
+        Log?.Invoke($"near/far ORDER {k}/{NfHits} ({how}{(_nfInfer ? ", 4th inferred" : "")}): {OrderText()}");
     }
 
-    /// <summary>Fills `order` (1st … 4th) from the 884608 tethers when ONE consistent chain over exactly the 4 near/far
-    /// puddles is found; false otherwise (order left partial — the caller clears it).</summary>
-    private bool TryReadChainOrder(List<BcLink> links, List<NfPud> puds, NfPud?[] order, out string how)
+    /// <summary>Full-chain fallbacks B / C / D (A is walked progressively above): fills all 4 of `order` when ONE
+    /// consistent chain over exactly the 4 near/far puddles is found; false otherwise (`order` is scratch).</summary>
+    private bool FullFallback(List<BcLink> links, List<NfPud> puds, NfPud?[] order, out string how)
     {
         how = "";
-        if (links.Count == 0 || puds.Count != NfHits) return false;
-        if (ChainForward(links, puds, order)) { how = "A forward targets"; return true; }
+        Array.Clear(order);
         if (ChainBackward(links, puds, order)) { how = "B backward targets"; return true; }
+        Array.Clear(order);
         if (ChainByFire(links, puds, order)) { how = "C firer chain"; return true; }
-        if (ChainByIndex(links, puds, order)) { how = "D index param"; return true; }
+        if (ChainByIndex(links, puds, order)) { how = "D index param"; return true; }   // clears `order` itself
         return false;
+    }
+
+    // The single near/far puddle not among order[0 .. n-1]; null when not exactly one.
+    private NfPud? LastLeft(NfPud?[] order, int n)
+    {
+        NfPud? left = null;
+        foreach (var p in _nfPuds)
+        {
+            if (Visited(order, n, p)) continue;
+            if (left != null) return null;
+            left = p;
+        }
+        return left;
     }
 
     private NfPud? PudOf(List<NfPud> puds, long u)
@@ -89,15 +136,16 @@ internal sealed partial class BarrenCourtyard
         return found;
     }
 
-    private bool ChainForward(List<BcLink> links, List<NfPud> puds, NfPud?[] order)
+    // Path A: how many links are known, walking forward from the clone while every step is unambiguous.
+    private int ForwardPrefix(List<BcLink> links, List<NfPud> puds, NfPud?[] order)
     {
         for (int i = 0; i < NfHits; i++)
         {
             var p = OnlyTarget(links, puds, i == 0 ? 0 : order[i - 1]!.U, order, i);
-            if (p == null) return false;
+            if (p == null) return i;
             order[i] = p;
         }
-        return true;
+        return NfHits;
     }
 
     // The single unvisited puddle whose tether targets `prev` (prev 0 = any non-puddle entity, i.e. the clone / boss).
