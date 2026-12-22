@@ -48,10 +48,15 @@ internal sealed partial class BarrenCourtyard
     internal static readonly int[] CastSkills = { VmCast, HsCast, PoolCast, OmenCast, NearCast, FarCast, CloneCast };
 
     // ── 1 Void Mark ─────────────────────────────────────────────────────────────────────────────────────────────────
-    private const long  VmFallbackMs = 25_000;              // marks → resolve when no DBM countdown was pushed (21.4–40.6 s seen)
+    private const long  VmFallbackMs = 25_000;              // marks → resolve (884660) when no DBM countdown was pushed (21.4–
+                                                            // 40.6 s seen) — already past the orbs' despawn, used as the deadline
     private const long  VmDbmMs = 15_000;                   // DbmTable 47013201 CountCDTime 15 s (countdown → ≈ resolve CAST)
-    private const long  VmCloseGraceMs = 3_000;             // past the DBM end with no 884660 / Disorder seen → the window
-                                                            // closes (cast 470132 came 1.5–2.4 s after the DBM end, 2 runs)
+    private const long  VmDeadlineMs = 2_400;               // swap deadline = DBM end + this: the swap orbs vanish (cast 470132
+                                                            // + 0.9 s = DBM end + 2.4 / 3.3 s) // EST from 2 runs: earliest orb despawn
+    private const long  VmCloseGraceMs = 3_000;             // past the DEADLINE with no 884660 / Disorder seen → the window
+                                                            // closes = DBM end + 5.4 s; the real resolve closes it first (884660 at
+                                                            // cast + 0.9 s, Disorder cast + 2.0 s = DBM end + 3.5–4.4 s, 2 runs)
+    private const long  VmDeadlineLogMs = 1_000;            // dev log: orb despawn / your swap this close to the deadline
     private const float OrbR = 3f;                          // orb warn 47013101 scale 6 (Ø)
     private const long  OrbChargeMs = 3_100;                // 884665 removed (a player entered) → 884664 swap ~3.1 s later
     private const long  OrbFadeMs = 2_000;                  // a used orb fades out green (map only, approved)
@@ -223,7 +228,8 @@ internal sealed class BcInputs
     /// without codes (the tank) is absent.</summary>
     public readonly Dictionary<long, int[]> MarkFx = new();
     /// <summary>Void Mark DBM countdown 47013201 end (source clock) ≈ the resolve CAST 470132 (seen 1.5–2.4 s after it; the
-    /// orbs despawn at cast + 0.9 s, Disorder / Rend land at cast + 2.0 s), 0 = no countdown pushed.</summary>
+    /// orbs despawn at cast + 0.9 s, Disorder / Rend land at cast + 2.0 s), 0 = no countdown pushed. The swap deadline the
+    /// rules count to is this + VmDeadlineMs.</summary>
     public long DbmResolveEnd;
     /// <summary>Hruga's Shadow DBM countdown 47011901 end (source clock) = the expected CAST 470119 (the raid hit is
     /// cast + 15 s), 0 = none pushed.</summary>

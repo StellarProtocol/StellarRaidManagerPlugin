@@ -8,20 +8,26 @@ namespace Stellar.RaidManager;
 // lock 7/8/9 = slot 1/2/3 locked (target = that slot's colour). The tank gets 884659 WITHOUT codes → no card, not in the
 // row (user). 6 orbs (dummy 470131, r 3): 884665 is removed when someone steps in, 884664 (swap) ~3.1 s later, the fx
 // codes change ~0.4 s after, the orb despawns ~2.2 s later; single-use. Resolve 470132 → 884660 on all; mismatched →
-// Disorder 884661 (+1 s). Timer = the game's DBM countdown 47013201 (BcInputs.DbmResolveEnd), fallback 25 s. ⚠️ The DBM end is
-// the expected resolve CAST, not the hit: the cast 470132 came 1.5–2.4 s AFTER it (2 recordings), the orbs despawn at
-// cast + 0.9 s, Disorder / Rend land at cast + 2.0 s. So the round outlives `_vmEnd` by a few seconds: the TOO LATE card
-// latches for the rest of the round (never back to SWAP while the orbs still lie there) and shows NOW past `_vmEnd`, the
-// row turns untimed "NOW" (a timed row at 0 is pruned), and every card goes off at the cast (no swap can finish then).
+// Disorder 884661 (+1 s). ⚠️ The DBM countdown 47013201 (BcInputs.DbmResolveEnd) ends at the expected resolve CAST, not the
+// hit: the cast 470132 came 1.5–2.4 s AFTER it (2 recordings), the orbs despawn at cast + 0.9 s (= DBM end + 2.4 / 3.3 s),
+// 884660 at cast + 0.9 s, Disorder / Rend at cast + 2.0 s. The real swap deadline is the orbs vanishing, so `_vmEnd` = the
+// DEADLINE = DBM end + VmDeadlineMs (fallback marks + 25 s), and row + card count to it. TOO LATE from `_vmEnd` −
+// VmTooLateMs (= DBM end − 1.1 s), latched for the rest of the round (never back to SWAP); past `_vmEnd` the card shows
+// just NOW (empty rule line) and the row turns untimed "NOW" (a timed row at 0 is pruned) until 884660 / Disorder closes
+// the round (timeout `_vmEnd` + VmCloseGraceMs only catches a missed one). Every card goes off at the cast if it comes
+// before the deadline (no swap can finish then). Dev log: orb despawns / your swap near the deadline, timed vs the DBM end
+// (tune VmDeadlineMs by hand — Rule 12), incl. a short watch past the close (884660 lands ≈ 40 ms BEFORE the orbs go).
 // THIS file = the round state: window open / close, mark parsing, real-swap detection, orb states, the plan (Plan.cs).
 // Rows / cards / map: .VoidMark.Out.cs.
 internal sealed partial class BarrenCourtyard
 {
     private sealed class VmMark { public int Bits, Lock, Done; public bool Black; public long MatchedAt; }
-    private sealed class OrbSt { public bool Seen665, Used, Present; public long ChargeStart, UsedAt; public float X, Z; }
+    private sealed class OrbSt { public bool Seen665, Used, Present, Gone; public long ChargeStart, UsedAt; public float X, Z; }
 
     private bool _vmOn;
-    private long _vmStart, _vmEnd, _vmClosedStart = long.MinValue;
+    private long _vmStart, _vmClosedStart = long.MinValue;
+    private long _vmEnd;                                        // swap DEADLINE (orbs vanish) = DBM end + VmDeadlineMs
+    private long _vmDbmEnd;                                     // the DBM countdown end it came from (0 = 25 s fallback)
     private long _vmLateFor;                                    // the _vmEnd the TOO LATE card latched for (0 = not late)
     private long _vmCastAt;                                     // resolve cast 470132 seen this round (0 = not yet)
     private readonly Dictionary<long, VmMark> _vmMarks = new();
@@ -38,6 +44,7 @@ internal sealed partial class BarrenCourtyard
     {
         _vmOn = false; _vmClosedStart = long.MinValue;
         ClearVmRound();
+        ClearVmWatch();
     }
 
     private void ClearVmRound()
@@ -52,15 +59,20 @@ internal sealed partial class BarrenCourtyard
         long first = 0;
         foreach (var b in _f.Buffs)
             if (b.Id == BMark && TryEnt(b.Target, out var p) && p.IsPlayer) { long s = StartOf(b); if (first == 0 || s < first) first = s; }
+        if (!_vmOn && (_vmWatchOrbs.Count > 0 || _vmWatchSelf != 0)) VmWatch();   // dev log only (Log != null)
         if (first == 0) { if (_vmOn) CloseVm("marks gone"); return; }
         if (!_vmOn)
         {
             if (first <= _vmClosedStart + 1000) return;           // the closed round's marks still linger
             _vmOn = true; _vmStart = first;
-            ClearVmRound();
+            ClearVmRound(); ClearVmWatch();
             Log?.Invoke("void mark: round opened");
         }
-        _vmEnd = _in.DbmResolveEnd > 0 && _in.DbmResolveEnd - VmDbmMs >= _vmStart - 2000 ? _in.DbmResolveEnd : _vmStart + VmFallbackMs;
+        // Deadline = when the orbs vanish (DBM end + 2.4 s), not the DBM end (≈ the cast). The fallback (marks + 25 s) was
+        // measured to the resolve 884660, which already lies past the orbs' despawn — so it stays as is.
+        bool dbm = _in.DbmResolveEnd > 0 && _in.DbmResolveEnd - VmDbmMs >= _vmStart - 2000;
+        _vmDbmEnd = dbm ? _in.DbmResolveEnd : 0;
+        _vmEnd = dbm ? _in.DbmResolveEnd + VmDeadlineMs : _vmStart + VmFallbackMs;
         foreach (var b in _f.Buffs)
             if ((b.Id == BSettle && StartOf(b) >= _vmStart - 500) || (b.Id == BDisorder && StartOf(b) >= _vmStart))
             { CloseVm(b.Id == BSettle ? "resolve" : "disorder"); return; }
@@ -69,7 +81,7 @@ internal sealed partial class BarrenCourtyard
             if (c.Skill == VmCast && c.Tick >= _vmStart && _vmCastAt == 0)
             {
                 _vmCastAt = c.Tick;
-                Log?.Invoke($"void mark: resolve cast ({c.Tick - _vmEnd:+0;-0} ms vs DBM end)");
+                if (Log != null) Log($"void mark: resolve cast at {VmRel(c.Tick, _vmDbmEnd)} vs DBM end ({c.Tick - _vmEnd:+0;-0} ms vs deadline)");
             }
 
         UpdateMarks();
@@ -83,6 +95,7 @@ internal sealed partial class BarrenCourtyard
     {
         Log?.Invoke($"void mark: round closed ({why}), swaps done {_vmDonePairs.Count}, unmatched {UnmatchedCount()}");
         _vmOn = false; _vmClosedStart = _vmStart;
+        StartVmWatch();                                           // before the clear: reads the orbs + your mark
         ClearVmRound();
     }
 
@@ -147,21 +160,24 @@ internal sealed partial class BarrenCourtyard
             {
                 var b = _vmChanged[j];
                 if ((b.Old ^ b.New) != flipA || Math.Abs(a.T - b.T) > VmSwapPairMs) continue;
-                SwapDone(a.U, b.U);
+                SwapDone(a.U, b.U, Math.Min(a.T, b.T));
                 _vmChanged.RemoveAt(j); _vmChanged.RemoveAt(i); i--;
                 break;
             }
         }
         for (int i = _vmChanged.Count - 1; i >= 0; i--)
-            if (_now - _vmChanged[i].T > VmSwapPairMs) { SwapDone(_vmChanged[i].U, 0); _vmChanged.RemoveAt(i); }
+            if (_now - _vmChanged[i].T > VmSwapPairMs) { SwapDone(_vmChanged[i].U, 0, _vmChanged[i].T); _vmChanged.RemoveAt(i); }
     }
 
-    private void SwapDone(long a, long b)
+    // `t` = the fx change tick (the swap's real completion; the pairing may land up to VmSwapPairMs later).
+    private void SwapDone(long a, long b, long t)
     {
         if (_vmMarks.TryGetValue(a, out var ma)) ma.Done++;
         if (b != 0 && _vmMarks.TryGetValue(b, out var mb)) mb.Done++;
         if (b != 0) _vmDonePairs.Add((a, b));
-        Log?.Invoke(b != 0 ? $"void mark: swap {NameOf(a)} + {NameOf(b)}" : $"void mark: {NameOf(a)} changed (partner not seen)");
+        if (Log == null) return;
+        Log(b != 0 ? $"void mark: swap {NameOf(a)} + {NameOf(b)}" : $"void mark: {NameOf(a)} changed (partner not seen)");
+        if (IsSelf(a) || IsSelf(b)) VmNearDeadline("your swap done", t, _vmDbmEnd, _vmEnd);
     }
 
     // Orb states: idle (884665 on it) → charging (884665 gone, a player inside) → used (884664) → fade → gone.
@@ -182,6 +198,8 @@ internal sealed partial class BarrenCourtyard
         bool any = false;
         foreach (var o in _orbs.Values)
         {
+            if (o.Present) o.Gone = false;
+            else if (!o.Gone) { o.Gone = true; if (Log != null) VmNearDeadline("orb gone", _now, _vmDbmEnd, _vmEnd); }
             if (o.Present) any = true;
             if (o.Present && !o.Used) _vmOrbsLeft++;
         }
@@ -221,6 +239,50 @@ internal sealed partial class BarrenCourtyard
         }
         return sb.ToString();
     }
+
+    // ── Dev-log deadline watch (Log != null only — data to tune VmDeadlineMs BY HAND, Rule 12) ──────────────────────────
+    // 884660 lands ≈ 40 ms BEFORE the orbs despawn, and a swap already running when they vanish may still finish (user,
+    // untested), so the orbs still down + the viewer's mark are watched up to deadline + VmCloseGraceMs past the close.
+    private readonly List<long> _vmWatchOrbs = new();
+    private long _vmWatchSelf, _vmWatchDbm, _vmWatchEnd;
+    private int _vmWatchBits;
+
+    private void ClearVmWatch() { _vmWatchOrbs.Clear(); _vmWatchSelf = 0; }
+
+    private void StartVmWatch()
+    {
+        ClearVmWatch();
+        if (Log == null) return;
+        foreach (var kv in _orbs) if (kv.Value.Present) _vmWatchOrbs.Add(kv.Key);
+        long me = SelfKey();
+        if (_vmMarks.TryGetValue(me, out var m)) { _vmWatchSelf = me; _vmWatchBits = m.Bits; }
+        _vmWatchDbm = _vmDbmEnd; _vmWatchEnd = _vmEnd;
+    }
+
+    private void VmWatch()
+    {
+        if (Log == null || _now > _vmWatchEnd + VmCloseGraceMs) { ClearVmWatch(); return; }
+        for (int i = _vmWatchOrbs.Count - 1; i >= 0; i--)
+        {
+            if (TryEnt(_vmWatchOrbs[i], out var e) && e.Base == Orb) continue;
+            _vmWatchOrbs.RemoveAt(i);
+            VmNearDeadline("orb gone (after the close)", _now, _vmWatchDbm, _vmWatchEnd);
+        }
+        if (_vmWatchSelf != 0 && _in.MarkFx.TryGetValue(_vmWatchSelf, out var fx) && ParseMark(fx, out int bits, out _)
+            && bits != _vmWatchBits)
+        {
+            Log($"void mark: your mark changed after the close at {VmRel(_now, _vmWatchDbm)} vs DBM end ({_now - _vmWatchEnd:+0;-0} ms vs deadline)");
+            _vmWatchSelf = 0;
+        }
+    }
+
+    private void VmNearDeadline(string what, long t, long dbmEnd, long deadline)
+    {
+        if (Log == null || Math.Abs(t - deadline) > VmDeadlineLogMs) return;
+        Log($"void mark: {what} at {VmRel(t, dbmEnd)} vs DBM end ({t - deadline:+0;-0} ms vs deadline)");
+    }
+
+    private static string VmRel(long t, long dbmEnd) => dbmEnd == 0 ? "n/a (no DBM)" : $"{t - dbmEnd:+0;-0} ms";
 
     // The viewer's planned swaps: partner uuids in plan order.
     private void MyPartners(long me, List<long> into)
