@@ -15,6 +15,9 @@ namespace Stellar.RaidManager;
 //   buff_fx {u, bu, id, fx}   buff_remove {u, bu, id}
 //        tgt = the buff's TARGET LIST (uuids; LinkingInfo via McBuffEffectPatch — Phantom Ring link 829438 links its
 //        holder to these). buff_change carries tgt only when the list changed ([] = cleared).
+//   buff_raw {via, u, bu, id, kind, type, f, logic} — FULL BuffInfo / BuffEffect contents (every scalar prop, every
+//        LogicEffect entry as hex + a generic protobuf walk) for RawWatch ids (884608, 884659) and any buff carrying
+//        extra parameters; once per distinct payload (McBuffEffectPatch.Raw.cs). pos facing (5th value) = model yaw.
 //   cast {u, base, skill, cu, p}   — monster/dummy current-skill edges (ZStateSkillComp curSkillId_/curSkillUuid_)
 //   marker {slot (S4: digit 0..9), op: placed|moved|removed, p?}        user_mark {n, x, y, z}
 //   warn / warn_fb / tip — pushed from McWarnPatch's hooks, see Recorder.Warn.cs
