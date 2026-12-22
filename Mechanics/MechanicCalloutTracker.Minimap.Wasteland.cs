@@ -11,15 +11,17 @@ internal sealed partial class MechanicCalloutTracker
 {
     private const int WlBossA = 4701, WlBossB = 4711, WlClone = 4702;
 
-    private void BuildWastelandMap()
+    private bool BuildWastelandMap()
     {
         ClearMap();
         var spec = MinimapArenas.Wasteland;
+        if (spec.HideOutside && !(_hasLocalPos && spec.InGate(_localPos.x, _localPos.y, _localPos.z))) return false;
         spec.Apply(_map);
         BcMapRegions(_map, _bc, spec.Cx, spec.Cz);       // every Barren mechanic mark (Barren rules)
         AddDots(e => InSpecArena(spec, e), e =>
             e.MonsterId == WlBossA || e.MonsterId == WlBossB ? 3
             : e.MonsterId == WlClone ? 5
             : -1);
+        return true;
     }
 }

@@ -58,9 +58,9 @@ internal sealed partial class MechanicCalloutTracker
             case SceneKind.SeaReef: BuildReefMap(); break;
             case SceneKind.Tina:    BuildTinaMap(); break;
             case SceneKind.CursedTomb: BuildTombMap(); break;
-            case SceneKind.WastelandCourt: BuildWastelandMap(); break;
             case SceneKind.GiantTower: BuildGiantMap(); break;
             // Boss-room-only map: no view (window hidden) while the local player is outside the arena (HideOutside).
+            case SceneKind.WastelandCourt: if (!BuildWastelandMap()) return; break;
             case SceneKind.MirrorJudgment: if (!BuildMirrorMap()) return; break;
             case SceneKind.Moonveil:       if (!BuildMoonveilMap()) return; break;   // Minimap.Moonveil.cs
             case SceneKind.Twilight:       if (!BuildTwilightMap()) return; break;   // Minimap.Twilight.cs
