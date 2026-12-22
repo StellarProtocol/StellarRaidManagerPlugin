@@ -103,6 +103,8 @@ internal enum MsShapeKind : byte
     PxRing,     // X,Z ring around a player dot (fixed px size)
     Arrow,      // clockwise arc arrow around the arena centre: R radius, Yaw = start bearing, Half = sweep (deg)
     Text,       // X,Z label (Label), Scale = font scale
+    Ring,       // X,Z centre, R outer radius, RIn inner radius (the safe hole): filled band + both outlines (Barren Courtyard waves)
+    Line,       // X,Z → X2,Z2 (world), W = stroke px (0 → 2), Dashed (Barren Courtyard partner / same-colour lines)
 }
 
 /// <summary>One minimap mark (world coordinates; the tracker turns it into a MinimapRegion).</summary>
@@ -110,6 +112,7 @@ internal struct MsShape
 {
     public MsShapeKind Kind;
     public float X, Z, R, W, L, Yaw, Half, Scale;
+    public float RIn, X2, Z2;          // Ring inner radius · Line end (Barren Courtyard)
     public float Fill;                 // fill alpha (0 = none)
     public int   Color;                // palette slot (MechanicCalloutData.SlotColor)
     public bool  Dashed, Clip, Faint;  // dashed outline · clip to the arena circle · 0.7 alpha outline (prototype)

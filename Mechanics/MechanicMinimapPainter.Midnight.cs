@@ -14,6 +14,7 @@ namespace Stellar.RaidManager;
 //   Sun      fixed-size orb disc (9 px), white rim, number inside in dark ink.
 //   Cross    grey × (dead Light Construct, taken orb).     PxRing  red ring around a marked player's dot (strips).
 //   Arrow    clockwise arc around the arena centre at ROuter from StartDeg over EndDeg degrees + an arrow head (pillars).
+//   Ring     Barren Courtyard wave: band RInner…ROuter filled FillA, both edges outlined (dashed with MsFlags 1).
 // Every dashed outline goes through DashedOutline (.Twilight.cs) — explicit dash state + iteration caps (the float-step
 // freeze lesson, Plugin-Performance-Rules).
 internal sealed partial class MechanicMinimapPainter
@@ -74,6 +75,16 @@ internal sealed partial class MechanicMinimapPainter
             case MsShapeKind.Arrow:
                 MsArrow(reg.X, reg.Z, reg.ROuter, reg.StartDeg, reg.EndDeg, c);
                 return;
+            case MsShapeKind.Ring:
+            {
+                // Barren Courtyard wave ring (approved barren-voidscar-waves-APPROVED.html): filled band between RInner and
+                // ROuter (the hole stays clear = safe), outer + inner outline, both dashed while MsFlags 1.
+                var (x, y) = P(reg.X, reg.Z);
+                if (reg.FillA > 0f) _r.FillAnnulus(x, y, reg.RInner * _scale, reg.ROuter * _scale, c, reg.FillA);
+                MsOutline(MsCirclePoly(reg.X, reg.Z, reg.ROuter, clip), c, 0f, dashed, lineA);
+                if (reg.RInner > 0f) MsOutline(MsCirclePoly(reg.X, reg.Z, reg.RInner, clip), c, 0f, dashed, lineA);
+                return;
+            }
         }
     }
 

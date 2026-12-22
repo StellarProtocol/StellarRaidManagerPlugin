@@ -114,11 +114,14 @@ internal sealed partial class MechanicCalloutTracker
 
     // Cards → the alert HUD's slots, each with a list-less McRow carrying its countdown. replayT < 0 = live (snap once, tick
     // locally); replay = the row is FROZEN at the replay's remaining time (re-set every replay tick, follows pause / seek).
-    private void PublishMidnightCards(MidnightSun ms, long replayT)
+    private void PublishMidnightCards(MidnightSun ms, long replayT) => PublishMsCards(ms.Cards, replayT);
+
+    // Shared by Barren Courtyard (MechanicCalloutTracker.Barren.cs): same slots, same banners.
+    private void PublishMsCards(List<MsCard> cards, long replayT)
     {
         for (int k = 0; k < MsCardSlots; k++)
         {
-            var c = k < ms.Cards.Count ? ms.Cards[k] : null;
+            var c = k < cards.Count ? cards[k] : null;
             _msCards[k] = c;
             if (c == null) continue;
             var row = MsCardRows[k];

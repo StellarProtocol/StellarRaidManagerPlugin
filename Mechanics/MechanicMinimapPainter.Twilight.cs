@@ -119,6 +119,14 @@ internal sealed partial class MechanicMinimapPainter
         if (string.IsNullOrEmpty(reg.Label)) return;
         var (lx, ly) = L(reg.X, reg.Z);
         if (reg.Style == 4) { _r.Text(reg.Label!, lx, ly + K(14f), K(2f), White, outline: true); return; }
+        // Style 5 (Barren Courtyard): lifted ROuter world m + WidthPx px ABOVE the point on screen (negative = below), so
+        // "above the orb / tank circle" holds at any map rotation.
+        if (reg.Style == 5)
+        {
+            float lift = reg.ROuter * _scale + K(reg.WidthPx);
+            _r.Text(reg.Label!, lx, ly - lift, K(reg.HalfX > 0f ? reg.HalfX : 2.2f), MechanicCalloutData.SlotColor(reg.Color), outline: true);
+            return;
+        }
         _r.Text(reg.Label!, lx, ly, K(reg.HalfX > 0f ? reg.HalfX : 2.2f), MechanicCalloutData.SlotColor(reg.Color), outline: true);
     }
 
