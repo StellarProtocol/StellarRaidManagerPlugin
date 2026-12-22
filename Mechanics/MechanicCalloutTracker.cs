@@ -41,7 +41,14 @@ internal sealed class McRow
     // resolved at display time so a live language switch applies.
     public float  PhaseSplitSec = -1f;
     public string Phase1 = "", Phase2 = "";
-    public bool  IsPhased     => PhaseSplitSec > 0f && HasTimer;
+    // Barren Courtyard rule rows (MsRow → here, MechanicCalloutTracker.Barren.cs): Bar ≥ 0 = the row's fill fraction instead
+    // of the time drain (boss shield, "in circle n/5") in palette slot BarColor (−1 = the row colour); Right = text in the
+    // timer column instead of the countdown ("Rings 2/4", "OMEN +15"); Outline = a palette-slot ring around the row (the
+    // Omen-arrival flash), −1 = the normal red ≤ 3 s ring. Defaults leave every other row unchanged.
+    public float  Bar = -1f;
+    public int    BarColor = -1, Outline = -1;
+    public string Right = "";
+    public bool  IsPhased    => PhaseSplitSec > 0f && HasTimer;
     public bool  InFirstPhase => IsPhased && ShownRemainSec > PhaseSplitSec;
     public float PhaseRemainSec => InFirstPhase ? ShownRemainSec - PhaseSplitSec : ShownRemainSec;
     public string PhaseText   => McText.F(InFirstPhase ? Phase1 : Phase2, $"{PhaseRemainSec:0.0}");

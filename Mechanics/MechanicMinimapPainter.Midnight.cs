@@ -79,6 +79,7 @@ internal sealed partial class MechanicMinimapPainter
             {
                 // Barren Courtyard wave ring (approved barren-voidscar-waves-APPROVED.html): filled band between RInner and
                 // ROuter (the hole stays clear = safe), outer + inner outline, both dashed while MsFlags 1.
+                if (reg.ClipR > 0f) { MsClippedRing(reg, c, dashed, lineA); return; }   // near/far hit area (below)
                 var (x, y) = P(reg.X, reg.Z);
                 if (reg.FillA > 0f) _r.FillAnnulus(x, y, reg.RInner * _scale, reg.ROuter * _scale, c, reg.FillA);
                 MsOutline(MsCirclePoly(reg.X, reg.Z, reg.ROuter, clip), c, 0f, dashed, lineA);
@@ -105,6 +106,50 @@ internal sealed partial class MechanicMinimapPainter
                 if (d2 > lim * lim) { float f = lim / MathF.Sqrt(d2); x *= f; z *= f; }
             }
             (_poly[2 * i], _poly[2 * i + 1]) = P(x, z);
+        }
+        return n;
+    }
+
+    // Barren Courtyard near/far hit area (approved barren-chains-APPROVED.html): the band RInner…ROuter around the puddle
+    // (RInner 0 = a disc) CUT to the arena circle (ClipR around the view origin — the prototypes' clip-path), so the far hit
+    // = "the whole arena except the hole around the white puddle". Fill by pixel (the band ∩ the arena disc), then the
+    // outlines with every point pulled in onto the arena edge; an outer edge that lies wholly outside the arena (the far
+    // hit's huge band) is not stroked, only the hole edge is.
+    private void MsClippedRing(in MinimapRegion reg, ColorRgba c, bool dashed, float lineA)
+    {
+        var (cx, cy) = P(reg.X, reg.Z);
+        var (ox, oy) = L(0, 0);
+        float rIn = reg.RInner * _scale, rOut = reg.ROuter * _scale, rc = reg.ClipR * _scale;
+        if (reg.FillA > 0f)
+        {
+            float x0 = MathF.Max(cx - rOut, ox - rc), x1 = MathF.Min(cx + rOut, ox + rc);
+            float y0 = MathF.Max(cy - rOut, oy - rc), y1 = MathF.Min(cy + rOut, oy + rc);
+            int ax = Math.Max(0, (int)MathF.Floor(x0) - 1), bx = Math.Min(_r.Size - 1, (int)MathF.Ceiling(x1) + 1);
+            int ay = Math.Max(0, (int)MathF.Floor(y0) - 1), by = Math.Min(_r.Size - 1, (int)MathF.Ceiling(y1) + 1);
+            for (int y = ay; y <= by; y++)
+                for (int x = ax; x <= bx; x++)
+                {
+                    float px = x + 0.5f, py = y + 0.5f, dx = px - cx, dy = py - cy, ex = px - ox, ey = py - oy;
+                    float d = MathF.Sqrt(dx * dx + dy * dy);
+                    float cov = MathF.Min(Cv(rOut + 0.5f - d), Cv(rc + 0.5f - MathF.Sqrt(ex * ex + ey * ey)));
+                    if (rIn > 0f) cov = MathF.Min(cov, Cv(d - rIn + 0.5f));
+                    if (cov > 0f) _r.BlendPixel(x, y, c, reg.FillA * cov);
+                }
+        }
+        float cd = MathF.Sqrt((cx - ox) * (cx - ox) + (cy - oy) * (cy - oy));
+        if (rOut < cd + rc) MsOutline(MsClipPx(MsCirclePoly(reg.X, reg.Z, reg.ROuter, false), ox, oy, rc), c, 0f, dashed, lineA);
+        if (rIn > 0f) MsOutline(MsClipPx(MsCirclePoly(reg.X, reg.Z, reg.RInner, false), ox, oy, rc), c, 0f, dashed, lineA);
+    }
+
+    // _poly points (px) farther than rc from (ox, oy) pulled in onto that circle.
+    private int MsClipPx(int n, float ox, float oy, float rc)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            float dx = _poly[2 * i] - ox, dy = _poly[2 * i + 1] - oy, d2 = dx * dx + dy * dy;
+            if (d2 <= rc * rc || d2 <= 0f) continue;
+            float f = rc / MathF.Sqrt(d2);
+            _poly[2 * i] = ox + dx * f; _poly[2 * i + 1] = oy + dy * f;
         }
         return n;
     }

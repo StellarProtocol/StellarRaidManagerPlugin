@@ -80,6 +80,10 @@ internal sealed class MsRow
     public string Key = "", Label = "", Detail = "";
     public int    Color, Order;
     public long   Start, End;          // End ≤ Start = untimed
+    // Barren Courtyard extras (copied onto McRow — see McRow.Bar): value fill / its colour slot, timer-column text, ring slot.
+    public float  Bar = -1f;
+    public int    BarColor = -1, Outline = -1;
+    public string Right = "";
 }
 
 /// <summary>An on-me card (existing Twilight card look: caption / big headline / third line + timer column).</summary>
@@ -103,8 +107,10 @@ internal enum MsShapeKind : byte
     PxRing,     // X,Z ring around a player dot (fixed px size)
     Arrow,      // clockwise arc arrow around the arena centre: R radius, Yaw = start bearing, Half = sweep (deg)
     Text,       // X,Z label (Label), Scale = font scale
-    Ring,       // X,Z centre, R outer radius, RIn inner radius (the safe hole): filled band + both outlines (Barren Courtyard waves)
-    Line,       // X,Z → X2,Z2 (world), W = stroke px (0 → 2), Dashed (Barren Courtyard partner / same-colour lines)
+    Ring,       // X,Z centre, R outer radius, RIn inner radius (the safe hole): filled band + both outlines (Barren Courtyard waves);
+                // Clip = cut to the Barren arena circle (near/far hit areas — the far one is "everything but the hole")
+    Line,       // X,Z → X2,Z2 (world), W = stroke px (0 → 2), Dashed (Barren Courtyard partner / same-colour lines);
+                // Fill ≥ 0.8 = strong (0.85 alpha), Ghost = dim (0.3), else the plain 0.5 line
 }
 
 /// <summary>One minimap mark (world coordinates; the tracker turns it into a MinimapRegion).</summary>

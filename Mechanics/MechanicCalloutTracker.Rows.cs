@@ -22,6 +22,9 @@ internal sealed partial class MechanicCalloutTracker
         public string Phase1 = "", Phase2 = "";
         public McRingSeq? Ring;                // ring sequence row: step pills (Rules.RingSeq.cs); null = any other row
         public string Detail = "";             // second line of a target-less row (McRow.Detail)
+        public float  Bar = -1f;               // Barren extras → McRow.Bar / BarColor / Right / Outline (verbatim)
+        public int    BarColor = -1, Outline = -1;
+        public string Right = "";
     }
 
     private readonly Dictionary<string, RowAcc> _acc  = new();
@@ -130,6 +133,7 @@ internal sealed partial class MechanicCalloutTracker
             row.Group = a.Group; row.Label = a.Label; row.Color = a.Color; row.Order = a.Order;
             row.PhaseSplitSec = a.PhaseSplitSec; row.Phase1 = a.Phase1; row.Phase2 = a.Phase2; row.Ring = a.Ring;
             row.Detail = a.Detail;
+            row.Bar = a.Bar; row.BarColor = a.BarColor; row.Right = a.Right; row.Outline = a.Outline;
             if (row.CreateMs != a.CreateMs || row.StartTick != a.StartTick || row.DurationMs != a.DurMs)
             {
                 long oldCreate = row.CreateMs, oldDur = row.DurationMs;

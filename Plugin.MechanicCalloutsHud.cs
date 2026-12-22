@@ -156,7 +156,7 @@ public sealed partial class Plugin
         };
         var ring = new BubbleElement(new SpacerElement(0f, 0f))
         {
-            FillColor = MechClear, OutlineColorFn = () => MechSlotRing(i) ? Danger : null,
+            FillColor = MechClear, OutlineColorFn = () => MechSlotRingColor(i),
             OutlineWidth = MS(MechRingW), CornerRadius = radius, PaddingX = 0f, PaddingY = 0f,
         };
 
