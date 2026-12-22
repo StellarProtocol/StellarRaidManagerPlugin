@@ -62,9 +62,10 @@ internal sealed partial class BarrenCourtyard
     private const long  OrbFadeMs = 2_000;                  // a used orb fades out green (map only, approved)
     private const long  VmMatchedCardMs = 3_000;            // MATCHED card (approved: 3 s, then the row is enough)
     private const long  VmTooLateMs = 3_500;                // a swap takes ≈ 3.5 s (entry → fx change)
-    private const long  VmSwapPairMs = 1_500;               // two players' fx changing this close together = one swap
+    private const long  VmSwapPairMs = 1_500;               // two players' fx changing this close together (and fitting the
+                                                            // swap rule) = one swap
     private const int   VmOrbs = 6;                         // orbs per round (when none is scanned yet)
-    private const int   VmMaxRounds = 4;                    // planner depth (the hard case needs 2)
+    private const int   VmMaxRounds = 4;                    // planner depth (search cap; real rounds needed 1–2)
 
     // ── 2 Tank buster ───────────────────────────────────────────────────────────────────────────────────────────────
     private const float TankR = 3f;                         // warn 470106 scale 6 (Ø)

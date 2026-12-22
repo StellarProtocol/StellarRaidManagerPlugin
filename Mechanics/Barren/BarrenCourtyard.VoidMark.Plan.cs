@@ -4,9 +4,10 @@ using System.Collections.Generic;
 namespace Stellar.RaidManager;
 
 // Void Mark SWAP PLANNER (approved ANALYSIS_6615 "Mechanic 1"). Facts: a mark = 3 slots black/white + one LOCKED slot (the
-// colour the player must end with = the locked slot's colour); two players in one orb trade ONLY the slots unlocked for
-// BOTH; each orb works once. Plan = the fewest ROUNDS (a round = disjoint pairs swapping at the same time, one orb each),
-// then the fewest swaps; if the orbs left can't fix everyone, the plan that matches the MOST players. Deterministic: the
+// colour the player must end with = the locked slot's colour); two players in one orb each take the PARTNER'S colour on
+// every slot but their OWN locked slot (ApplySwap); each orb works once. Plan = the fewest ROUNDS (a round = disjoint
+// pairs swapping at the same time, one orb each), then the fewest swaps; if the orbs left can't fix everyone, the plan
+// that matches the MOST players (a swap can also UN-match a player, the search covers that). Deterministic: the
 // players are indexed in uuid order and moves are enumerated in a fixed order, so every client computes the same plan.
 // Recomputed only when a mark or the orb count changes (after every real swap) — never per tick.
 // State = 3 bits per player (bit 3·i + s set = slot s of player i is BLACK). ≤ 6 players → ≤ 2^18 states, in practice
@@ -30,17 +31,23 @@ internal sealed partial class BarrenCourtyard
         return n;
     }
 
-    // Swap the slots unlocked for both i and j.
+    // A swap: each player takes the partner's colour on every slot EXCEPT their own locked slot, both from the PRE-swap
+    // states: i'[s] = s == lock_i ? i[s] : j[s], j'[s] = s == lock_j ? j[s] : i[s]. Same locks → the two unlocked slots
+    // are exchanged; different locks → a locked colour gets COPIED (colours are NOT conserved). Fits all 12 swaps of the
+    // human-party recording + run 12-22 (Miyuki B W W [lock 3] + Remember W W B [lock 1] → both W W W in ONE swap).
+    // ⚠️ The old rule "trade only the slots unlocked for BOTH" predicted no change there (only slot 2 free, both white).
     private static int ApplySwap(int state, int i, int j, int[] locks)
     {
-        for (int s = 0; s < 3; s++)
-        {
-            if (s == locks[i] || s == locks[j]) continue;
-            int bi = (state >> (3 * i + s)) & 1, bj = (state >> (3 * j + s)) & 1;
-            if (bi == bj) continue;
-            state ^= (1 << (3 * i + s)) | (1 << (3 * j + s));
-        }
-        return state;
+        int bi = (state >> (3 * i)) & 7, bj = (state >> (3 * j)) & 7;
+        int ni = SwapResult(bi, bj, locks[i]), nj = SwapResult(bj, bi, locks[j]);
+        return (state & ~((7 << (3 * i)) | (7 << (3 * j)))) | (ni << (3 * i)) | (nj << (3 * j));
+    }
+
+    /// <summary>One player's 3 slot bits after a swap with `partner`: own locked slot kept, every other slot = partner's.</summary>
+    private static int SwapResult(int own, int partner, int lockSlot)
+    {
+        int keep = 1 << lockSlot;
+        return (own & keep) | (partner & ~keep & 7);
     }
 
     // Every non-empty set of disjoint pairs among n players (fixed order: fewer pairs first, then lexicographic).

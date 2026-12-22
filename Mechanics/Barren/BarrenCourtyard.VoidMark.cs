@@ -37,7 +37,7 @@ internal sealed partial class BarrenCourtyard
     private List<VmRound> _vmPlan = new();
     private long _vmPlanSig = long.MinValue;
     private int _vmOrbsLeft;
-    private readonly List<(long U, int Old, int New, long T)> _vmChanged = new();   // fx changes not yet paired
+    private readonly List<(long U, int Old, int New, int Lock, long T)> _vmChanged = new();   // fx changes not yet paired
     private readonly List<long> _vmGone = new();
 
     private void ResetVoidMark()
@@ -139,7 +139,7 @@ internal sealed partial class BarrenCourtyard
             }
             else if (m.Bits != bits)
             {
-                _vmChanged.Add((kv.Key, m.Bits, bits, _now));
+                _vmChanged.Add((kv.Key, m.Bits, bits, m.Lock, _now));
                 m.Bits = bits;
             }
             bool ok = MarkMatched(m);
@@ -148,18 +148,22 @@ internal sealed partial class BarrenCourtyard
         }
     }
 
-    // Two players whose codes flipped the SAME slots within VmSwapPairMs = one real swap (their pair is "done"); a change
-    // whose partner never shows (other player out of range) still counts as that player's swap.
+    // Two changes within VmSwapPairMs whose OLD states, put through the swap rule (Plan.cs SwapResult — each takes the
+    // other's colours except on the own locked slot), give exactly BOTH new states = one real swap (their pair is "done").
+    // The rule is symmetric, so one check covers both orders. ⚠️ Not "the same slots flipped": with different locks the two
+    // flip different slots (run 12-22: Miyuki flipped slot 1, Remember slot 3 → both logged "partner not seen" and the row
+    // read "0/0 swapped" although the swap matched both). A change whose partner never shows (other player out of range,
+    // or a partner whose own colours did not change) still counts as that player's swap.
     private void PairChanges()
     {
         for (int i = 0; i < _vmChanged.Count; i++)
         {
             var a = _vmChanged[i];
-            int flipA = a.Old ^ a.New;
             for (int j = i + 1; j < _vmChanged.Count; j++)
             {
                 var b = _vmChanged[j];
-                if ((b.Old ^ b.New) != flipA || Math.Abs(a.T - b.T) > VmSwapPairMs) continue;
+                if (Math.Abs(a.T - b.T) > VmSwapPairMs || a.U == b.U) continue;
+                if (SwapResult(a.Old, b.Old, a.Lock) != a.New || SwapResult(b.Old, a.Old, b.Lock) != b.New) continue;
                 SwapDone(a.U, b.U, Math.Min(a.T, b.T));
                 _vmChanged.RemoveAt(j); _vmChanged.RemoveAt(i); i--;
                 break;
