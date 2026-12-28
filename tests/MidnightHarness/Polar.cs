@@ -96,7 +96,7 @@ internal static partial class Polar
                 Expect(pn.Cards.Any(c => c.Key == "pn:cor:light") == light, $"{at}: light card");
                 Expect(pn.Cards.Any(c => c.Key == "pn:cor:kill") == kill, $"{at}: kill card");
                 if (light || kill) cards++;
-                Expect(pn.Shapes.All(s => s.Kind is not (MsShapeKind.Circle or MsShapeKind.Text) || pn.Holes.Any(h => h.X == s.X && h.Z == s.Z) || pn.Moons.Any(m => m.X == s.X && m.Z == s.Z)), $"{at}: map mark without Dark Annihilation / black hole / moon");
+                Expect(pn.Shapes.All(s => s.Kind is not (MsShapeKind.Circle or MsShapeKind.Text) || pn.Holes.Any(h => h.X == s.X && h.Z == s.Z) || pn.Moons.Any(m => m.X == s.X && m.Z == s.Z) || (pn.Swords.Count > 0 && s.R == 2.2f)), $"{at}: map mark without Dark Annihilation / black hole / moon");
             }
         }
         Console.WriteLine($"# {d.Players.Length} players: rules active {active / 10f:0.0} s, {gains} stack gains, {rows} row texts, {cards / 10f:0.0} s of cards");
@@ -104,6 +104,7 @@ internal static partial class Polar
         Synthetic();
         HoleCheck(d);                                        // Polar.Holes.cs
         MoonCheck(d);                                        // Polar.Moons.cs
+        SwordCheck(d);                                       // Polar.Swords.cs
         Console.WriteLine(_bad == 0 ? "# polar check OK" : $"# polar check FAILED: {_bad} mismatches");
         return _bad == 0 ? 0 : 1;
     }

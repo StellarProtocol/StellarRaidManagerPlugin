@@ -111,6 +111,7 @@ internal static partial class Polar
                         && !(w.Show == PolarNight.WFanLight && clears))
                         wantFan |= Far(mx, mz, x, z) <= 35.5f && Off(Dir(mx, mz, x, z) - yaw) <= 45f;
                 foreach (var w in rings) if (w.T <= t && t < w.T + 2150 && up) wantRing |= Far(w.PX, w.PZ, x, z) > 45f;
+                if (pn.Swords.Any(s => s.Target == p.Uuid && t < s.Cast + 10_700)) wantRing = false;   // baiting a sword (Polar.Swords.cs checks the target)
                 string at = $"{T(t)} {p.Name}";
                 bool fan = pn.Cards.Any(c => c.Key == "pn:fan"), ring = pn.Cards.Any(c => c.Key == "pn:ring"), light = pn.Cards.Any(c => c.Key == "pn:light");
                 Expect(fan == wantFan, $"{at}: FAN ON YOU {fan}, expected {wantFan}");
