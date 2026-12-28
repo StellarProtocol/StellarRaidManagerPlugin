@@ -33,7 +33,7 @@ internal sealed partial class PolarNight
     private long _hitSeq = -1, _lastTick = -1;
 
     /// <summary>A base-1000 dummy the rules already follow: the live source keeps it in the frame without asking its owner.</summary>
-    internal bool IsKnownDummy(long uuid) => FindHole(uuid) != null;
+    internal bool IsKnownDummy(long uuid) => FindHole(uuid) != null || SwordOf(uuid) != null;
 
     private void ResetHoles() { Holes.Clear(); _lay.Clear(); _down.Clear(); _hitSeq = _lastTick = -1; }
 

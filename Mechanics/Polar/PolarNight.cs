@@ -13,6 +13,7 @@ namespace Stellar.RaidManager;
 // the tick dispatcher. Mechanics:
 //   .Corrosion.cs     1 Dark Corrosion stacks (row, cards) + Dark Annihilation
 //   .Moons.cs         2 Moon Fans + rings (row, cards, warnings, fan geometry), .Moons.Map.cs map shapes + green patch
+//   .Swords.cs        4 Twin Swords (row, cards, aim, way out, map)
 //   .Holes.cs         3 Black Holes (row, cards, fired / inside rules), .Holes.Map.cs their map circles
 //   .Out.cs           outputs (rows / cards / shapes), cached texts
 internal sealed partial class PolarNight
@@ -79,6 +80,18 @@ internal sealed partial class PolarNight
     private const long  HoleForgetMs = 1_000;               // dummy missing this long = despawned
     private const float DownMoveM = 3f;                     // a 10-stack body that moved this far = that player is up again // EST
 
+    // ── 4 Twin Swords ───────────────────────────────────────────────────────────────────────────────────────────────
+    private const float SwordR = 60f, SwordHalf = 60f;      // warn Ø 120, 120°
+    private const long  SwordHitMs = 10_500;                // cast → hit (10.33–10.54 s, 3 casts)
+    private const long  SwordHoldMs = 200;                  // stays drawn this long after the hit
+    private const long  SwordFreezeMs = 9_800;              // cast → the yaw stops following
+    private const long  SwordSolidMs = 4_000;               // last seconds: solid fan, SWORD FAN card (user)
+    private const float SwordTurnedDeg = 2f;                // off its spawn direction (the middle) by this = following someone
+    private const float AimTolDeg = 15f;                    // yaw vs the nearest player's bearing
+    private const float CoreAreaR = 5f;                     // the raid stands on the core
+    private const float BaitR = 34.3f, BaitCircleR = 2.2f;  // bait spot, from the arena centre (prototype)
+    private const float RunMarginM = 1f, RunWallM = 0.5f;   // way out: past the fan's edge · inside the wall
+
     /// <summary>Developer log sink ([MechPolar] lines) — null when the diagnostics gate is off.</summary>
     public Action<string>? Log;
     /// <summary>The core (alive) or the caster is here — the rules ran this tick.</summary>
@@ -97,6 +110,7 @@ internal sealed partial class PolarNight
         ResetCorrosion();
         ResetHoles();
         ResetMoons();
+        ResetSwords();
         ClearOut();
         Active = false;
     }
@@ -116,6 +130,7 @@ internal sealed partial class PolarNight
         AnnihilationRules();
         HoleRules();
         ReadWarns();
+        SwordRules();                                       // before the moons: a sword target gets no RING ON YOU
         MoonRules();
         CorrosionKillCard();                                // after the moons: their LIGHT FAN card replaces it
         EndOut();

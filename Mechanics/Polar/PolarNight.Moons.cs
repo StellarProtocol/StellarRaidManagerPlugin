@@ -31,7 +31,7 @@ internal sealed partial class PolarNight
     /// <summary>The moons that are here, also while they orbit (Orbit, spawn spot kept) — for the later Moon Crash rules.</summary>
     internal readonly List<Moon> Moons = new();
     private long _warnSeq = -1;
-    private bool _lightCard, _guide;                        // LIGHT FAN card is up · FAN / RING ON YOU wants the green guide
+    private bool _lightCard, _guide;                        // LIGHT FAN card is up · FAN / RING ON YOU wants the green guide (not next to SWORD FAN's own line)
 
     private void ResetMoons() { Moons.Clear(); _warnSeq = -1; _lightCard = _guide = false; _patch = null; _patchA = _patchB = 0; }
 
@@ -41,6 +41,7 @@ internal sealed partial class PolarNight
         {
             if (w.Seq <= _warnSeq) continue;
             _warnSeq = w.Seq;
+            if (w.Show == WSword) { SwordSeen(w.Host, w.Tick, false); continue; }
             bool light = w.Show is WFanLight or WRingLight;
             if (light || w.Show is WFanDark or WRingDark) MoonWarn(w, light);
         }
@@ -142,7 +143,7 @@ internal sealed partial class PolarNight
         {
             if (!m.HasPos) continue;
             if (FanLocked(m) && !(m.Light && LightIsSafe) && InFan(_sx, _sz, m.X, m.Z, m.Yaw, FanCardR, FanHalf)) fan = m;
-            if (RingLive(m) && Dist2(_sx, _sz, m.X, m.Z) > RingIn * RingIn) ring = m;
+            if (!_swordOnMe && RingLive(m) && Dist2(_sx, _sz, m.X, m.Z) > RingIn * RingIn) ring = m;
             if (m.Light && LightIsSafe && _corN >= CorDanger && (FanLocked(m) || FanAiming(m))
                 && FanDist(_sx, _sz, m.X, m.Z, FanLocked(m) ? m.Yaw : m.NextYaw, FanR, FanHalf) <= LightNearM) near = m;
         }
@@ -150,7 +151,7 @@ internal sealed partial class PolarNight
             Card("pn:fan", PFan, L("rm.mech.pn.moon.fan"), L("rm.mech.pn.moon.fanLine"), fan.Lock, fan.Lock + FanHitMs, _now >= fan.Lock + FanHitMs);
         if (ring != null)
             Card("pn:ring", PRing, L("rm.mech.pn.moon.ring"), L("rm.mech.pn.moon.ringLine"), ring.Ring, ring.Ring + RingHitMs, _now >= ring.Ring + RingHitMs);
-        _guide = fan != null || ring != null;
+        _guide = (fan != null || ring != null) && !_swordRun && _swordTurn == null;
         if (near == null) return;
         _lightCard = true;
         long hit = NextHit(near);

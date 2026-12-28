@@ -7,7 +7,7 @@ namespace Stellar.RaidManager;
 // not allocate per tick (Plugin-Performance-Rules §2).
 internal sealed partial class PolarNight
 {
-    internal const int CYellow = 0, CRed = 3, CWhite = 14, CPurple = 16, CSoak = 19, CSpent = 20, CBlue = 21;   // MechanicCalloutData.Palette slots
+    internal const int CYellow = 0, CRed = 3, COrange = 5, CWhite = 14, CPurple = 16, CSoak = 19, CSpent = 20, CBlue = 21;   // MechanicCalloutData.Palette slots
 
     public readonly List<MsRow>   Rows   = new();
     public readonly List<MsCard>  Cards  = new();           // lowest Prio first
@@ -46,7 +46,7 @@ internal sealed partial class PolarNight
     }
 
     // Card order, lowest first (the HUD shows two): what kills now, then what pushes you out, then the stack advice.
-    private const int PAnni = 1, PAnniAway = 2, PFan = 3, PRing = 4, PHole = 5, PHoleWait = 6, PCorLight = 7, PCorKill = 8, PLight = 9;
+    private const int PSword = 0, PAnni = 1, PAnniAway = 2, PFan = 3, PRing = 4, PHole = 5, PHoleWait = 6, PCorLight = 7, PCorKill = 8, PLight = 9, PBait = 10;
 
     // Red unless Calm() follows. Caption (the card's small top line) = the boss phase; the prototypes' inline
     // "n s" is the card's timer column, as on the Midnight Sun cards. End ≤ Start = no timer.
