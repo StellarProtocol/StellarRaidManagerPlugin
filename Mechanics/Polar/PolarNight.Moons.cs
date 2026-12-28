@@ -7,7 +7,7 @@ namespace Stellar.RaidManager;
 // apart. Both fire the same 90° fan r 35 six times (every 6.5 s, each time ~86° further clockwise) and a ring every 5 s that
 // hits everywhere beyond 45 m. Everything is timed from the boss's own ground warnings, per moon:
 //   fan  category 0 = aiming (the moon turns, its yaw AT the warn is the previous direction) · 1 = locked, hit 2.2 s later
-//   ring category 0 = ring, hit 2.0 s later · 829710 with category 1 = the collision (Moon Crash, not built) → ignored
+//   ring category 0 = ring, hit 2.0 s later · 829710 with category 1 = the collision (Moon Crash, .Crash.cs has its own clock) → ignored
 // A locked fan is drawn from the moon's LIVE yaw (it still settles up to 4° after the lock), the next one from the last
 // settled yaw + the step. The volleys are over when the moon leaves its spot (Orbit), after six, or when no aim follows.
 //   GREEN PATCH = 36–44 m from both moons, in the arena (.Moons.Map.cs): no recorded hit ever landed there.
@@ -21,21 +21,25 @@ internal sealed partial class PolarNight
     internal sealed class Moon
     {
         public long  Uuid, Seen, Aim, Lock, Ring;           // ticks of the last aim / lock / ring warning, 0 = none yet
+        public long  Spawn;                                 // when it appeared, 0 = it was there at the rules' first tick
         public bool  Light, HasPos, Orbit, Present;
         public float X, Z, Yaw = float.NaN;                 // live pose
         public float SX, SZ, Rest = float.NaN;              // where it spawned · settled yaw before the running aim
         public int   Volleys;                               // locked fans so far
+        public int   Dir;                                   // Orbit: 1 = clockwise from above, −1 = the other way
 
         /// <summary>Direction of the volley after the last locked one.</summary>
         public float NextYaw => (Aim > Lock && !float.IsNaN(Rest) ? Rest : Yaw) + FanStepDeg;
     }
 
-    /// <summary>The moons that are here, also while they orbit (Orbit, spawn spot kept) — for the later Moon Crash rules.</summary>
+    /// <summary>The moons that are here, also while they orbit (Orbit, spawn spot kept) — Moon Crash.</summary>
     internal readonly List<Moon> Moons = new();
+    private readonly Dictionary<long, Moon> _lostMoons = new();
     private long _warnSeq = -1;
+    private bool _moonsRan;                                 // the rules have seen the frame before: a moon that is new now has just spawned
     private bool _lightCard, _guide;                        // LIGHT FAN card is up · FAN / RING ON YOU wants the green guide (not next to SWORD FAN's own line)
 
-    private void ResetMoons() { Moons.Clear(); _warnSeq = -1; _lightCard = _guide = _patchCut = false; _patch = null; _patchA = _patchB = 0; }
+    private void ResetMoons() { Moons.Clear(); _lostMoons.Clear(); _warnSeq = -1; _lightCard = _guide = _patchCut = _moonsRan = false; _patch = null; _patchA = _patchB = 0; }
 
     private void ReadWarns()
     {
@@ -72,7 +76,8 @@ internal sealed partial class PolarNight
 
     private Moon AddMoon(long uuid, bool light, bool hasPos, float x, float z)
     {
-        var m = new Moon { Uuid = uuid, Light = light, HasPos = hasPos, X = x, Z = z, SX = x, SZ = z, Seen = _now, Present = true };
+        if (_lostMoons.Remove(uuid, out var old)) { old.Seen = _now; Moons.Add(old); return old; }   // out of the scan for a while: same start, same clock
+        var m = new Moon { Uuid = uuid, Light = light, HasPos = hasPos, X = x, Z = z, SX = x, SZ = z, Seen = _now, Spawn = _moonsRan ? _now : 0, Present = true };
         Moons.Add(m);
         Log?.Invoke($"{(light ? "light" : "dark")} moon at ({x:0.0},{z:0.0})");
         return m;
@@ -83,24 +88,26 @@ internal sealed partial class PolarNight
         _lightCard = _guide = false;
         foreach (var e in _f.Ents)
             if (!e.IsPlayer && e.Base is LightMoon or DarkMoon && MoonOf(e.Uuid) == null) AddMoon(e.Uuid, e.Base == LightMoon, e.HasPos, e.X, e.Z);
-        if (Moons.Count == 0) return;
+        _moonsRan = true;
+        if (Moons.Count == 0) { _crashHit = 0; _crashRed = false; return; }
         for (int i = Moons.Count - 1; i >= 0; i--)
         {
             var m = Moons[i];
             m.Present = TryEnt(m.Uuid, out var e);
             if (m.Present) m.Seen = _now;
-            else if (_now - m.Seen > HoleForgetMs) { Moons.RemoveAt(i); continue; }
+            else if (_now - m.Seen > HoleForgetMs) { _lostMoons[m.Uuid] = m; Moons.RemoveAt(i); continue; }
             if (!m.Present || !e.HasPos) continue;
             if (!m.HasPos) { m.HasPos = true; m.SX = e.X; m.SZ = e.Z; }
             m.X = e.X; m.Z = e.Z;
             if (!float.IsNaN(e.Yaw)) m.Yaw = e.Yaw;
-            if (!m.Orbit && Dist2(m.X, m.Z, m.SX, m.SZ) > MoonMovedM * MoonMovedM) { m.Orbit = true; Log?.Invoke($"{(m.Light ? "light" : "dark")} moon orbits"); }
+            if (!m.Orbit && Dist2(m.X, m.Z, m.SX, m.SZ) > MoonMovedM * MoonMovedM) { m.Orbit = true; m.Dir = Wrap(Bearing(0f, 0f, m.X, m.Z) - Bearing(0f, 0f, m.SX, m.SZ)) < 0f ? -1 : 1; Log?.Invoke($"{(m.Light ? "light" : "dark")} moon orbits, {(m.Dir > 0 ? "clockwise" : "counter-clockwise")}"); }
         }
         BuildPatch();
         _patchCut = _patch != null && SwordOver(_patch);
-        MoonRow();
-        MoonCards();
+        CrashRules();                                       // .Crash.cs: its safe side lies under the moons
+        if (!_crashRed) { MoonRow(); MoonCards(); }         // from the run stage on only the crash counts
         MoonMap();
+        CrashMarks();
     }
 
     // ── Timing ──────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -32,7 +32,7 @@ internal sealed partial class PolarNight
             if (m.Volleys < FanVolleys && (!locked || InFan(0f, 0f, m.X, m.Z, next, FanR + 1f, FanHalf)))
                 Fan(m.X, m.Z, next, FanR, FanHalf, c, 0f, 1.5f, true, faint: true);
         }
-        if (live && _patch != null && !_patchCut)
+        if (live && _patch != null && !_patchCut && !_crashRed)
             Shapes.Add(new MsShape { Kind = MsShapeKind.Poly, Pts = _patch, Color = CSoak, Fill = 0.38f, W = 2.5f });
         foreach (var m in Moons)
         {

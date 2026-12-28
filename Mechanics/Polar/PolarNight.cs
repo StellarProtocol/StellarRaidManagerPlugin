@@ -15,21 +15,25 @@ namespace Stellar.RaidManager;
 //   .Moons.cs         2 Moon Fans + rings (row, cards, warnings, fan geometry), .Moons.Map.cs map shapes + green patch
 //   .Swords.cs        4 Twin Swords (row, cards, aim, way out, map)
 //   .Holes.cs         3 Black Holes (row, cards, fired / inside rules), .Holes.Map.cs their map circles
+//   .Crash.cs         5 Moon Crash (row, card, safe side, way out)
 //   .Out.cs           outputs (rows / cards / shapes), cached texts
 internal sealed partial class PolarNight
 {
     // ── Ids ─────────────────────────────────────────────────────────────────────────────────────────────────────────
     internal const int Core = 103601, CoreB = 103610, CoreC = 103620, Caster = 103600, LightMoon = 103602, DarkMoon = 103603;
     internal const int BCorrosion = 829721, BAnnihilation = 829722, BDarkfall = 829719, BInLight = 829715, BHole = 829713;
+    internal const int BLight = 829714, BHome = 829716;     // on a Darkfall light: it is there · it is home
     internal const int CHole = 10360096;                    // a hole dummy's own cast = its spawn
     internal const int CSword = 10360095;                   // a Twin Sword dummy's own cast = its spawn
+    internal const int CCrash = 10360011, CDark = 10360012; // the boss's own casts: Moon Crash, Darkfall
+    internal const int DarkLight = 10360097;                // a Darkfall light (dummy)
     internal const long WFanLight = 1036009901, WFanDark = 1036009801, WRingLight = 829710, WRingDark = 829711, WSword = 1036009501;
     internal const float ArenaR = MidnightSun.ArenaR;       // same platform
 
     /// <summary>Config ids the sources must deliver (besides every player).</summary>
-    internal static readonly int[] Bases = { Core, CoreB, CoreC, Caster, LightMoon, DarkMoon };
-    internal static readonly int[] BuffIds = { BCorrosion, BAnnihilation, BDarkfall, BInLight, BHole };
-    internal static readonly int[] CastSkills = { CHole, CSword };
+    internal static readonly int[] Bases = { Core, CoreB, CoreC, Caster, LightMoon, DarkMoon, DarkLight };
+    internal static readonly int[] BuffIds = { BCorrosion, BAnnihilation, BDarkfall, BInLight, BHole, BLight, BHome };
+    internal static readonly int[] CastSkills = { CHole, CSword, CCrash, CDark };
     internal static readonly long[] WarnShows = { WFanLight, WFanDark, WRingLight, WRingDark, WSword };
     /// <summary>Config id of a hole / sword dummy: shared by many player skill objects, so NOT in Bases. The sources add a
     /// base-1000 dummy to the frame only when it cast CHole / CSword, carries BHole, hosts WSword, or is known (IsKnownDummy).</summary>
@@ -92,6 +96,16 @@ internal sealed partial class PolarNight
     private const float BaitR = 34.3f, BaitCircleR = 2.2f;  // bait spot, from the arena centre (prototype)
     private const float RunMarginM = 1f, RunWallM = 0.5f;   // way out: past the fan's edge · inside the wall
 
+    // ── 5 Moon Crash ────────────────────────────────────────────────────────────────────────────────────────────────
+    private const long  CrashSpawnMs = 42_800, CrashCastMs = 6_900;   // moon spawn / boss cast → hit (2 pulls, ± 0.1 s)
+    private const long  CrashSoonMs = 12_000;               // the safe side is announced (prototype)
+    private const long  CrashRunMs = 5_800;                 // the last fan / ring lands here: run (measured)
+    private const long  CrashHoldMs = 300;
+    private const long  CrashLateMs = 4_000;                // the moons run from hit − 5.2 s; standing still now = wrong time
+    private const float CrashDeg = 74f, CrashR = 34.7f;     // light moon start → blast centre
+    private const float CrashBlastR = 52f;                  // died ≤ 50.1 m, survived ≥ 56.8 m
+    private const float CrashMarkR = 2.6f;                  // drawn size (prototype)
+
     /// <summary>Developer log sink ([MechPolar] lines) — null when the diagnostics gate is off.</summary>
     public Action<string>? Log;
     /// <summary>The core (alive) or the caster is here — the rules ran this tick.</summary>
@@ -111,6 +125,7 @@ internal sealed partial class PolarNight
         ResetHoles();
         ResetMoons();
         ResetSwords();
+        ResetCrash();
         ClearOut();
         Active = false;
     }

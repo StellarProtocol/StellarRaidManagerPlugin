@@ -25,7 +25,7 @@ internal sealed class MsReplaySource : IMsSource
         MidnightSun.Boss, MidnightSun.BossB, MidnightSun.BossC, MidnightSun.Vortex, MidnightSun.LcA, MidnightSun.LcB,
         MidnightSun.Domain, MidnightSun.Pillar, MidnightSun.Yellow, MidnightSun.PhK, MidnightSun.PhS, MidnightSun.PhL,
         MidnightSun.PhB, MidnightSun.Orb, MidnightSun.SkyDomain, MidnightSun.Strike, MidnightSun.OrbBoom,
-        PolarNight.Core, PolarNight.CoreB, PolarNight.CoreC, PolarNight.Caster, PolarNight.LightMoon, PolarNight.DarkMoon,   // Phase III (Mechanics/Polar)
+        PolarNight.Core, PolarNight.CoreB, PolarNight.CoreC, PolarNight.Caster, PolarNight.LightMoon, PolarNight.DarkMoon, PolarNight.DarkLight,   // Phase III (Mechanics/Polar)
     };
     private const int StripFollowMs = 2500;   // a strip caster stays in the frame this long after its cast (hit at 1.7 s)
     private static readonly HashSet<long> Shows = RuleShows();

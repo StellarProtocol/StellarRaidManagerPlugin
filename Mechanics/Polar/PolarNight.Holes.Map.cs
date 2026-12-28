@@ -29,11 +29,12 @@ internal sealed partial class PolarNight
         }
     }
 
-    private static readonly string?[] MapSecs = new string?[100];
+    private static readonly string?[] MapSecs = new string?[100], MapWhole = new string?[60];
 
-    /// <summary>"2.1S" (rounded up to the tenth, 0.0–9.9), built once per value.</summary>
+    /// <summary>"2.1S" (rounded up to the tenth), from 10 s on "11S"; built once per value.</summary>
     private string MapSec(long end)
     {
+        if (end - _now > 9_900) { int s = (int)Math.Min(59, (end - _now + 999) / 1000); return MapWhole[s] ??= s + "S"; }
         int d = end <= _now ? 0 : (int)Math.Min(99, (end - _now + 99) / 100);
         return MapSecs[d] ??= (d / 10) + "." + (d % 10) + "S";
     }

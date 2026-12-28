@@ -53,9 +53,10 @@ internal sealed partial class MechanicCalloutTracker
         {
             if (c.Seq <= _pnCastSent) continue;
             _pnCastSent = c.Seq;
-            if (c.SkillId is not (PolarNight.CHole or PolarNight.CSword)) continue;
-            _pnNewDummies.Add(c.Caster);
-            f.Casts.Add(new MsCast { Seq = c.Seq, Caster = c.Caster, Base = PolarNight.HoleBase, Skill = c.SkillId, Tick = c.Tick,
+            bool dummy = c.SkillId is PolarNight.CHole or PolarNight.CSword;
+            if (!dummy && c.SkillId is not (PolarNight.CCrash or PolarNight.CDark)) continue;   // these two: the boss's own casts
+            if (dummy) _pnNewDummies.Add(c.Caster);
+            f.Casts.Add(new MsCast { Seq = c.Seq, Caster = c.Caster, Base = dummy ? PolarNight.HoleBase : PolarNight.Caster, Skill = c.SkillId, Tick = c.Tick,
                                      HasPos = c.HasPos, X = c.X, Z = c.Z, Yaw = c.Facing });
         }
         foreach (var b in _buffs) if (b.BaseId == PolarNight.BHole) _pnNewDummies.Add(b.Target);
