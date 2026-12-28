@@ -78,7 +78,7 @@ internal sealed partial class PolarNight
             Row("pn:sword", L("rm.mech.pn.n.swords"), middle > 0 ? CRed : CSoak, 403, first.Cast, first.HitAt,
                 middle > 1 ? F1("rm.mech.pn.sword.many", middle) : L(middle == 1 ? "rm.mech.pn.sword.one" : "rm.mech.pn.sword.out"));
         SwordCards(bait);
-        SwordMap();
+        SwordFans();
     }
 
     private void Aim(Sword s)
@@ -167,7 +167,7 @@ internal sealed partial class PolarNight
     // ── Minimap ─────────────────────────────────────────────────────────────────────────────────────────────────────
     // Fan soft + dashed, solid in the last 4 s; the blade; a green circle on the edge behind each sword that aims at the middle,
     // until it freezes; the green line = to that circle (TURN THE SWORD) or to the way out (SWORD FAN).
-    private void SwordMap()
+    private void SwordFans()
     {
         foreach (var s in Swords)
         {
@@ -175,13 +175,17 @@ internal sealed partial class PolarNight
             bool solid = _now >= s.HitAt - SwordSolidMs;
             Fan(s.X, s.Z, s.Yaw, SwordR, SwordHalf, CRed, solid ? 0.34f : 0.20f, solid ? 2f : 1.5f, !solid);
         }
+    }
+
+    private void SwordMarks()
+    {
         foreach (var s in Swords)
         {
             if (!SwordLive(s)) continue;
             Shapes.Add(new MsShape { Kind = MsShapeKind.Sword, X = s.X, Z = s.Z, Color = COrange });
             if (!s.Middle || _now >= s.FreezeAt) continue;
             float k = BaitR / MathF.Max(1f, MathF.Sqrt(Dist2(s.X, s.Z, 0f, 0f)));
-            Circle(s.X * k, s.Z * k, BaitCircleR, CSoak, 0.25f, 2.5f);
+            Shapes.Add(new MsShape { Kind = MsShapeKind.Circle, X = s.X * k, Z = s.Z * k, R = BaitCircleR, Color = CSoak, Fill = 0.25f, W = 2.5f });
             if (s == _swordTurn) Guide(s.X * k, s.Z * k);
         }
         if (_swordRun && _runOk) Guide(_runX, _runZ);

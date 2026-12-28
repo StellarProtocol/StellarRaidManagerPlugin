@@ -24,7 +24,7 @@ internal sealed partial class PolarNight
             bool over = FansOver(m), locked = FanLocked(m);
             live |= !over || RingLive(m);
             if (RingLive(m))
-                Shapes.Add(new MsShape { Kind = MsShapeKind.Ring, X = m.X, Z = m.Z, RIn = RingIn, R = 2f * RingIn, Color = CRed, Fill = 0.34f, Clip = true });
+                Shapes.Add(new MsShape { Kind = MsShapeKind.Ring, X = m.X, Z = m.Z, RIn = RingIn, R = 2f * RingIn, Color = CRed, Fill = 0.34f, W = 2f, Clip = true });
             if (over) continue;
             if (locked) Fan(m.X, m.Z, m.Yaw, FanR, FanHalf, c, c == CYellow ? 0.30f : 0.34f, 2f, false);
             float next = m.NextYaw;
