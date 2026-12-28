@@ -52,7 +52,8 @@ internal static partial class Polar
 
     public static int Check(ReplayData d)
     {
-        int rows = 0, gains = 0, cards = 0, active = 0;
+        int rows = 0, gains = 0, cards = 0, active = 0, ticks = 0;
+        var sw = new System.Diagnostics.Stopwatch(); long bytes = 0;
         foreach (var p in d.Players)
         {
             var mine = d.MsBuffs.Where(b => b.Target == p.Uuid).ToArray();
@@ -62,7 +63,10 @@ internal static partial class Polar
             for (int t = 0; t <= d.DurationMs; t += 100)
             {
                 src.T = t; if (src.Jumped) pn.Reset();
-                src.Fill(f); pn.Tick(f);
+                src.Fill(f);
+                long b0 = GC.GetAllocatedBytesForCurrentThread();
+                sw.Start(); pn.Tick(f); sw.Stop();
+                bytes += GC.GetAllocatedBytesForCurrentThread() - b0; ticks++;
                 bool here = t >= p.SpawnT && t < p.DespawnT && !p.DeadAt(t, out _);
                 bool Has(int id) => mine.Any(b => b.Id == id && b.Start <= t && t < b.End);
                 bool boss = pn.Active; if (boss && p == d.Players[0]) active++;
@@ -88,16 +92,18 @@ internal static partial class Polar
                     string want = McText.L("rm.mech.pn.cor." + (outside ? "outside" : moon ? "moon" : n >= 6 ? "kill" : "gone"));
                     Expect(row.Detail == want, $"{at}: detail {row.Detail}, expected {want}");
                 }
-                bool light = on && outside && n >= 3, kill = on && !light && n >= 6 && t - cor.Create < 3000;
+                bool light = on && outside && n >= 3, kill = on && !light && n >= 6 && t - cor.Create < 3000 && !pn.Cards.Any(c => c.Key == "pn:light");
                 Expect(pn.Cards.Any(c => c.Key == "pn:cor:light") == light, $"{at}: light card");
                 Expect(pn.Cards.Any(c => c.Key == "pn:cor:kill") == kill, $"{at}: kill card");
                 if (light || kill) cards++;
-                Expect(pn.Shapes.All(s => pn.Holes.Any(h => h.X == s.X && h.Z == s.Z)), $"{at}: map mark without Dark Annihilation / black hole");
+                Expect(pn.Shapes.All(s => s.Kind is not (MsShapeKind.Circle or MsShapeKind.Text) || pn.Holes.Any(h => h.X == s.X && h.Z == s.Z) || pn.Moons.Any(m => m.X == s.X && m.Z == s.Z)), $"{at}: map mark without Dark Annihilation / black hole / moon");
             }
         }
         Console.WriteLine($"# {d.Players.Length} players: rules active {active / 10f:0.0} s, {gains} stack gains, {rows} row texts, {cards / 10f:0.0} s of cards");
+        Console.WriteLine($"# rules: {sw.Elapsed.TotalMilliseconds * 1000 / ticks:0.0} us and {(double)bytes / ticks:0.0} bytes per tick");
         Synthetic();
         HoleCheck(d);                                        // Polar.Holes.cs
+        MoonCheck(d);                                        // Polar.Moons.cs
         Console.WriteLine(_bad == 0 ? "# polar check OK" : $"# polar check FAILED: {_bad} mismatches");
         return _bad == 0 ? 0 : 1;
     }
