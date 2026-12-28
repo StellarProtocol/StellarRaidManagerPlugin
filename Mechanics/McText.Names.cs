@@ -156,6 +156,7 @@ internal static partial class McText
         ["Twilight's Edge"] = "rm.mech.n.twilightsEdge",
         ["Lampsis · Phase I"] = "rm.mech.n.lampsisP1",
         ["Lampsis · Midnight Sun"] = "rm.mech.n.lampsisP2",
+        ["Polar Night"] = "rm.mech.n.polarNight",
         // Barren Courtyard (Wasteland Court) module (Mechanics/Barren/*)
         ["Barren Courtyard"] = "rm.mech.n.barren",
         ["Pacman"] = "rm.mech.n.pacman",

@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+
+namespace Stellar.RaidManager;
+
+// Twilight's Edge Phase III "Lampsis: Polar Night" — the LIVE side of the rules in Mechanics/Polar (spec SPEC_polar_night.md).
+// As MechanicCalloutTracker.Midnight.cs: one MsFrame per scan (≈ 5 Hz) from this tracker's own inputs — players + the rule
+// config ids (PolarNight.Bases, in the Twilight SceneDef), the scan's rule buffs with their start converted once
+// (StableTickFromServer − bias, 0 = not convertible yet), self = the local player, clock = Environment.TickCount64. Core
+// death = HP 0 (BcBossHpZero, framework vitals). Phases I / II pay one entity loop.
+// Outputs: rows → Upsert (Detail + the MsRow extras), cards → the shared MsCard slots, map → MsRegion.
+internal sealed partial class MechanicCalloutTracker
+{
+    internal const string PnGroup = "Polar Night";
+
+    private readonly PolarNight _pn = new();
+    private readonly MsFrame _pnFrame = new();
+    private static readonly HashSet<int> PnBaseSet = new(PolarNight.Bases), PnBuffSet = new(PolarNight.BuffIds);
+    private Action<string>? _pnLog;
+
+    private void ResetPolar() => _pn.Reset();
+
+    // TwilightRows (Rules.Twilight.cs), after MidnightRows — which has just published or cleared the shared card slots.
+    private void PolarRows(long now)
+    {
+        if (!FillPolarFrame(now)) { if (_pn.Active) _pn.Reset(); return; }
+        _pn.Log = McDiag.Logs ? (_pnLog ??= s => McDiag.Info($"[MechPolar] {MjClock()} {s}")) : null;
+        _pn.Tick(_pnFrame);
+        foreach (var r in _pn.Rows) PnUpsert(r, r.Start);
+        if (_pn.Cards.Count > 0) PublishMsCards(_pn.Cards, -1);
+    }
+
+    private void PnUpsert(MsRow r, long startTick)
+    {
+        long dur = r.End > r.Start ? r.End - r.Start : 0;
+        var a = Upsert(r.Key, PnGroup, r.Label, r.Color, r.Order, 0, dur, dur > 0 ? startTick : 0);
+        a.Detail = r.Detail; a.Outline = r.Outline; a.Seg = r.Seg;
+    }
+
+    private bool FillPolarFrame(long now)
+    {
+        var f = _pnFrame;
+        f.Clear();
+        f.Now = now; f.Replay = false; f.Self = 0;
+        f.Name = _msName ??= NameFor;
+        long local = _services.CombatSnapshot.LocalEntityId.Value;
+        bool boss = false;
+        foreach (var e in _ents.Values)
+        {
+            if (!e.IsPlayer && !PnBaseSet.Contains(e.MonsterId)) continue;
+            bool core = !e.IsPlayer && PolarNight.IsCore(e.MonsterId);
+            boss |= core || (!e.IsPlayer && e.MonsterId == PolarNight.Caster);
+            if (e.IsPlayer && local != 0 && (e.Uuid >> 16) == (local >> 16)) f.Self = e.Uuid;   // the scan's uuid (no isClient bit)
+            f.Ents.Add(new MsEnt { Uuid = e.Uuid, Base = e.IsPlayer ? 0 : e.MonsterId, IsPlayer = e.IsPlayer, HasPos = e.HasPos,
+                                   X = e.Pos.x, Z = e.Pos.z, Yaw = e.Facing, Dead = core ? BcBossHpZero(e) : e.IsDead });
+        }
+        if (!boss) return false;
+        foreach (var b in _buffs)
+        {
+            if (!PnBuffSet.Contains(b.BaseId)) continue;
+            long st = StableTickFromServer(b.Create);
+            f.Buffs.Add(new MsBuff { Target = b.Target, Fire = b.Fire, Id = b.BaseId, Layer = b.Layer,
+                                     Start = st > 0 ? st - ClockBiasMs : 0, Dur = b.Dur });
+        }
+        return true;
+    }
+
+    // ── Minimap ─────────────────────────────────────────────────────────────────────────────────────────────────────
+    internal static void PnMapRegions(MinimapView v, PolarNight pn)
+    {
+        if (!pn.Active) return;
+        foreach (var s in pn.Shapes) v.Regions.Add(MsRegion(s));
+    }
+}

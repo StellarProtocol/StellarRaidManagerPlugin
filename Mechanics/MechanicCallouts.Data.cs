@@ -325,6 +325,9 @@ internal static class MechanicCalloutData
             map[s].MechanicBuffs.UnionWith(MidnightSun.BuffIds);
             map[s].Monsters.UnionWith(MidnightSun.Bases);
         }
+        // Phase III (Lampsis: Polar Night, Mechanics/Polar): the same. The three scenes share ONE def (Add).
+        map[13031].MechanicBuffs.UnionWith(PolarNight.BuffIds);
+        map[13031].Monsters.UnionWith(PolarNight.Bases);
         // Barren Courtyard approved mechanics 1–7 (Mechanics/Barren): their rule buffs + entities join the Wasteland def.
         map[6615].MechanicBuffs.UnionWith(BarrenCourtyard.BuffIds);
         map[6615].Monsters.UnionWith(BarrenCourtyard.Bases);
