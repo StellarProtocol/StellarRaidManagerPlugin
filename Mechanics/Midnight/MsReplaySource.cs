@@ -12,6 +12,7 @@ internal sealed class MsReplaySource : IMsSource
 {
     private readonly ReplayData _d;
     private readonly Func<long, string> _name;
+    private readonly List<ReplayEnt> _holes = new();       // the recording's black hole dummies (6 sets of 4 per kill)
     public int T;                          // recording time to fill for
     public long ViewAs;                    // 0 = the recorder
     private int _lastT = -1;
@@ -33,6 +34,8 @@ internal sealed class MsReplaySource : IMsSource
     {
         _d = d;
         _name = u => _d.Ent(u)?.Name ?? "";
+        foreach (var c in d.MsCasts)
+            if (c.Skill == PolarNight.CHole && d.Ent(c.Caster) is { } e && !_holes.Contains(e)) _holes.Add(e);
     }
 
     public long SelfUuid => ViewAs != 0 ? ViewAs : _d.Local;
@@ -82,7 +85,17 @@ internal sealed class MsReplaySource : IMsSource
                 && c.Caster != lastCaster && _d.Ent(c.Caster) is { } ce)
             { AddEnt(f, ce, MidnightSun.StripCaster); lastCaster = c.Caster; }
         }
+        FillPolar(f, from);
         return true;
+    }
+
+    // Polar Night black holes: the hole dummies alive at T (base 1000 as well → only those that cast 10360096) and the hits.
+    private void FillPolar(MsFrame f, int from)
+    {
+        foreach (var h in _holes) AddEnt(f, h, PolarNight.HoleBase);
+        var hits = _d.HoleHits;
+        for (int i = 0; i < hits.Length && hits[i].T <= T; i++)
+            if (hits[i].T >= from) f.Hits.Add(new MsHit { Seq = i, Target = hits[i].Target, Tick = hits[i].T });
     }
 
     private void AddEnt(MsFrame f, ReplayEnt e, int baseId)
@@ -91,7 +104,8 @@ internal sealed class MsReplaySource : IMsSource
         // Dead: players from death / revive; others (Light Constructs) also at a recorded HP ≤ 0 (a construct can reach 0
         // without a death line, despawn or buff removal — recording 195120, 501.0).
         bool dead = e.DeadAt(T, out _) || (!e.IsPlayer && e.HpAt(T, out long hp, out _, out _) && hp <= 0);
-        var m = new MsEnt { Uuid = e.Uuid, Base = baseId, IsPlayer = e.IsPlayer, Yaw = float.NaN, Dead = dead };
+        var m = new MsEnt { Uuid = e.Uuid, Base = baseId, IsPlayer = e.IsPlayer, Yaw = float.NaN, Dead = dead,
+                            Own = e.Own, Tank = e.IsPlayer && PolarNight.IsTankClass(e.ClassAt(T)) };
         if (e.TrySample(T, out float x, out _, out float z, out float yaw)) { m.HasPos = true; m.X = x; m.Z = z; m.Yaw = yaw; }
         f.Ents.Add(m);
     }

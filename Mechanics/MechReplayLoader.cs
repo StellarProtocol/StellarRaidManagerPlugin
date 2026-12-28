@@ -238,6 +238,7 @@ internal static partial class MechReplayLoader
         { var r = st.Buffs[old]; r.End = t; st.Buffs[old] = r; st.OpenBuffs.Remove(key); }
         DebuffAdd(st, s, t, u, (int)bu, (int)id);          // Events.cs: monster-sourced buffs (Debuff effects)
         MsBuffAdd(st, s, t, u, (int)bu, (int)id);          // Midnight.cs: Midnight Sun rule buffs (layer, fire, create)
+        ClassBuff(st, t, u, (int)id);                      // Polar.cs: a player's class
         if (!BuffIds.Contains((int)id)) return;
         st.OpenBuffs[key] = st.Buffs.Count;
         st.Buffs.Add(new ReplayBuff { Target = u, Id = (int)id, Start = t, End = int.MaxValue, Fx = Ints(s, "\"fx\":["u8) });
@@ -336,6 +337,7 @@ internal static partial class MechReplayLoader
         FinishEvents(d, st);                               // Events.cs: debuffs + warnings
         FinishVitals(d, st);                               // Vitals.cs: HP, deaths, player casts, hits, NPCs / pets / zones
         FinishMidnight(d, st);                             // Midnight.cs: Midnight Sun rule buffs + casts
+        FinishPolar(d, st);                                // Polar.cs: black hole hits, player classes
         if (st.LocalX.Count > 0)
         {
             st.LocalX.Sort(); st.LocalZ.Sort();
