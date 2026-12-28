@@ -12,8 +12,9 @@ namespace Stellar.RaidManager;
 // referenced): WASD along the view, Q / E down / up, hold RMB to mouse-look, wheel = fly speed, Shift fast, Ctrl slow,
 // Esc exits. "Overview" (and the start pose) looks at the arena centre (RpAnchorEff) ~55° down from the player's side.
 // Game input is blocked with an IInputShield handle while active (movement, camera, skills AND every game key — so Esc
-// opens no game menu); keys and the mouse are read through that handle. The local character is never moved and nothing
-// is sent to the server — the camera is purely client-side.
+// opens no game menu); keys and the mouse are read through that handle. That also blocks the game's own "Alt = show
+// mouse", so Alt is read here too and frees the cursor while held (Camera.Cursor.cs). The local character is never
+// moved and nothing is sent to the server — the camera is purely client-side.
 // Leash: the framework clamps the camera to 60 m from the local player, so the fly position is kept inside RpCamLeash
 // (58 m) around where the player stood at acquire (the shield keeps them still) — the clamp never kicks in silently.
 // Ends (RpCamEnd, the ONE release path; state-based, no double acquire): Exit button, Esc, framework Released (any
@@ -92,6 +93,7 @@ public sealed partial class Plugin
         if (_rpCam is not { } c) return;
         _rpCam = null;
         try { RpCamDiagStop(); } catch { }
+        try { RpCamCursorEnd(); } catch (Exception ex) { _services.Log.Warning($"[MechCam] cursor release failed: {ex.Message}"); }
         try { if (_rpCamOnFrame != null) c.Frame -= _rpCamOnFrame; } catch { }
         try { if (_rpCamOnReleased != null) _services.CameraOverride.Released -= _rpCamOnReleased; } catch { }
         try { _rpCamShield?.Dispose(); } catch (Exception ex) { _services.Log.Warning($"[MechCam] shield release failed: {ex.Message}"); }
@@ -161,6 +163,7 @@ public sealed partial class Plugin
             }
 
             var mods = h.Modifiers;
+            RpCamCursorStep(mods, typing, looking: rmb && !_rpCamLookBlocked);   // Camera.Cursor.cs: Alt = show the cursor
             bool shift = (mods & ModifierKeys.Shift) != 0, ctrl = (mods & ModifierKeys.Ctrl) != 0;
             if (!typing)
             {
