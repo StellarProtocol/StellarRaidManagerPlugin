@@ -96,9 +96,9 @@ internal static partial class Polar
                 {
                     if (mine[hi].T < t) continue;
                     p.TrySample(mine[hi].T, out float hx, out _, out float hz, out _);
-                    var solid = pn.Shapes.Where(s => s.Fill > 0f && (mine[hi].Skill > 1_000_000 ? s.Kind == MsShapeKind.Fan && s.R == 35f : s.Kind == MsShapeKind.Ring)).ToList();
+                    var solid = pn.Shapes.Where(s => s.Fill > 0f && (mine[hi].Skill > 1_000_000 ? s.Kind == MsShapeKind.Fan && s.R == 35f : s.Kind == MsShapeKind.Ring && s.RIn == 45f)).ToList();
                     bool boom = d.Warns.Any(w => w.Show == PolarNight.WRingLight && w.Cat == 1 && mine[hi].T - w.T is >= 0 and < 1500);
-                    if (boom) continue;                      // Moon Crash, not part of these rules
+                    if (boom) continue;                      // Moon Crash (Polar.Crash.cs)
                     float miss = solid.Count == 0 ? 999f : solid.Min(s => Miss(s, hx, hz));
                     worst = Math.Max(worst, miss); checkedHits++;
                     Expect(miss <= 0.5f, $"{T(mine[hi].T)} {p.Name}: hit by {mine[hi].Skill} {miss:0.0} m outside every drawn shape");
@@ -116,6 +116,7 @@ internal static partial class Polar
                         wantFan |= Far(mx, mz, x, z) <= 35.5f && Off(Dir(mx, mz, x, z) - yaw) <= 45f;
                 foreach (var w in rings) if (w.T <= t && t < w.T + 2150 && up) wantRing |= Far(w.PX, w.PZ, x, z) > 45f;
                 if (pn.Swords.Any(s => s.Target == p.Uuid && t < s.Cast + 10_700)) wantFan = wantRing = false;   // baiting a sword (Polar.Swords.cs checks the target)
+                if (d.MsCasts.Any(c => c.Skill == PolarNight.CCrash && t >= c.T + 1100 && t < c.T + 7200)) wantFan = wantRing = false;   // MOON CRASH took over
                 if (cut)
                 {
                     cutT++; wantFan = false;
