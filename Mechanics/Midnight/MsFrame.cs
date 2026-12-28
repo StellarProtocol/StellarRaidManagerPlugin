@@ -21,6 +21,8 @@ internal struct MsEnt
     public int   Base;                 // monster / dummy config id; 0 = player
     public bool  IsPlayer, HasPos, Dead;
     public float X, Z, Yaw;            // yaw degrees, 0 = +Z, clockwise from above; NaN = unknown
+    public bool  Tank;                 // player with a tank class; false = not a tank OR unknown (Polar Night black holes)
+    public long  Own;                  // summoner uuid of a Polar Night hole dummy, 0 = none / not read
 }
 
 /// <summary>One buff (an id in MidnightSun.BuffIds) on a present entity. Start = the buff's own start in the source clock
@@ -49,6 +51,9 @@ internal struct MsCast
     public float X, Z, Yaw;
 }
 
+/// <summary>A black hole hit (10360096) on a player (Seq: as MsWarn).</summary>
+internal struct MsHit { public long Seq, Target, Tick; }
+
 /// <summary>One tick's inputs. Reused: sources Clear() and refill it, the rules only read it.</summary>
 internal sealed class MsFrame
 {
@@ -59,9 +64,10 @@ internal sealed class MsFrame
     public readonly List<MsBuff> Buffs = new();
     public readonly List<MsWarn> Warns = new();   // recent warns (≤ MidnightSun.WarnKeepMs old), any order of Seq ≥ 0
     public readonly List<MsCast> Casts = new();   // recent casts, same rule
+    public readonly List<MsHit>  Hits  = new();   // recent black hole hits (Polar Night), same rule
     public Func<long, string>? Name;              // player display name (cached by the source)
 
-    public void Clear() { Ents.Clear(); Buffs.Clear(); Warns.Clear(); Casts.Clear(); }
+    public void Clear() { Ents.Clear(); Buffs.Clear(); Warns.Clear(); Casts.Clear(); Hits.Clear(); }
 }
 
 /// <summary>Fills a frame. Live and replay implementations.</summary>
@@ -120,7 +126,7 @@ internal enum MsShapeKind : byte
 internal struct MsShape
 {
     public MsShapeKind Kind;
-    public float X, Z, R, W, L, Yaw, Half, Scale;
+    public float X, Z, R, W, L, Yaw, Half, Scale;   // Circle: W = outline px (0 → 2, −1 = fill only)
     public float RIn, X2, Z2;          // Ring inner radius · Line end (Barren Courtyard)
     public float Fill;                 // fill alpha (0 = none)
     public int   Color;                // palette slot (MechanicCalloutData.SlotColor)

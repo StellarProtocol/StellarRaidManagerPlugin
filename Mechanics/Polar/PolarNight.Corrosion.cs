@@ -15,6 +15,7 @@ namespace Stellar.RaidManager;
 internal sealed partial class PolarNight
 {
     private int  _corN;                                    // stacks last tick (0 = none)
+    private long _corEnd;                                   // when the stacks run out (while _corN > 0)
     private long _corSeen, _corGain;                       // tick the last gain was seen · that gain's start (the 3 s card)
     private long _dfAt, _litAt;                            // Darkfall first seen (0 = not running) · last tick in a light
     private bool _outside;
@@ -22,7 +23,7 @@ internal sealed partial class PolarNight
 
     private void ResetCorrosion()
     {
-        _corN = 0; _corSeen = _corGain = _dfAt = _litAt = 0; _outside = false;
+        _corN = 0; _corEnd = _corSeen = _corGain = _dfAt = _litAt = 0; _outside = false;
         _anniLogged.Clear();
     }
 
@@ -43,6 +44,7 @@ internal sealed partial class PolarNight
         if (n == 0 || n >= CorMax) return;
         if (gain) { _corSeen = _now; Log?.Invoke($"corrosion {n}/{CorMax}"); }
         long start = b.Start != 0 ? b.Start : _corSeen, end = start + CorMs;
+        _corEnd = end;
         if (gain) _corGain = start;                         // the gain's own time: an old gain (revived, seek) shows no card
         if (end <= _now) return;                            // run out, removal not seen yet
 

@@ -12,16 +12,25 @@ namespace Stellar.RaidManager;
 // THIS file = every manual size / timing constant (Rule 12: MEASURED unless tagged `// EST`, never auto-learned), the ids and
 // the tick dispatcher. Mechanics:
 //   .Corrosion.cs     1 Dark Corrosion stacks (row, cards) + Dark Annihilation
+//   .Holes.cs         3 Black Holes (row, cards, fired / inside rules), .Holes.Map.cs their map circles
 //   .Out.cs           outputs (rows / cards / shapes), cached texts
 internal sealed partial class PolarNight
 {
     // ── Ids ─────────────────────────────────────────────────────────────────────────────────────────────────────────
     internal const int Core = 103601, CoreB = 103610, CoreC = 103620, Caster = 103600, LightMoon = 103602;
-    internal const int BCorrosion = 829721, BAnnihilation = 829722, BDarkfall = 829719, BInLight = 829715;
+    internal const int BCorrosion = 829721, BAnnihilation = 829722, BDarkfall = 829719, BInLight = 829715, BHole = 829713;
+    internal const int CHole = 10360096;                    // a hole dummy's own cast = its spawn
 
     /// <summary>Config ids the sources must deliver (besides every player).</summary>
     internal static readonly int[] Bases = { Core, CoreB, CoreC, Caster, LightMoon };
-    internal static readonly int[] BuffIds = { BCorrosion, BAnnihilation, BDarkfall, BInLight };
+    internal static readonly int[] BuffIds = { BCorrosion, BAnnihilation, BDarkfall, BInLight, BHole };
+    internal static readonly int[] CastSkills = { CHole };
+    /// <summary>Config id of a hole dummy: shared by many player skill objects, so NOT in Bases. The sources add a base-1000
+    /// dummy to the frame only when it cast CHole, carries BHole, or is a known hole (IsHole).</summary>
+    internal const int HoleBase = 1000;
+
+    /// <summary>Tank classes (ProfessionSystemTable Talent 3): 9 Heavy Guardian, 12 Shield Knight. 0 / anything else = not a tank.</summary>
+    internal static bool IsTankClass(int profession) => profession is 9 or 12;
 
     internal static bool IsCore(int baseId) => baseId == Core || baseId == CoreB || baseId == CoreC;
 
@@ -34,6 +43,18 @@ internal sealed partial class PolarNight
     private const long  LightGraceMs = 1_200;               // 829715 is refreshed every ~0.9 s for 1 s → outside only after this
     private const float AnniR = 5f;                         // Dark Annihilation spread radius, never seen // EST
     private const long  AnniMs = 5_000;                     // BuffTable 829722 DestroyParam
+
+    // ── 3 Black Holes ───────────────────────────────────────────────────────────────────────────────────────────────
+    private const float HoleR = 13f;                        // hits ≤ 13.8 m at the arming (position lag included)
+    private const long  HoleArmMs = 3_100;                  // spawn → armed (829713)
+    private const float HoleNearM = 3f;                     // DON'T SOAK from this far outside the edge
+    private const int   HoleStacks = 4;                     // Dark Corrosion per hit
+    private const float HoleHitR = 17f;                     // victim → its hole: 14–16 m measured (they run, positions lag)
+    private const long  HoleEarlyMs = 250;                  // earliest hit = spawn + 3.0 s (20 holes)
+    private const long  HoleSameHitMs = 800;                // victims of one shot arrive within this
+    private const long  HoleRevertMs = 4_500;               // a fired hole is gone 3.0–3.3 s later; still there = wrong match
+    private const long  HoleForgetMs = 1_000;               // dummy missing this long = despawned
+    private const float DownMoveM = 3f;                     // a 10-stack body that moved this far = that player is up again // EST
 
     /// <summary>Developer log sink ([MechPolar] lines) — null when the diagnostics gate is off.</summary>
     public Action<string>? Log;
@@ -51,6 +72,7 @@ internal sealed partial class PolarNight
     public void Reset()
     {
         ResetCorrosion();
+        ResetHoles();
         ClearOut();
         Active = false;
     }
@@ -68,6 +90,7 @@ internal sealed partial class PolarNight
         Index();
         CorrosionRules();
         AnnihilationRules();
+        HoleRules();
         EndOut();
     }
 

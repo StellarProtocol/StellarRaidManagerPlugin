@@ -145,6 +145,7 @@ internal sealed partial class MechanicCalloutTracker
         TwilightMoveAct = -1; TwilightPacMark = 0;
         Wheel.Active = false;
         ClearMidnightCards();
+        DetachPolarHits();                       // callouts off / left the raid: no combat handler (Polar.Holes.cs)
     }
 
     private void TeLog(string msg) => McDiag.Info($"[MechTwilight] {MjClock()} {msg}");

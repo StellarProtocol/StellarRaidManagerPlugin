@@ -5,7 +5,7 @@ namespace Stellar.RaidManager;
 
 // Twilight's Edge Phase III "Lampsis: Polar Night" — the LIVE side of the rules in Mechanics/Polar (spec SPEC_polar_night.md).
 // As MechanicCalloutTracker.Midnight.cs: one MsFrame per scan (≈ 5 Hz) from this tracker's own inputs — players + the rule
-// config ids (PolarNight.Bases, in the Twilight SceneDef), the scan's rule buffs with their start converted once
+// config ids (PolarNight.Bases, in the Twilight SceneDef) + the black hole dummies (Polar.Holes.cs), the scan's rule buffs with their start converted once
 // (StableTickFromServer − bias, 0 = not convertible yet), self = the local player, clock = Environment.TickCount64. Core
 // death = HP 0 (BcBossHpZero, framework vitals). Phases I / II pay one entity loop.
 // Outputs: rows → Upsert (Detail + the MsRow extras), cards → the shared MsCard slots, map → MsRegion.
@@ -18,12 +18,13 @@ internal sealed partial class MechanicCalloutTracker
     private static readonly HashSet<int> PnBaseSet = new(PolarNight.Bases), PnBuffSet = new(PolarNight.BuffIds);
     private Action<string>? _pnLog;
 
-    private void ResetPolar() => _pn.Reset();
+    private void ResetPolar() { _pn.Reset(); DetachPolarHits(); }
 
     // TwilightRows (Rules.Twilight.cs), after MidnightRows — which has just published or cleared the shared card slots.
     private void PolarRows(long now)
     {
-        if (!FillPolarFrame(now)) { if (_pn.Active) _pn.Reset(); return; }
+        if (!FillPolarFrame(now)) { if (_pn.Active) _pn.Reset(); DetachPolarHits(); return; }
+        AttachPolarHits();                                   // Polar.Holes.cs
         _pn.Log = McDiag.Logs ? (_pnLog ??= s => McDiag.Info($"[MechPolar] {MjClock()} {s}")) : null;
         _pn.Tick(_pnFrame);
         foreach (var r in _pn.Rows) PnUpsert(r, r.Start);
@@ -34,7 +35,7 @@ internal sealed partial class MechanicCalloutTracker
     {
         long dur = r.End > r.Start ? r.End - r.Start : 0;
         var a = Upsert(r.Key, PnGroup, r.Label, r.Color, r.Order, 0, dur, dur > 0 ? startTick : 0);
-        a.Detail = r.Detail; a.Outline = r.Outline; a.Seg = r.Seg;
+        a.Detail = r.Detail; a.Outline = r.Outline; a.Seg = r.Seg; a.Bar = r.Bar; a.Right = r.Right;
     }
 
     private bool FillPolarFrame(long now)
@@ -45,14 +46,18 @@ internal sealed partial class MechanicCalloutTracker
         f.Name = _msName ??= NameFor;
         long local = _services.CombatSnapshot.LocalEntityId.Value;
         bool boss = false;
+        FillPolarEvents(f);                                  // black hole casts / hits (Polar.Holes.cs)
+        bool holes = _pn.Holes.Count > 0 || _pnNewHoles.Count > 0;
         foreach (var e in _ents.Values)
         {
-            if (!e.IsPlayer && !PnBaseSet.Contains(e.MonsterId)) continue;
+            long own = 0;
+            if (!e.IsPlayer && !PnBaseSet.Contains(e.MonsterId) && !PnHoleEnt(e, out own)) continue;
             bool core = !e.IsPlayer && PolarNight.IsCore(e.MonsterId);
             boss |= core || (!e.IsPlayer && e.MonsterId == PolarNight.Caster);
             if (e.IsPlayer && local != 0 && (e.Uuid >> 16) == (local >> 16)) f.Self = e.Uuid;   // the scan's uuid (no isClient bit)
             f.Ents.Add(new MsEnt { Uuid = e.Uuid, Base = e.IsPlayer ? 0 : e.MonsterId, IsPlayer = e.IsPlayer, HasPos = e.HasPos,
-                                   X = e.Pos.x, Z = e.Pos.z, Yaw = e.Facing, Dead = core ? BcBossHpZero(e) : e.IsDead });
+                                   X = e.Pos.x, Z = e.Pos.z, Yaw = e.Facing, Dead = core ? BcBossHpZero(e) : e.IsDead,
+                                   Own = own, Tank = holes && e.IsPlayer && PnIsTank(e.Uuid, local) });
         }
         if (!boss) return false;
         foreach (var b in _buffs)

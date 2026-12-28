@@ -7,7 +7,7 @@ namespace Stellar.RaidManager;
 // not allocate per tick (Plugin-Performance-Rules §2).
 internal sealed partial class PolarNight
 {
-    internal const int CYellow = 0, CRed = 3;               // MechanicCalloutData.Palette slots
+    internal const int CYellow = 0, CRed = 3, CWhite = 14, CPurple = 16, CSoak = 19, CSpent = 20;   // MechanicCalloutData.Palette slots
 
     public readonly List<MsRow>   Rows   = new();
     public readonly List<MsCard>  Cards  = new();           // lowest Prio first
@@ -21,7 +21,7 @@ internal sealed partial class PolarNight
     {
         ClearOut();
         string? lang = McText.Loc?.Language;
-        if (lang != _lang) { _lang = lang; _f2.Clear(); _fs.Clear(); _names.Clear(); }
+        if (lang != _lang) { _lang = lang; _f1.Clear(); _f2.Clear(); _f3.Clear(); _fs.Clear(); _names.Clear(); }
     }
 
     private void EndOut()
@@ -40,29 +40,40 @@ internal sealed partial class PolarNight
     {
         if (!_rowPool.TryGetValue(key, out var r)) _rowPool[key] = r = new MsRow { Key = key };
         r.Label = label; r.Color = color; r.Order = order; r.Start = start; r.End = end; r.Detail = detail;
-        r.Seg = -1; r.Outline = -1;                         // extras: set by the caller per tick
+        r.Seg = -1; r.Outline = -1; r.Bar = -1f; r.Right = "";   // extras: set by the caller per tick
         Rows.Add(r);
         return r;
     }
 
     // Every approved Polar Night card is red. Caption (the card's small top line) = the boss phase; the prototypes' inline
     // "n s" is the card's timer column, as on the Midnight Sun cards. End ≤ Start = no timer.
-    private void Card(string key, int prio, string headline, string line, long start = 0, long end = 0)
+    private void Card(string key, int prio, string headline, string line, long start = 0, long end = 0, bool now = false)
     {
         if (!_cardPool.TryGetValue(key, out var c)) _cardPool[key] = c = new MsCard { Key = key, Color = CRed, Danger = true };
-        c.Prio = prio; c.Caption = L("rm.mech.n.polarNight"); c.Headline = headline; c.Line = line; c.Start = start; c.End = end;
+        c.Prio = prio; c.Caption = L("rm.mech.n.polarNight"); c.Headline = headline; c.Line = line; c.Start = start; c.End = end; c.Now = now;
         Cards.Add(c);
     }
 
     private void Circle(float x, float z, float r, int color, float fill) =>
         Shapes.Add(new MsShape { Kind = MsShapeKind.Circle, X = x, Z = z, R = r, Color = color, Fill = fill, Clip = true });
 
+    /// <summary>px = outline width (−1 = fill only).</summary>
+    private void Circle(float x, float z, float r, int color, float fill, float px, bool dashed = false) =>
+        Shapes.Add(new MsShape { Kind = MsShapeKind.Circle, X = x, Z = z, R = r, Color = color, Fill = fill, W = px, Dashed = dashed, Clip = true });
+
     // ── Localized text caches ───────────────────────────────────────────────────────────────────────────────────────
+    private readonly Dictionary<(string, int), string> _f1 = new();
+    private readonly Dictionary<(string, int, int, int), string> _f3 = new();
     private readonly Dictionary<(string, int, int), string> _f2 = new();
     private readonly Dictionary<(string, string), string> _fs = new();
     private readonly Dictionary<long, string> _names = new();
 
     private static string L(string key) => McText.L(key);
+
+    private string F1(string key, int a) => _f1.TryGetValue((key, a), out var s) ? s : _f1[(key, a)] = McText.F(key, a);
+
+    private string F3(string key, int a, int b, int c) =>
+        _f3.TryGetValue((key, a, b, c), out var s) ? s : _f3[(key, a, b, c)] = McText.F(key, a, b, c);
 
     private string F2(string key, int a, int b) => _f2.TryGetValue((key, a, b), out var s) ? s : _f2[(key, a, b)] = McText.F(key, a, b);
 
