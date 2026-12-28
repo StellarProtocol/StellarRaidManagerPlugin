@@ -46,7 +46,7 @@ internal sealed partial class PolarNight
     }
 
     // Card order, lowest first (the HUD shows two): what kills now, then what pushes you out, then the stack advice.
-    private const int PSword = 0, PAnni = 1, PAnniAway = 2, PFan = 3, PRing = 4, PHole = 5, PHoleWait = 6, PCorLight = 7, PCorKill = 8, PLight = 9, PBait = 10;
+    private const int PSword = 0, PAnni = 1, PAnniAway = 2, PHole = 3, PHoleWait = 4, PFan = 5, PRing = 6, PCorLight = 7, PCorKill = 8, PLight = 9, PBait = 10;
 
     // Red unless Calm() follows. Caption (the card's small top line) = the boss phase; the prototypes' inline
     // "n s" is the card's timer column, as on the Midnight Sun cards. End ≤ Start = no timer.

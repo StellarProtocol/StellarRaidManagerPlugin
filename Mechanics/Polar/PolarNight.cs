@@ -130,7 +130,7 @@ internal sealed partial class PolarNight
         AnnihilationRules();
         HoleRules();
         ReadWarns();
-        SwordRules();                                       // before the moons: a sword target gets no RING ON YOU
+        SwordRules();                                       // before the moons: a sword target gets no FAN / RING ON YOU
         MoonRules();
         SwordMarks();                                       // over the moons' fans and rings
         CorrosionKillCard();                                // after the moons: their LIGHT FAN card replaces it

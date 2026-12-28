@@ -10,6 +10,7 @@ internal sealed partial class PolarNight
 {
     // The patch outline, built once per pair of moons (world x,z pairs, MsShape.Pts) + its middle = the guide's end.
     private float[]? _patch;
+    private bool  _patchCut;                                // a sword fan about to land covers it: not safe, not drawn
     private long  _patchA, _patchB;
     private float _patchX, _patchZ;
     private const int PatchSteps = 8;                       // points per side
@@ -31,7 +32,7 @@ internal sealed partial class PolarNight
             if (m.Volleys < FanVolleys && (!locked || InFan(0f, 0f, m.X, m.Z, next, FanR + 1f, FanHalf)))
                 Fan(m.X, m.Z, next, FanR, FanHalf, c, 0f, 1.5f, true, faint: true);
         }
-        if (live && _patch != null)
+        if (live && _patch != null && !_patchCut)
             Shapes.Add(new MsShape { Kind = MsShapeKind.Poly, Pts = _patch, Color = CSoak, Fill = 0.38f, W = 2.5f });
         foreach (var m in Moons)
         {
@@ -39,7 +40,7 @@ internal sealed partial class PolarNight
             Shapes.Add(new MsShape { Kind = MsShapeKind.Circle, X = m.X, Z = m.Z, R = MoonR, Color = m.Light ? CYellow : CPurple, Fill = 1f, W = -1f });
             Shapes.Add(new MsShape { Kind = MsShapeKind.Circle, X = m.X, Z = m.Z, R = MoonR, Color = CWhite, W = 1.5f });
         }
-        if (_guide && live && _patch != null) Guide(_patchX, _patchZ);
+        if (_guide && live && _patch != null && !_patchCut) Guide(_patchX, _patchZ);
     }
 
     private void Fan(float x, float z, float yaw, float r, float half, int color, float fill, float px, bool dashed, bool faint = false)

@@ -24,13 +24,14 @@ internal sealed partial class PolarNight
     }
 
     internal readonly List<Sword> Swords = new();
-    private bool  _swordOnMe;                               // a live sword aims at the viewed player: no RING ON YOU
+    private bool  _swordOnMe;                               // a live sword aims at the viewed player: no FAN / RING ON YOU
     private bool  _swordRun;                                // SWORD FAN card is up
+    private int   _swordMiddle;                             // live swords whose fan goes through the middle
     private Sword? _swordTurn;                              // TURN THE SWORD: this one
     private float _runX, _runZ;                             // where the SWORD FAN line goes
     private bool  _runOk;
 
-    private void ResetSwords() { Swords.Clear(); _swordOnMe = _swordRun = _runOk = false; _swordTurn = null; }
+    private void ResetSwords() { Swords.Clear(); _swordOnMe = _swordRun = _runOk = false; _swordTurn = null; _swordMiddle = 0; }
 
     private Sword? SwordOf(long uuid)
     {
@@ -54,7 +55,7 @@ internal sealed partial class PolarNight
 
     private void SwordRules()
     {
-        _swordOnMe = _swordRun = false; _swordTurn = null;
+        _swordOnMe = _swordRun = false; _swordTurn = null; _swordMiddle = 0;
         foreach (var c in _f.Casts) if (c.Skill == CSword) SwordSeen(c.Caster, c.Tick, true);
         if (Swords.Count == 0) return;
         Sword? first = null, bait = null; int live = 0, middle = 0;
@@ -73,12 +74,26 @@ internal sealed partial class PolarNight
             _swordOnMe = true;
             if (!s.Middle) bait = s; else if (_now < s.FreezeAt) _swordTurn = s;
         }
+        _swordMiddle = middle;
         if (live == 0) { _runOk = false; return; }
         if (_now < first!.HitAt)
             Row("pn:sword", L("rm.mech.pn.n.swords"), middle > 0 ? CRed : CSoak, 403, first.Cast, first.HitAt,
-                middle > 1 ? F1("rm.mech.pn.sword.many", middle) : L(middle == 1 ? "rm.mech.pn.sword.one" : "rm.mech.pn.sword.out"));
+                middle > 0 ? SwordsMiddle(middle) : L("rm.mech.pn.sword.out"));
         SwordCards(bait);
         SwordFans();
+    }
+
+    private string SwordsMiddle(int n) => n > 1 ? F1("rm.mech.pn.sword.many", n) : L("rm.mech.pn.sword.one");
+
+    /// <summary>A sword fan in its last seconds covers any corner of this outline (world x,z pairs).</summary>
+    private bool SwordOver(float[] pts)
+    {
+        foreach (var s in Swords)
+        {
+            if (!SwordLive(s) || _now < s.HitAt - SwordSolidMs) continue;
+            for (int i = 0; i + 1 < pts.Length; i += 2) if (InFan(pts[i], pts[i + 1], s.X, s.Z, s.Yaw, SwordR, SwordHalf)) return true;
+        }
+        return false;
     }
 
     private void Aim(Sword s)

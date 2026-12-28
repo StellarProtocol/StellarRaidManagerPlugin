@@ -95,9 +95,9 @@ internal static partial class Polar
 
     private static void SwordCases()
     {
-        const long me = (1L << 16) | 640, ally = (2L << 16) | 640, n = (7L << 16) | 704, s = (8L << 16) | 704, lu = (5L << 16) | 64;
+        const long me = (1L << 16) | 640, ally = (2L << 16) | 640, n = (7L << 16) | 704, s = (8L << 16) | 704, lu = (5L << 16) | 64, da = (6L << 16) | 64; long seq = 0;
         var pn = new PolarNight(); var f = new MsFrame { Self = me, Name = u => u == me ? "Me" : "Player A" };
-        void Tick(long now, float x, float z, float ny, float sy, bool dead = false, int stacks = 0, float ax = 0f, float az = 5f, bool cast = false, long own = 0, bool ring = false)
+        void Tick(long now, float x, float z, float ny, float sy, bool dead = false, int stacks = 0, float ax = 0f, float az = 5f, bool cast = false, long own = 0, bool ring = false, bool moons = false)
         {
             f.Clear(); f.Now = now; f.SelfHp = 300_000;
             f.Ents.Add(new MsEnt { Uuid = 9, Base = PolarNight.Core, HasPos = true });
@@ -111,6 +111,13 @@ internal static partial class Polar
             {
                 f.Ents.Add(new MsEnt { Uuid = lu, Base = PolarNight.LightMoon, HasPos = true, Z = 35f, Yaw = 0f });
                 f.Warns.Add(new MsWarn { Seq = now, Show = PolarNight.WRingLight, Host = lu, Tick = now, HasPos = true, Z = 35f, Yaw = 0f });
+            }
+            if (moons)
+            {
+                f.Ents.Add(new MsEnt { Uuid = lu, Base = PolarNight.LightMoon, HasPos = true, X = -35f, Yaw = 90f });
+                f.Ents.Add(new MsEnt { Uuid = da, Base = PolarNight.DarkMoon, HasPos = true, Z = -35f, Yaw = 0f });
+                foreach (var w in new[] { (PolarNight.WFanLight, lu, -35f, 0f, 90f), (PolarNight.WFanDark, da, 0f, -35f, 0f) })
+                    f.Warns.Add(new MsWarn { Seq = ++seq, Show = w.Item1, Cat = 1, Host = w.Item2, Tick = now, HasPos = true, X = w.Item3, Z = w.Item4, Yaw = w.Item5 });
             }
             pn.Tick(f);
         }
@@ -153,6 +160,23 @@ internal static partial class Polar
         Case("frozen: too late to turn", !Card("sword:turn") && Card("sword:fan") && Baits() == 0);
         Tick(11_800, 2f, -25f, 180f, 22f);
         Case("after the hit", pn.Rows.Count == 0 && pn.Cards.Count == 0 && pn.Shapes.Count == 0);
+        // Moon fans at the same time: the green patch lies around (4.8, 4.8).
+        bool Patch() => pn.Shapes.Any(q => q.Kind == MsShapeKind.Poly);
+        string MoonDetail() => pn.Rows.FirstOrDefault(r => r.Key == "pn:moon")?.Detail ?? "";
+        pn.Reset();
+        Tick(1000, -5f, -5f, 180f, 0f, cast: true);
+        Tick(7400, -5f, -5f, 180f, 0f, moons: true);
+        Case("moon fan, 4.1 s left", Patch() && Card("fan") && MoonDetail().Contains("always safe"));
+        Tick(7600, -5f, -5f, 180f, 0f, moons: true);
+        Case("patch under 2 swords", !Patch() && !Card("fan") && Card("sword:fan") && MoonDetail().StartsWith("2 "));
+        Tick(7700, -5f, -5f, 180f, 180f, moons: true);
+        Case("patch under 1 sword", !Patch() && !Card("fan") && MoonDetail().StartsWith("1 "));
+        Tick(7800, -5f, -5f, 0f, 180f, moons: true);
+        Case("both outward: patch back", Patch() && Card("fan") && MoonDetail().Contains("always safe"));
+        pn.Reset();
+        Tick(1000, 2f, -25f, 180f, 180f, cast: true);
+        Tick(5000, -0.5f, -33.5f, 180f, 180f, moons: true);
+        Case("bait inside a moon fan", !Card("fan") && Card("sword:bait"));
         pn.Reset();
         Tick(1000, 2f, -25f, 180f, 22f, stacks: 10, cast: true);
         Tick(3000, 2f, -25f, 180f, 22f);

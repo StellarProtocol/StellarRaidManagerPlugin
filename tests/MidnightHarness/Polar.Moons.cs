@@ -60,12 +60,12 @@ internal static partial class Polar
         var spans = d.Of(PolarNight.LightMoon).Select(m => (From: m.SpawnT - 20_000, To: Math.Min(m.DespawnT, d.DurationMs) + 2000)).ToArray();
         var volleys = new List<(int T, long Moon)>();
         var moons = new List<string>();
-        int fanT = 0, ringT = 0, lightT = 0, green = 0, inGreen = 0, checkedHits = 0; float worst = 0f;
+        int fanT = 0, ringT = 0, lightT = 0, cutT = 0, green = 0, inGreen = 0, checkedHits = 0; float worst = 0f;
         foreach (var p in d.Players)
         {
             var src = new MsReplaySource(d) { ViewAs = p.Uuid };
             var pn = new PolarNight(); var f = new MsFrame();
-            var mine = hits.Where(h => h.Target == p.Uuid).ToList(); int hi = 0, ten = -1;
+            var mine = hits.Where(h => h.Target == p.Uuid).ToList(); int hi = 0, ten = -1; float[]? green0 = null;
             var cors = d.MsBuffs.Where(b => b.Target == p.Uuid && b.Id == PolarNight.BCorrosion).ToArray();
             for (int t = 0; t <= d.DurationMs; t += 100)
             {
@@ -81,6 +81,10 @@ internal static partial class Polar
                     }
                 bool pos = p.TrySample(t, out float x, out _, out float z, out _);
                 var patch = pn.Shapes.FirstOrDefault(s => s.Kind == MsShapeKind.Poly).Pts;
+                if (patch != null) green0 = patch;              // the last one drawn, to know what a sword covers
+                var near = pn.Swords.Where(s => t >= s.Cast + 6500 && t < s.Cast + 10_700).ToList();
+                bool cut = pn.Moons.Count == 2 && green0 != null && near.Any(s => Enumerable.Range(0, green0.Length / 2)
+                           .Any(i => Far(s.X, s.Z, green0[2 * i], green0[2 * i + 1]) <= 60f && Off(Dir(s.X, s.Z, green0[2 * i], green0[2 * i + 1]) - s.Yaw) <= 60f));
                 var cor = cors.LastOrDefault(b => b.Start <= t && t < b.End);
                 if (cor.Layer >= 10) ten = t;
                 bool up = t >= p.SpawnT && t < p.DespawnT && pos && !p.DeadAt(t, out _) && !(ten >= 0 && t - ten < 15_000);
@@ -111,7 +115,14 @@ internal static partial class Polar
                         && !(w.Show == PolarNight.WFanLight && clears))
                         wantFan |= Far(mx, mz, x, z) <= 35.5f && Off(Dir(mx, mz, x, z) - yaw) <= 45f;
                 foreach (var w in rings) if (w.T <= t && t < w.T + 2150 && up) wantRing |= Far(w.PX, w.PZ, x, z) > 45f;
-                if (pn.Swords.Any(s => s.Target == p.Uuid && t < s.Cast + 10_700)) wantRing = false;   // baiting a sword (Polar.Swords.cs checks the target)
+                if (pn.Swords.Any(s => s.Target == p.Uuid && t < s.Cast + 10_700)) wantFan = wantRing = false;   // baiting a sword (Polar.Swords.cs checks the target)
+                if (cut)
+                {
+                    cutT++; wantFan = false;
+                    Expect(patch == null, $"{T(t)} {p.Name}: green patch drawn under a sword fan");
+                    var mr = pn.Rows.FirstOrDefault(r => r.Key == "pn:moon");
+                    Expect(mr == null || !mr.Detail.Contains("always safe"), $"{T(t)} {p.Name}: row still says {mr?.Detail}");
+                }
                 string at = $"{T(t)} {p.Name}";
                 bool fan = pn.Cards.Any(c => c.Key == "pn:fan"), ring = pn.Cards.Any(c => c.Key == "pn:ring"), light = pn.Cards.Any(c => c.Key == "pn:light");
                 Expect(fan == wantFan, $"{at}: FAN ON YOU {fan}, expected {wantFan}");
@@ -124,7 +135,7 @@ internal static partial class Polar
             }
         }
         Console.WriteLine($"# moons: {checkedHits} recorded fan / ring hits, worst {worst:0.00} m outside the drawn shape; green patch {green} living player ticks, {inGreen} hits; " +
-                          $"FAN ON YOU {fanT / 10f:0.0} s, RING ON YOU {ringT / 10f:0.0} s, LIGHT FAN {lightT / 10f:0.0} s (all players)");
+                          $"FAN ON YOU {fanT / 10f:0.0} s, RING ON YOU {ringT / 10f:0.0} s, LIGHT FAN {lightT / 10f:0.0} s, patch under a sword fan {cutT / 10f:0.0} s (all players)");
         var sets = volleys.GroupBy(v => v.Moon).Select(g => g.Select(v => v.T).OrderBy(v => v).ToArray()).ToList();
         foreach (var s in sets) Console.WriteLine("    volley hits at " + string.Join(", ", s.Select(v => T(v).Trim())));
         if (d.Path.Contains("20261228_194707"))

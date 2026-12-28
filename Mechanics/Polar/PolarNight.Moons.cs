@@ -14,6 +14,8 @@ namespace Stellar.RaidManager;
 //   LIGHT FAN with stacks: it clears Dark Corrosion → yellow on the map; above SafeHp no FAN ON YOU for it, and from
 //     CorDanger stacks a yellow LIGHT FAN card instead, which also takes the place of the red "next hit can kill" card.
 //     HP unknown = treated as low.
+//   TWIN SWORDS   while a sword fan in its last seconds covers the green patch, the patch is not safe: not drawn, no FAN ON YOU
+//     (it sends you there), and the row says what the swords do. A player a sword aims at gets no FAN / RING ON YOU either.
 internal sealed partial class PolarNight
 {
     internal sealed class Moon
@@ -33,7 +35,7 @@ internal sealed partial class PolarNight
     private long _warnSeq = -1;
     private bool _lightCard, _guide;                        // LIGHT FAN card is up · FAN / RING ON YOU wants the green guide (not next to SWORD FAN's own line)
 
-    private void ResetMoons() { Moons.Clear(); _warnSeq = -1; _lightCard = _guide = false; _patch = null; _patchA = _patchB = 0; }
+    private void ResetMoons() { Moons.Clear(); _warnSeq = -1; _lightCard = _guide = _patchCut = false; _patch = null; _patchA = _patchB = 0; }
 
     private void ReadWarns()
     {
@@ -95,6 +97,7 @@ internal sealed partial class PolarNight
             if (!m.Orbit && Dist2(m.X, m.Z, m.SX, m.SZ) > MoonMovedM * MoonMovedM) { m.Orbit = true; Log?.Invoke($"{(m.Light ? "light" : "dark")} moon orbits"); }
         }
         BuildPatch();
+        _patchCut = _patch != null && SwordOver(_patch);
         MoonRow();
         MoonCards();
         MoonMap();
@@ -132,7 +135,7 @@ internal sealed partial class PolarNight
         }
         if (next == long.MaxValue || next <= _now) return;
         Row("pn:moon", L("rm.mech.pn.n.moons"), CRed, 405, next - FanPeriodMs, next,
-            light && HasStacks ? L("rm.mech.pn.moon.clears") : _patch != null ? L("rm.mech.pn.moon.green") : "");
+            light && HasStacks ? L("rm.mech.pn.moon.clears") : _patchCut ? SwordsMiddle(Math.Max(1, _swordMiddle)) : _patch != null ? L("rm.mech.pn.moon.green") : "");
     }
 
     private void MoonCards()
@@ -142,7 +145,7 @@ internal sealed partial class PolarNight
         foreach (var m in Moons)
         {
             if (!m.HasPos) continue;
-            if (FanLocked(m) && !(m.Light && LightIsSafe) && InFan(_sx, _sz, m.X, m.Z, m.Yaw, FanCardR, FanHalf)) fan = m;
+            if (!_swordOnMe && !_patchCut && FanLocked(m) && !(m.Light && LightIsSafe) && InFan(_sx, _sz, m.X, m.Z, m.Yaw, FanCardR, FanHalf)) fan = m;
             if (!_swordOnMe && RingLive(m) && Dist2(_sx, _sz, m.X, m.Z) > RingIn * RingIn) ring = m;
             if (m.Light && LightIsSafe && _corN >= CorDanger && (FanLocked(m) || FanAiming(m))
                 && FanDist(_sx, _sz, m.X, m.Z, FanLocked(m) ? m.Yaw : m.NextYaw, FanR, FanHalf) <= LightNearM) near = m;
