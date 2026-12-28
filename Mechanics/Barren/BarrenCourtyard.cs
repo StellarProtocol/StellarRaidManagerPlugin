@@ -99,7 +99,7 @@ internal sealed partial class BarrenCourtyard
     private const long  HsHitMs = 15_000;                   // cast 470119 → raid hit 884631 / 884633: +15.1 / +14.9 s (2 runs)
     private const long  HsNoCastMs = 10_000;                // DBM-only phase: no cast / hit buffs / pools this long past the
                                                             // estimated hit → the phase closes // EST
-    private const long  HsPulseMs = 7_500;                  // EST: first raid pulse at cast + 7.9/8.1 s (2 runs), minus a margin
+    private const long  HsPulseMs = 6_400;                  // first raid pulse at cast + 6.3-6.5 s (4 recordings, damage events)
                                                             // (pulses repeat ~1.5 s until the hit) → card + row count to it
     private const long  HsRowLeadMs = 10_000;               // the pre-hit row shows only this close to the first pulse (user
                                                             // decision 12-22: the DBM push alone is ~24 s ahead = too early)

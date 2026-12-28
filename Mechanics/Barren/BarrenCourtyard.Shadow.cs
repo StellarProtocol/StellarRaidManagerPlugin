@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Stellar.RaidManager;
 
 // 4 HRUGA'S SHADOW (approved barren-hruga-shadow-APPROVED.html, option A): the game's DBM countdown 47011901 (15 s) → the
-// boss casts 470119 (1.5–4 s after the countdown ends) → raid-wide damage PULSES from cast + 7.9–8.1 s, every ~1.5 s (~57 %
+// boss casts 470119 (1.5–4 s after the countdown ends) → raid-wide damage PULSES from cast + 6.3–6.5 s, every ~1.5 s (~57 %
 // HP each) → raid hit 884631 + freeze 884633 on everyone at cast + 15 s (the pulses stop, the orb phase starts). At the
 // hit the boss gets a shield (AttrShieldList) and Emergence 884636 (−1 % damage taken per stack, starts at 99); 4 energy balls (884640 dummies) each follow a player
 // (884641 fired by the ball) and must be walked into one of the 4 Engram pools (884642 dummies; the pool casts 470121 when
