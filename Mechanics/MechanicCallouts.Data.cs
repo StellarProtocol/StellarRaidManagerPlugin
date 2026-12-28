@@ -54,7 +54,8 @@ internal static class MechanicCalloutData
     internal const int BaseSlots = 12, BlueSlot = 12, CyanSlot = 13, IceSlot = 14, WaterSlot = CyanSlot, GreySlot = 15,
                        PurpleSlot = 16,   // = MidnightSun.CPurple (literal there)
                        InkSlot = 17, SilverSlot = 18,   // Barren Courtyard black puddle fill / its light rim (= BarrenCourtyard.CInk / CSilver)
-                       SoakSlot = 19, SpentSlot = 20;   // Polar Night black holes (= PolarNight.CSoak / CSpent)
+                       SoakSlot = 19, SpentSlot = 20,   // Polar Night black holes (= PolarNight.CSoak / CSpent)
+                       CalmBlueSlot = 21;   // = PolarNight.CBlue
     internal static readonly ColorRgba[] Palette =
     {
         Rgb(0xFACC15), // 0 yellow
@@ -78,6 +79,7 @@ internal static class MechanicCalloutData
         Rgb(0xD4D4D8), // 18 SilverSlot             light grey — the black puddle rim / its dashed carrier circle; objects only
         Rgb(0x4ADE80), // 19 SoakSlot               light green — black hole with a tank in it (approved Polar Night prototype)
         Rgb(0x8A8194), // 20 SpentSlot              dim grey — black hole already fired; objects only
+        Rgb(0x38BDF8), // 21 CalmBlueSlot           sky blue — calm on-me card (approved YOU BAIT THIS SWORD); never on the map (= teammates)
     };
 
     // 0xRRGGBB → opaque ColorRgba (explicit floats; avoids depending on FromHex's byte order).

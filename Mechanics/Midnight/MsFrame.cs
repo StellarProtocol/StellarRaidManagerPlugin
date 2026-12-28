@@ -40,6 +40,7 @@ internal struct MsWarn
     public long  Seq, Show, Host, Tick;
     public bool  HasPos;
     public float X, Z, Yaw;
+    public int   Cat;                  // the warning's category id (Polar Night: fan 0 = aiming, 1 = locked; ring 0, collision 1)
 }
 
 /// <summary>A monster / dummy skill cast with the caster's pose at the cast (Seq: as MsWarn).</summary>
@@ -59,6 +60,7 @@ internal sealed class MsFrame
 {
     public long Now;                   // source clock (ms)
     public long Self;                  // the "on you" player's uuid (live: the local player; replay: View as), 0 = none
+    public long SelfHp = -1;           // that player's HP, -1 = unknown (filled for Polar Night only)
     public bool Replay;                // replay frame (logs say so)
     public readonly List<MsEnt>  Ents  = new();
     public readonly List<MsBuff> Buffs = new();
@@ -67,7 +69,7 @@ internal sealed class MsFrame
     public readonly List<MsHit>  Hits  = new();   // recent black hole hits (Polar Night), same rule
     public Func<long, string>? Name;              // player display name (cached by the source)
 
-    public void Clear() { Ents.Clear(); Buffs.Clear(); Warns.Clear(); Casts.Clear(); Hits.Clear(); }
+    public void Clear() { SelfHp = -1; Ents.Clear(); Buffs.Clear(); Warns.Clear(); Casts.Clear(); Hits.Clear(); }
 }
 
 /// <summary>Fills a frame. Live and replay implementations.</summary>
@@ -120,17 +122,20 @@ internal enum MsShapeKind : byte
                 // Clip = cut to the Barren arena circle (near/far hit areas — the far one is "everything but the hole")
     Line,       // X,Z → X2,Z2 (world), W = stroke px (0 → 2), Dashed (Barren Courtyard partner / same-colour lines);
                 // Fill ≥ 0.8 = strong (0.85 alpha), Ghost = dim (0.3), else the plain 0.5 line
+    Poly,       // Pts = world x,z pairs, filled + outlined (Polar Night green safe patch)
+    Sword,      // X,Z sword marker, tip down (fixed px size, screen-upright)
 }
 
 /// <summary>One minimap mark (world coordinates; the tracker turns it into a MinimapRegion).</summary>
 internal struct MsShape
 {
     public MsShapeKind Kind;
-    public float X, Z, R, W, L, Yaw, Half, Scale;   // Circle: W = outline px (0 → 2, −1 = fill only)
+    public float X, Z, R, W, L, Yaw, Half, Scale;   // Circle: W = outline px (0 → 2, −1 = fill only); Fan / Poly: outline px (0 → 2)
     public float RIn, X2, Z2;          // Ring inner radius · Line end (Barren Courtyard)
     public float Fill;                 // fill alpha (0 = none)
     public int   Color;                // palette slot (MechanicCalloutData.SlotColor)
     public bool  Dashed, Clip, Faint;  // dashed outline · clip to the arena circle · 0.7 alpha outline (prototype)
     public bool  Ghost;                // 0.35 alpha outline: a hidden reminder (yellow circles under 829643)
     public string? Label;
+    public float[]? Pts;               // Poly: world x,z pairs, never changed once handed out
 }

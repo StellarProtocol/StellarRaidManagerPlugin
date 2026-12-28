@@ -72,13 +72,15 @@ internal sealed partial class MechanicMinimapPainter
     // step came out ~0, `t += seg` stopped changing `t`, and `while (t < len)` spun forever on the main thread. Now the
     // state is explicit (on/off + remaining run length, carried across edges), a run under DashEps counts as finished,
     // and every edge has a hard iteration cap.
-    private void DashedOutline(int n, float w, float dash, float gap, ColorRgba c)
+    // off (optional): off[i] = leave the edge into vertex i out (a clipped fan's wall side, .Midnight.cs MsFanClipPoly).
+    private void DashedOutline(int n, float w, float dash, float gap, ColorRgba c, bool[]? off = null)
     {
         if (!(dash > DashEps) || !(gap > DashEps) || !float.IsFinite(dash + gap)) return;   // !(x > e) also rejects NaN
         bool on = true;
         float left = dash;   // remaining length of the current dash (on) or gap (off) run
         for (int i = 0, j = n - 1; i < n; j = i++)
         {
+            if (off != null && off[i]) continue;
             float sx = _poly[2 * j], sy = _poly[2 * j + 1], ex = _poly[2 * i], ey = _poly[2 * i + 1];
             float dx = ex - sx, dy = ey - sy, len = MathF.Sqrt(dx * dx + dy * dy);
             if (!(len >= DashEps) || !float.IsFinite(len)) continue;
