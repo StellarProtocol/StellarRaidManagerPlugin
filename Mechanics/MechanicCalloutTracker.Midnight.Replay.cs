@@ -38,6 +38,7 @@ internal sealed partial class MechanicCalloutTracker
         {
             ReplayOwnsOutput = true;
             ClearOutput();
+            _cardChime.Reset();
             if (McDiag.Logs) McDiag.Info("[MechMidnight] replay callouts ON (the list / cards follow the recording)");
         }
         ReplayTag = tag;
@@ -90,6 +91,7 @@ internal sealed partial class MechanicCalloutTracker
         _rpMs = null; _rpMsSrc = null; _rpMsData = null;
         ClearOutput();
         ClearMidnightCards();
+        _cardChime.Reset();                                    // back to live: its first card chimes
         if (McDiag.Logs) McDiag.Info("[MechMidnight] replay callouts OFF (back to live)");
     }
 

@@ -159,6 +159,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
         {
             _tick?.Dispose(); _tick = null;
             ClearOutput();
+            _cardChime.Reset();
         }
         McBuffEffectPatch.Active = Recording;   // re-armed by the next poll in a supported scene (or kept for a recording)
     }
@@ -191,7 +192,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
     {
         _names.Clear(); _rows.Clear(); _ents.Clear(); _buffs.Clear(); _firstSeen.Clear(); _keyCache.Clear();
         ResetMonsterIds(); _mkDict = null; _casts.Clear(); _castState.Clear(); _entColor.Clear(); _mapValid = false;
-        ResetWide(); ResetOccurrences(); ResetPinballProbe(); ResetPinballBalls(); ResetExpiry(); ResetRing(); ResetFloor(); ResetCrystals(); ResetAimLines(); ResetSpinFan(); ResetMirror(); ResetMoonveil(); ResetTwilight(); ResetBarren();
+        ResetWide(); ResetOccurrences(); ResetPinballProbe(); ResetPinballBalls(); ResetExpiry(); ResetRing(); ResetFloor(); ResetCrystals(); ResetAimLines(); ResetSpinFan(); ResetMirror(); ResetMoonveil(); ResetTwilight(); ResetBarren(); _cardChime.Reset();
         ResetWarnDiag(); ResetCarrierMemory(); ResetDevScene();   // developer diagnostics (WarnDiag / Carriers / Readout)
         _raidArena = RaidArena.Kind.Unknown; ClearLocalDanger();
         McBuffEffectPatch.Clear();          // buff uuids are recycled across scenes (Buff-Tracking.md §8)
@@ -218,6 +219,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
         var pm = McPerf.Begin();
         _pollSeq++;                              // new poll → EntMgr() re-reads the singleton (FastReflection.cs)
         PollCore();
+        ObserveCardChime();                      // card chime: both card slots, once per finished poll (CardChime.cs)
         McPerf.End(McPerf.Poll, pm);
     }
 

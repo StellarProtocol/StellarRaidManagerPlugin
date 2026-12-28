@@ -12,8 +12,9 @@ namespace Stellar.RaidManager;
 /// would need interop arrays + a GameObject + main-thread calls), no COM, no device handles to leak; it plays through
 /// the default output in shared mode alongside the game, focus or not. SYNC on our own thread = the game thread never
 /// waits, and chimes never overlap (one at a time) — Mechanic-Callouts.md "Local audio playback".</para>
-/// <para><b>Queue policy:</b> at most one chime waiting (a burst of alerts collapses into the newest request), and
-/// plays start at least <see cref="MinGapMs"/> apart. Volume is baked into the WAV image per request.</para>
+/// <para><b>Gap policy:</b> a request within <see cref="MinGapMs"/> of the last accepted one is DROPPED, never played late: a
+/// burst of alerts is one chime (it used to be delayed, so bursts became a train of chimes one second apart). Volume is baked
+/// into the WAV image per request.</para>
 /// </summary>
 internal sealed class MechAudioPlayer : IDisposable
 {
@@ -30,7 +31,7 @@ internal sealed class MechAudioPlayer : IDisposable
     private readonly Thread _thread;
     private volatile bool _stop;
     private float? _pending;                 // volume of the waiting chime request (null = none)
-    private long _lastStart = -MinGapMs;
+    private long _lastAccepted = long.MinValue / 2;
 
     public MechAudioPlayer()
     {
@@ -40,7 +41,13 @@ internal sealed class MechAudioPlayer : IDisposable
 
     public void PlayChime(float volume)
     {
-        lock (_lock) _pending = Math.Clamp(volume, 0f, 1f);
+        long now = Environment.TickCount64;
+        lock (_lock)
+        {
+            if (now - _lastAccepted < MinGapMs) return;
+            _lastAccepted = now;
+            _pending = Math.Clamp(volume, 0f, 1f);
+        }
         _signal.Set();
     }
 
@@ -56,14 +63,12 @@ internal sealed class MechAudioPlayer : IDisposable
         while (!_stop)
         {
             float? vol;
-            lock (_lock) { vol = _pending; _pending = null; }
+            long asked;
+            lock (_lock) { vol = _pending; asked = _lastAccepted; _pending = null; }
             if (vol == null) { _signal.WaitOne(500); continue; }
             try
             {
-                long wait = MinGapMs - (Environment.TickCount64 - _lastStart);
-                if (wait > 0) Thread.Sleep((int)wait);
-                if (_stop) break;
-                _lastStart = Environment.TickCount64;
+                if (Environment.TickCount64 - asked >= MinGapMs) continue;   // the device blocked the last play that long: too late
                 PlaySound(BuildWav(ChimePcm, vol.Value), IntPtr.Zero, SndMemory | SndSync | SndNoDefault);
             }
             catch { /* no audio device / winmm failure: the banner still shows */ }
