@@ -99,6 +99,8 @@ internal sealed partial class MechanicCalloutTracker
             var r = MsRegion(s);
             if (s.Kind == MsShapeKind.Ring) { r.RInner = s.RIn; r.ClipR = PolarNight.ArenaR; }
             else if (s.Kind == MsShapeKind.Poly) r.Points = s.Pts;
+            else if (s.Kind == MsShapeKind.Dart) { r.X2 = s.X2; r.Z2 = s.Z2; }
+            else if (s.Kind == MsShapeKind.Text && s.R > 0f) { r.Style = 5; r.ROuter = s.R; }   // R m above the point on screen, kept in the map
             v.Regions.Add(r);
         }
     }

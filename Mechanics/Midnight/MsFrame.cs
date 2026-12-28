@@ -124,6 +124,8 @@ internal enum MsShapeKind : byte
                 // Fill ≥ 0.8 = strong (0.85 alpha), Ghost = dim (0.3), else the plain 0.5 line
     Poly,       // Pts = world x,z pairs, filled + outlined (Polar Night green safe patch)
     Sword,      // X,Z sword marker, tip down (fixed px size, screen-upright)
+    Arc,        // X,Z centre, R radius, Yaw = start bearing, Half = sweep (deg, − = counter-clockwise), W px: dashed path (Moon Crash)
+    Dart,       // X,Z → X2,Z2 straight arrow (Darkfall lights)
 }
 
 /// <summary>One minimap mark (world coordinates; the tracker turns it into a MinimapRegion).</summary>

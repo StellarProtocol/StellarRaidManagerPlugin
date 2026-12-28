@@ -100,6 +100,12 @@ internal sealed partial class MechanicMinimapPainter
             case MsShapeKind.Arrow:
                 MsArrow(reg.X, reg.Z, reg.ROuter, reg.StartDeg, reg.EndDeg, c);
                 return;
+            case MsShapeKind.Arc:
+                DashedArc(reg.X, reg.Z, reg.ROuter, reg.StartDeg, reg.EndDeg, c, K(2f * reg.HalfX));   // .Polar.cs
+                return;
+            case MsShapeKind.Dart:
+                DrawDart(reg, c);
+                return;
             case MsShapeKind.Ring:
             {
                 // Barren Courtyard wave ring (approved barren-voidscar-waves-APPROVED.html): filled band between RInner and
@@ -163,6 +169,7 @@ internal sealed partial class MechanicMinimapPainter
         }
         if (reg.HalfX > 0f)                                   // W set (Polar Night rings): only the hole's arc inside the arena, nothing along the wall
         {
+            if (dashed) { DashedHole(cx, cy, rIn, ox, oy, rc, c, K(2f * reg.HalfX)); return; }   // .Polar.cs
             float qx = 0f, qy = 0f; bool was = false;
             for (int i = 0; i <= 2 * MsCircleSteps; i++)
             {
