@@ -16,6 +16,7 @@ namespace Stellar.RaidManager;
 //   .Swords.cs        4 Twin Swords (row, cards, aim, way out, map)
 //   .Holes.cs         3 Black Holes (row, cards, fired / inside rules), .Holes.Map.cs their map circles
 //   .Crash.cs         5 Moon Crash (row, card, safe side, way out)
+//   .Darkfall.cs      6 Darkfall (row, card, the 4 lights and who is in them)
 //   .Out.cs           outputs (rows / cards / shapes), cached texts
 internal sealed partial class PolarNight
 {
@@ -106,6 +107,20 @@ internal sealed partial class PolarNight
     private const float CrashBlastR = 52f;                  // died ≤ 50.1 m, survived ≥ 56.8 m
     private const float CrashMarkR = 2.6f;                  // drawn size (prototype)
 
+    // ── 6 Darkfall ──────────────────────────────────────────────────────────────────────────────────────────────────
+    private const int   DarkLights = 4;
+    private const float DarkSpot = 10f, DarkR = 5f;         // spawn at (±10, ±10); moves with a player ≤ 4.9 m, not at 5.2 m
+    private const long  DarkSpawnMs = 2_300;                // cast → lights (2.2–2.4 s)
+    private const long  DarkSpawnLateMs = 2_000;            // no lights this long after that = not coming
+    private const long  DarkMs = 33_000;                    // cast → end, SkillTable 3 + 30 s
+    private const float DarkStepM = 0.3f;                   // moved: 4 m/s = 0.8 m per live scan, 0 while it stands
+    private const long  DarkStillMs = 1_000;                // no step this long = standing still (user)
+    private const long  DarkScanMs = 300;                   // the live scan comes every ~200 ms; a longer gap proves nothing
+    private const long  DarkArrowMs = 500;                  // the arrow goes this long after the last step (2 live scans)
+    private const float DarkHomeM = 0.5f;                   // this near the core AND standing = home; lights also walk across it
+    private const float DarkPreferM = 4f;                   // the line prefers a standing light up to this much farther (user)
+    private const float DarkKeepM = 1f;                     // … and keeps its light until another is nearer by this
+
     /// <summary>Developer log sink ([MechPolar] lines) — null when the diagnostics gate is off.</summary>
     public Action<string>? Log;
     /// <summary>The core (alive) or the caster is here — the rules ran this tick.</summary>
@@ -126,6 +141,7 @@ internal sealed partial class PolarNight
         ResetMoons();
         ResetSwords();
         ResetCrash();
+        ResetDarkfall();
         ClearOut();
         Active = false;
     }
@@ -141,9 +157,11 @@ internal sealed partial class PolarNight
         }
         if (!Active) { Active = true; Log?.Invoke("boss here"); }
         Index();
+        LightRules();                                       // first: Darkfall's dark floor lies under everything
         CorrosionRules();
         AnnihilationRules();
         HoleRules();
+        DarkfallRules();
         ReadWarns();
         SwordRules();                                       // before the moons: a sword target gets no FAN / RING ON YOU
         MoonRules();
