@@ -64,7 +64,7 @@ internal sealed partial class MechanicCalloutTracker
 
         MsMapRegions(_map, _ms);                 // Phase II Midnight Sun marks + static layer (MechanicCalloutTracker.Midnight.cs)
         PnMapRegions(_map, _pn);                 // Phase III Polar Night marks (MechanicCalloutTracker.Polar.cs)
-        AddDots(e => InSpecArena(spec, e), e => e.MonsterId == TeBoss || IsMidnightBoss(e.MonsterId) ? 3 : -1);
+        AddDots(e => InSpecArena(spec, e), e => e.MonsterId == TeBoss || IsMidnightBoss(e.MonsterId) || PolarNight.IsCore(e.MonsterId) ? 3 : -1);
         return true;
     }
 
