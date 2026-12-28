@@ -161,6 +161,18 @@ internal sealed partial class MechanicMinimapPainter
                     if (cov > 0f) _r.BlendPixel(x, y, c, reg.FillA * cov);
                 }
         }
+        if (reg.HalfX > 0f)                                   // W set (Polar Night rings): only the hole's arc inside the arena, nothing along the wall
+        {
+            float qx = 0f, qy = 0f; bool was = false;
+            for (int i = 0; i <= 2 * MsCircleSteps; i++)
+            {
+                float a = i * MathF.PI / MsCircleSteps, x = cx + MathF.Sin(a) * rIn, y = cy + MathF.Cos(a) * rIn;
+                bool inside = (x - ox) * (x - ox) + (y - oy) * (y - oy) <= rc * rc;
+                if (inside && was) _r.Line(qx, qy, x, y, K(2f * reg.HalfX), c, lineA);
+                qx = x; qy = y; was = inside;
+            }
+            return;
+        }
         float cd = MathF.Sqrt((cx - ox) * (cx - ox) + (cy - oy) * (cy - oy));
         if (rOut < cd + rc) MsOutline(MsClipPx(MsCirclePoly(reg.X, reg.Z, reg.ROuter, false), ox, oy, rc), c, 0f, dashed, lineA);
         if (rIn > 0f) MsOutline(MsClipPx(MsCirclePoly(reg.X, reg.Z, reg.RInner, false), ox, oy, rc), c, 0f, dashed, lineA);
