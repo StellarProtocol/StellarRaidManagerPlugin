@@ -25,9 +25,10 @@ internal sealed partial class PolarNight
     internal readonly List<DarkLit> Lights = new();
     private long _dkCast;                                   // the boss cast's tick, 0 = none seen
     private bool _dkLit;                                    // the lights of this cast have been seen
+    private bool _dkGone;                                   // the lights were here and are gone, 829719 still runs (~2.5 s): no light to get into
     private long _dkGoal;                                   // the light the green line leads to
 
-    private void ResetDarkfall() { Lights.Clear(); _dkCast = _dkGoal = 0; _dkLit = false; }
+    private void ResetDarkfall() { Lights.Clear(); _dkCast = _dkGoal = 0; _dkLit = _dkGone = false; }
 
     /// <summary>Cast seen, lights not there yet.</summary>
     private bool DarkComing => _dkCast != 0 && !_dkLit && _now < _dkCast + DarkSpawnMs + DarkSpawnLateMs;
@@ -35,26 +36,28 @@ internal sealed partial class PolarNight
     private void LightRules()
     {
         foreach (var c in _f.Casts)
-            if (c.Skill == CDark && c.Tick > _dkCast) { _dkCast = c.Tick; _dkLit = false; Log?.Invoke("darkfall: cast"); }
+            if (c.Skill == CDark && c.Tick > _dkCast) { _dkCast = c.Tick; _dkLit = _dkGone = false; Log?.Invoke("darkfall: cast"); }
         foreach (var e in _f.Ents)
             if (!e.IsPlayer && e.Base == DarkLight && LightOf(e.Uuid) == null)
             {
                 Lights.Add(new DarkLit { Uuid = e.Uuid, Seen = _now, Step = _now, Read = _now, HasPos = e.HasPos, X = e.X, Z = e.Z, NoteX = e.X, NoteZ = e.Z });
                 Log?.Invoke($"light at ({e.X:0.0},{e.Z:0.0})");
             }
-        bool any = false;
+        bool any = false, were = false;
         for (int i = Lights.Count - 1; i >= 0; i--)
         {
             var l = Lights[i];
             bool here = TryEnt(l.Uuid, out var e), buff = here && HasBuff(l.Uuid, BLight);
             if (here) l.Seen = _now;
             else if (_now - l.Seen > HoleForgetMs) { Lights.RemoveAt(i); continue; }
+            were |= l.Present;
             l.HadBuff |= buff;
             l.Present = here && (buff || !l.HadBuff);
             any |= l.Present;
             if (here) MoveLight(l, e);
         }
         _dkLit |= any;
+        if (any) _dkGone = false; else if (were) _dkGone = true;
         if (any || DarkComing) Circle(0f, 0f, ArenaR, CInk, 0.45f, -1f);
     }
 

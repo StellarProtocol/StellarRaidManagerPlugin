@@ -5,7 +5,7 @@ namespace Stellar.RaidManager;
 // 1 DARK CORROSION 829721 (approved twilight-p3-stackbar.html option A = the row, twilight-p3-dark-corrosion.html = the cards)
 // — black hole +4, sword +3, dark moon fan +2, Darkfall +1 per second outside a light; 10 stacks = death. The row shows only
 // while the viewed player has it: 10 cells, yellow at 1–5, red + outline from 6 (or at any count while Darkfall runs and they
-// stand outside every light). Its second line = the first that applies: outside the light · a light moon is up (its fan
+// stand outside every light; 829719 outlives the lights by ~2.5 s, there is nothing to get into any more then). Its second line = the first that applies: outside the light · a light moon is up (its fan
 // clears the stacks) · next hit can kill · gone if you take no hits.
 //   DARK ANNIHILATION 829722 (Nightmare+, twilight-p3-dark-annihilation.html; never recorded) — the holder dies after 5 s and
 // spreads Corrosion: same treatment as Midnight Sun's Ultimate Sin (own card + row, red ring round every holder, STAY AWAY
@@ -32,10 +32,10 @@ internal sealed partial class PolarNight
         _corKill = false;
         if (!_selfAlive) { _corN = 0; _dfAt = _litAt = 0; _outside = false; return; }
         bool darkfall = HasBuff(_self, BDarkfall);
-        if (!darkfall) _dfAt = 0; else if (_dfAt == 0) _dfAt = _now;
+        if (!darkfall) { _dfAt = 0; _dkGone = false; } else if (_dfAt == 0) _dfAt = _now;
         if (HasBuff(_self, BInLight)) _litAt = _now;
-        bool outside = darkfall && _now - System.Math.Max(_dfAt, _litAt) > LightGraceMs;
-        if (outside != _outside) { _outside = outside; Log?.Invoke(outside ? "darkfall: outside every light" : "darkfall: in a light / over"); }
+        bool outside = darkfall && !_dkGone && _now - System.Math.Max(_dfAt, _litAt) > LightGraceMs;
+        if (outside != _outside) { _outside = outside; Log?.Invoke(outside ? "darkfall: outside every light" : "darkfall: in a light / lights gone / over"); }
 
         int n = BuffOn(_self, BCorrosion, out var b) ? System.Math.Clamp(b.Layer, 0, CorMax) : 0;
         bool gain = n > _corN;

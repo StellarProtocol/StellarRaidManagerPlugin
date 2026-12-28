@@ -130,7 +130,7 @@ internal static partial class Polar
     {
         const long me = (1L << 16) | 640;
         var pn = new PolarNight(); var f = new MsFrame { Self = me };
-        void Tick(long now, float x, float z, (float X, float Z)[] at, bool cast = false, bool dead = false, int stacks = 0, int home = 0, int others = 0, int bodies = 0)
+        void Tick(long now, float x, float z, (float X, float Z)[] at, bool cast = false, bool dead = false, int stacks = 0, int home = 0, int others = 0, int bodies = 0, bool df = false, bool lit = false)
         {
             f.Clear(); f.Now = now; f.SelfHp = 300_000;
             f.Ents.Add(new MsEnt { Uuid = 9, Base = PolarNight.Core, HasPos = true });
@@ -148,6 +148,8 @@ internal static partial class Polar
                 if (i >= others) f.Buffs.Add(new MsBuff { Target = u, Id = PolarNight.BCorrosion, Layer = 10, Start = now, Dur = 15_000 });
             }
             if (cast) f.Casts.Add(new MsCast { Caster = 10, Base = PolarNight.Caster, Skill = PolarNight.CDark, Tick = now });
+            if (df) f.Buffs.Add(new MsBuff { Target = me, Id = PolarNight.BDarkfall, Layer = 1, Start = now });
+            if (lit) f.Buffs.Add(new MsBuff { Target = me, Id = PolarNight.BInLight, Layer = 1, Start = now });
             if (stacks > 0) f.Buffs.Add(new MsBuff { Target = me, Id = PolarNight.BCorrosion, Layer = stacks, Start = now, Dur = 15_000 });
             pn.Tick(f);
         }
@@ -184,5 +186,28 @@ internal static partial class Polar
         Case("lights never came", Row() == null && pn.Cards.Count == 0);
         pn.Reset(); Tick(1000, 4f, 1f, four);
         Case("cast not seen", Row() is { End: 0 } && Row()!.Detail.Contains("0/4"));
+
+        // Dark Corrosion's "Get into a light": before the lights and beside them, never once they are gone.
+        bool Get() => pn.Cards.Any(c => c.Key == "pn:cor:light");
+        string Cor() => pn.Rows.FirstOrDefault(r => r.Key == "pn:cor")?.Detail ?? "";
+        string outside = McText.L("rm.mech.pn.cor.outside");
+        foreach (bool seen in new[] { true, false })         // the boss cast seen or missed: twice each, the second Darkfall starts clean
+        {
+            pn.Reset(); string how = seen ? "" : ", no cast";
+            for (long t0 = 1000; t0 <= 101_000; t0 += 100_000)
+            {
+                Tick(t0, 0f, 0f, none, cast: seen, df: true, stacks: 4); Tick(t0 + 1500, 0f, 0f, none, df: true, stacks: 4);
+                Case("before the lights" + how, Get() && Cor() == outside);
+                Tick(t0 + 2500, 0f, 0f, four, df: true, stacks: 4);
+                Case("beside the lights" + how, Get() && Cor() == outside);
+                Tick(t0 + 9000, 0f, 0f, four, df: true, lit: true, stacks: 4); Tick(t0 + 10_500, 0f, 0f, four, df: true, stacks: 4);
+                Case("left the light" + how, Get());
+                Tick(t0 + 10_600, 0f, 0f, none, df: true, stacks: 4);
+                Case("lights gone" + how, !Get() && Cor() != outside && Cor().Length > 0);
+                Tick(t0 + 12_900, 0f, 0f, none, df: true, stacks: 4);
+                Case("still gone" + how, !Get() && Cor() != outside);
+                Tick(t0 + 13_000, 0f, 0f, none);
+            }
+        }
     }
 }

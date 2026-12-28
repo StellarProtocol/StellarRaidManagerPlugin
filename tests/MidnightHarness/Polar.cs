@@ -54,6 +54,7 @@ internal static partial class Polar
     {
         int rows = 0, gains = 0, cards = 0, active = 0, ticks = 0;
         var sw = new System.Diagnostics.Stopwatch(); long bytes = 0;
+        int tail = 0; var lights = d.Of(PolarNight.DarkLight).ToArray();
         foreach (var p in d.Players)
         {
             var mine = d.MsBuffs.Where(b => b.Target == p.Uuid).ToArray();
@@ -76,7 +77,10 @@ internal static partial class Polar
                 prev = n;
                 if (!here || !boss || !Has(PolarNight.BDarkfall)) df = 0; else if (df == 0) df = t;
                 if (here && boss && Has(PolarNight.BInLight)) lit = t;
-                bool outside = df != 0 && t - Math.Max(df, lit) > 1200;
+                // This Darkfall's lights have come and gone (recorded entities): no light to get into any more.
+                bool gone = df != 0 && lights.Any(l => l.DespawnT <= t && l.DespawnT > df) && !lights.Any(l => t >= l.SpawnT && t < l.DespawnT);
+                bool outside = df != 0 && !gone && t - Math.Max(df, lit) > 1200;
+                if (gone && n is > 0 and < 10) tail++;
                 bool on = n is > 0 and < 10 && t < cor.Create + 15_000;
                 var row = pn.Rows.FirstOrDefault(r => r.Key == "pn:cor");
                 string at = $"{T(t)} {p.Name}";
@@ -99,7 +103,7 @@ internal static partial class Polar
                 Expect(pn.Shapes.All(s => s.Kind is not (MsShapeKind.Circle or MsShapeKind.Text) || pn.Holes.Any(h => h.X == s.X && h.Z == s.Z) || pn.Moons.Any(m => m.X == s.X && m.Z == s.Z) || (pn.Swords.Count > 0 && s.R == 2.2f) || pn.Rows.Any(r => r.Key is "pn:crash" or "pn:dark")), $"{at}: map mark without Dark Annihilation / black hole / moon");
             }
         }
-        Console.WriteLine($"# {d.Players.Length} players: rules active {active / 10f:0.0} s, {gains} stack gains, {rows} row texts, {cards / 10f:0.0} s of cards");
+        Console.WriteLine($"# {d.Players.Length} players: rules active {active / 10f:0.0} s, {gains} stack gains, {rows} row texts, {cards / 10f:0.0} s of cards, {tail / 10f:0.0} s with stacks under Darkfall after its lights are gone (no 'Get into a light')");
         Console.WriteLine($"# rules: {sw.Elapsed.TotalMilliseconds * 1000 / ticks:0.0} us and {(double)bytes / ticks:0.0} bytes per tick");
         Synthetic();
         HoleCheck(d);                                        // Polar.Holes.cs
