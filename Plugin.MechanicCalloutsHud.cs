@@ -11,6 +11,7 @@ namespace Stellar.RaidManager;
 // WindowBuilder-Patterns.md "pre-allocate slots"); a slot is either a small bold UPPERCASE group header (normal text colour) or a row:
 //   line 1   [■] <label>                         <timer>      timer = fixed-width, right-aligned
 //   line 2       [YOU] ×2 (out), Alice, Bob …  +N             only when the row has targets, at most 2 lines
+//   line 3   ▮▮▮▮▯▯▯▯▯▯                                       only a segmented stack row (Plugin.MechanicCalloutsHud.Segments.cs)
 // and the row's BACKGROUND is a drain fill (remaining / current phase total) always in the mechanic colour, plus a red
 // ring (theme Danger) ≤ 3 s — the only time cue (user 2026-11-17; Plugin.MechanicCalloutsHud.State.cs). Renders only
 // in-world, when enabled AND there are rows; in layout-edit mode (enabled) it shows the sample card to position (the only preview path). No
@@ -147,6 +148,7 @@ public sealed partial class Plugin
             new SpacerElement(0f, l1),
             new ConditionalElement(() => MechNameLines(i) >= 1, new SpacerElement(0f, nh)),
             new ConditionalElement(() => MechNameLines(i) >= 2, new SpacerElement(0f, nh)),
+            MechSegStrut(i),                                   // segmented row only (Segments.cs)
         }, Gap: 0.01f) { Padding = padI };
 
         var fill = new BarElement(() => MechSlotFrac(i), MechClear)
@@ -198,6 +200,7 @@ public sealed partial class Plugin
             line1,
             new ConditionalElement(() => MechNameLines(i) >= 1, lineA),
             new ConditionalElement(() => MechNameLines(i) >= 2, lineB),
+            MechSegLine(i),
         }, Gap: 0.01f) { Padding = padI };
 
         return new LayerStackElement(strut, new StackLayer(fill), new StackLayer(ring), new StackLayer(text));

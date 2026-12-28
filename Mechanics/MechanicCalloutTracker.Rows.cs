@@ -25,6 +25,7 @@ internal sealed partial class MechanicCalloutTracker
         public float  Bar = -1f;               // Barren extras → McRow.Bar / BarColor / Right / Outline (verbatim)
         public int    BarColor = -1, Outline = -1;
         public string Right = "";
+        public int    Seg = -1;                // segmented row → McRow.Seg
     }
 
     private readonly Dictionary<string, RowAcc> _acc  = new();
@@ -133,7 +134,7 @@ internal sealed partial class MechanicCalloutTracker
             row.Group = a.Group; row.Label = a.Label; row.Color = a.Color; row.Order = a.Order;
             row.PhaseSplitSec = a.PhaseSplitSec; row.Phase1 = a.Phase1; row.Phase2 = a.Phase2; row.Ring = a.Ring;
             row.Detail = a.Detail;
-            row.Bar = a.Bar; row.BarColor = a.BarColor; row.Right = a.Right; row.Outline = a.Outline;
+            row.Bar = a.Bar; row.BarColor = a.BarColor; row.Right = a.Right; row.Outline = a.Outline; row.Seg = a.Seg;
             if (row.CreateMs != a.CreateMs || row.StartTick != a.StartTick || row.DurationMs != a.DurMs)
             {
                 long oldCreate = row.CreateMs, oldDur = row.DurationMs;

@@ -84,6 +84,7 @@ internal sealed class MsRow
     public float  Bar = -1f;
     public int    BarColor = -1, Outline = -1;
     public string Right = "";
+    public int    Seg = -1;            // filled cells of a 10-cell stack line (McRow.Seg), −1 = a normal row
 }
 
 /// <summary>An on-me card (existing Twilight card look: caption / big headline / third line + timer column).</summary>

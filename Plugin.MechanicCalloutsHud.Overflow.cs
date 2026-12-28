@@ -22,7 +22,8 @@ public sealed partial class Plugin
         2f * MathF.Round(MS(MechRowPad)) + MS(MechLine1H) + nameLines * MS(MechNameH);
 
     private float MechLineH(IReadOnlyList<McLine> lines, int k) =>
-        lines[k].Header != null ? MS(MechHeaderH) : MechRowH(_mechNameLines[k]);
+        lines[k].Header != null ? MS(MechHeaderH)
+        : MechRowH(_mechNameLines[k]) + (lines[k].Row is { Seg: >= 0 } ? MechSegH : 0f);   // + the 10-cell line (Segments.cs)
 
     private void MechComputeFit(IReadOnlyList<McLine> lines, int n)
     {

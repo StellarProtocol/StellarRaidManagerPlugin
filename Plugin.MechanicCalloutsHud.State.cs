@@ -70,7 +70,7 @@ public sealed partial class Plugin
         {
             var line = lines[k];
             _mechIsSeq[k] = false;
-            _mechOutline[k] = 0;
+            _mechOutline[k] = 0; _mechSeg[k] = -1;
             if (line.Header != null) { MechHeaderState(k, line.Header); continue; }
             var row = line.Row!;
             if (row.Ring is { } seq) { MechSeqState(k, row, seq, barA); continue; }   // step pills (Ring.cs)
@@ -107,6 +107,7 @@ public sealed partial class Plugin
         }
         if (row.Right.Length > 0) { _mechTimer[k] = row.Right; _mechTimerCol[k] = Hud.HudText; }
         _mechOutline[k] = row.Outline >= 0 ? row.Outline + 1 : 0;
+        MechSegState(k, row);                                  // segmented stack row (Segments.cs)
     }
 
     private void MechHeaderState(int k, string h)

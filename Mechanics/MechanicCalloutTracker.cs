@@ -48,6 +48,8 @@ internal sealed class McRow
     public float  Bar = -1f;
     public int    BarColor = -1, Outline = -1;
     public string Right = "";
+    // Segmented row (Plugin.MechanicCalloutsHud.Segments.cs): filled cells of its 10-cell line, −1 = a normal row.
+    public int    Seg = -1;
     public bool  IsPhased    => PhaseSplitSec > 0f && HasTimer;
     public bool  InFirstPhase => IsPhased && ShownRemainSec > PhaseSplitSec;
     public float PhaseRemainSec => InFirstPhase ? ShownRemainSec - PhaseSplitSec : ShownRemainSec;
