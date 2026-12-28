@@ -7,8 +7,8 @@ namespace Stellar.RaidManager;
 // Polar Night (Mechanics/Polar) part of the harness: --polar plays a recording through the rules at 10 Hz for one player and
 // prints the recorded Dark Corrosion layers next to the rows / cards; --polar-check runs the recording for EVERY player with
 // independent expectations (straight from the recorded buffs) and then the cases no recording has (Dark Annihilation, core
-// killed, dead viewer) on hand-made frames. Exit code 1 on any mismatch.
-internal static class Polar
+// killed, dead viewer) on hand-made frames; the black holes are in Polar.Holes.cs. Exit code 1 on any mismatch.
+internal static partial class Polar
 {
     private static string T(long ms) => $"{ms / 1000,4}.{ms % 1000 / 100}";
 
@@ -32,7 +32,7 @@ internal static class Polar
                     Console.WriteLine($"{T(t)} REC  829721 layer {b.Layer}{(d.Ent(self)!.DeadAt(t, out _) ? " (dead)" : "")}");
             seen.Clear();
             foreach (var r in pn.Rows)
-                Show("ROW  " + r.Key, $"{r.Label} | {r.Detail} | cells {r.Seg} colour {r.Color} outline {r.Outline}", r.Start, r.End);
+                Show("ROW  " + r.Key, $"{r.Label} | {r.Detail} | cells {r.Seg} colour {r.Color} outline {r.Outline}{(r.Right.Length > 0 ? " right " + r.Right : "")}", r.Start, r.End);
             foreach (var c in pn.Cards) Show("CARD " + c.Key, $"{c.Caption} / {c.Headline} / {c.Line}", c.Start, c.End);
             foreach (var k in shown.Keys.Where(k => !seen.Contains(k)).ToList()) { shown.Remove(k); Console.WriteLine($"{T(t)} {k} gone"); }
 
@@ -92,11 +92,12 @@ internal static class Polar
                 Expect(pn.Cards.Any(c => c.Key == "pn:cor:light") == light, $"{at}: light card");
                 Expect(pn.Cards.Any(c => c.Key == "pn:cor:kill") == kill, $"{at}: kill card");
                 if (light || kill) cards++;
-                Expect(pn.Shapes.Count == 0, $"{at}: map mark without Dark Annihilation");
+                Expect(pn.Shapes.All(s => pn.Holes.Any(h => h.X == s.X && h.Z == s.Z)), $"{at}: map mark without Dark Annihilation / black hole");
             }
         }
         Console.WriteLine($"# {d.Players.Length} players: rules active {active / 10f:0.0} s, {gains} stack gains, {rows} row texts, {cards / 10f:0.0} s of cards");
         Synthetic();
+        HoleCheck(d);                                        // Polar.Holes.cs
         Console.WriteLine(_bad == 0 ? "# polar check OK" : $"# polar check FAILED: {_bad} mismatches");
         return _bad == 0 ? 0 : 1;
     }
