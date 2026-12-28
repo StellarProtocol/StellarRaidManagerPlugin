@@ -32,7 +32,8 @@ internal sealed partial class PolarNight
     private readonly Dictionary<long, (float X, float Z)> _down = new();    // died at 10 stacks → where the body lies
     private long _hitSeq = -1, _lastTick = -1;
 
-    internal bool IsHole(long uuid) => FindHole(uuid) != null;
+    /// <summary>A base-1000 dummy the rules already follow: the live source keeps it in the frame without asking its owner.</summary>
+    internal bool IsKnownDummy(long uuid) => FindHole(uuid) != null;
 
     private void ResetHoles() { Holes.Clear(); _lay.Clear(); _down.Clear(); _hitSeq = _lastTick = -1; }
 
@@ -43,6 +44,7 @@ internal sealed partial class PolarNight
         StackSignals();
         HitSignals();
         _lastTick = _now;
+        _meUp = _selfPos && !_down.ContainsKey(_self) && _corN < CorMax;
         if (Holes.Count == 0) return;
         WhoIsInside();
         HoleRow();
@@ -153,11 +155,10 @@ internal sealed partial class PolarNight
     private static float Dist2(float ax, float az, float bx, float bz) => (ax - bx) * (ax - bx) + (az - bz) * (az - bz);
 
     // ── Who stands where ────────────────────────────────────────────────────────────────────────────────────────────
-    private bool _meUp, _meTank;
+    private bool _meUp, _meTank;                            // _meUp: alive for the cards (no 10-stack body), position known
 
     private void WhoIsInside()
     {
-        _meUp = _selfPos && !_down.ContainsKey(_self) && _corN < CorMax;
         _meTank = _meUp && TryEnt(_self, out var me) && me.Tank;
         foreach (var h in Holes) { h.Me = _meUp && h.HasPos && Dist2(_sx, _sz, h.X, h.Z) <= HoleR * HoleR; h.TankIn = false; }
         foreach (var p in _f.Ents)
@@ -200,7 +201,7 @@ internal sealed partial class PolarNight
             Hole? inside = null;                            // standing in two: the one that arms first
             foreach (var h in Holes) if (h.Live && h.Me && (inside == null || h.Spawn < inside.Spawn)) inside = h;
             if (inside != null)
-                Card("pn:hole:out", 1, L("rm.mech.pn.hole.card"), L("rm.mech.pn.hole.line"), inside.Spawn, inside.ArmAt, inside.Armed);
+                Card("pn:hole:out", PHole, L("rm.mech.pn.hole.card"), L("rm.mech.pn.hole.line"), inside.Spawn, inside.ArmAt, inside.Armed);
             return;
         }
         if (_corN < CorDanger || _corEnd <= _now) return;
@@ -208,7 +209,7 @@ internal sealed partial class PolarNight
         foreach (var h in Holes)
         {
             if (!h.Live || !h.HasPos || Dist2(_sx, _sz, h.X, h.Z) > near * near) continue;
-            Card("pn:hole:wait", 2, L("rm.mech.pn.hole.dontSoak"),
+            Card("pn:hole:wait", PHoleWait, L("rm.mech.pn.hole.dontSoak"),
                  F3("rm.mech.pn.hole.waitLine", _corN, CorMax, (int)((_corEnd - _now + 999) / 1000)));
             return;
         }

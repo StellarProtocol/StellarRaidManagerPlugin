@@ -18,7 +18,7 @@ internal sealed partial class PolarNight
     private long _corEnd;                                   // when the stacks run out (while _corN > 0)
     private long _corSeen, _corGain;                       // tick the last gain was seen · that gain's start (the 3 s card)
     private long _dfAt, _litAt;                            // Darkfall first seen (0 = not running) · last tick in a light
-    private bool _outside;
+    private bool _outside, _corKill;                       // _corKill: NEXT HIT CAN KILL is due this tick
     private readonly HashSet<(long, long)> _anniLogged = new();
 
     private void ResetCorrosion()
@@ -29,6 +29,7 @@ internal sealed partial class PolarNight
 
     private void CorrosionRules()
     {
+        _corKill = false;
         if (!_selfAlive) { _corN = 0; _dfAt = _litAt = 0; _outside = false; return; }
         bool darkfall = HasBuff(_self, BDarkfall);
         if (!darkfall) _dfAt = 0; else if (_dfAt == 0) _dfAt = _now;
@@ -57,9 +58,14 @@ internal sealed partial class PolarNight
 
         // One Dark Corrosion card at a time: same headline, the light is the thing to act on first.
         if (outside && n >= CorLightCard)
-            Card("pn:cor:light", 3, F2("rm.mech.pn.cor.card", n, CorMax), L("rm.mech.pn.cor.lightLine"));
+            Card("pn:cor:light", PCorLight, F2("rm.mech.pn.cor.card", n, CorMax), L("rm.mech.pn.cor.lightLine"));
         else if (n >= CorDanger && _now - _corGain < CorCardMs)
-            Card("pn:cor:kill", 4, F2("rm.mech.pn.cor.card", n, CorMax), L("rm.mech.pn.cor.killLine"));
+            _corKill = true;
+    }
+
+    private void CorrosionKillCard()
+    {
+        if (_corKill && !_lightCard) Card("pn:cor:kill", PCorKill, F2("rm.mech.pn.cor.card", _corN, CorMax), L("rm.mech.pn.cor.killLine"));
     }
 
     private void AnnihilationRules()
@@ -76,7 +82,7 @@ internal sealed partial class PolarNight
             bool me = IsSelf(b.Target);
             if (me)
             {
-                Card("pn:anni", 1, L("rm.mech.pn.anni.card"), L("rm.mech.pn.anni.line"), start, end);
+                Card("pn:anni", PAnni, L("rm.mech.pn.anni.card"), L("rm.mech.pn.anni.line"), start, end);
                 Row("pn:anni", L("rm.mech.pn.n.anni"), CRed, 401, start, end, L("rm.mech.pn.anni.detail")).Outline = CRed;
             }
             if (!p.HasPos) continue;
@@ -86,7 +92,7 @@ internal sealed partial class PolarNight
             if (d2 <= nearD2) { nearD2 = d2; nearUuid = b.Target; nearStart = start; nearEnd = end; }
         }
         if (nearUuid != 0)                                  // one card: the nearest holder (Card pools by key)
-            Card("pn:anni:away", 2, FS("rm.mech.ms.usinAway", NameOf(nearUuid)), L("rm.mech.pn.n.anni"), nearStart, nearEnd);
+            Card("pn:anni:away", PAnniAway, FS("rm.mech.ms.usinAway", NameOf(nearUuid)), L("rm.mech.pn.n.anni"), nearStart, nearEnd);
         AnniForget();
     }
 

@@ -7,7 +7,7 @@ namespace Stellar.RaidManager;
 // not allocate per tick (Plugin-Performance-Rules §2).
 internal sealed partial class PolarNight
 {
-    internal const int CYellow = 0, CRed = 3, CWhite = 14, CPurple = 16, CSoak = 19, CSpent = 20;   // MechanicCalloutData.Palette slots
+    internal const int CYellow = 0, CRed = 3, CWhite = 14, CPurple = 16, CSoak = 19, CSpent = 20, CBlue = 21;   // MechanicCalloutData.Palette slots
 
     public readonly List<MsRow>   Rows   = new();
     public readonly List<MsCard>  Cards  = new();           // lowest Prio first
@@ -45,14 +45,21 @@ internal sealed partial class PolarNight
         return r;
     }
 
-    // Every approved Polar Night card is red. Caption (the card's small top line) = the boss phase; the prototypes' inline
+    // Card order, lowest first (the HUD shows two): what kills now, then what pushes you out, then the stack advice.
+    private const int PAnni = 1, PAnniAway = 2, PFan = 3, PRing = 4, PHole = 5, PHoleWait = 6, PCorLight = 7, PCorKill = 8, PLight = 9;
+
+    // Red unless Calm() follows. Caption (the card's small top line) = the boss phase; the prototypes' inline
     // "n s" is the card's timer column, as on the Midnight Sun cards. End ≤ Start = no timer.
-    private void Card(string key, int prio, string headline, string line, long start = 0, long end = 0, bool now = false)
+    private MsCard Card(string key, int prio, string headline, string line, long start = 0, long end = 0, bool now = false)
     {
-        if (!_cardPool.TryGetValue(key, out var c)) _cardPool[key] = c = new MsCard { Key = key, Color = CRed, Danger = true };
+        if (!_cardPool.TryGetValue(key, out var c)) _cardPool[key] = c = new MsCard { Key = key };
+        c.Color = CRed; c.Danger = true; c.Calm = false;
         c.Prio = prio; c.Caption = L("rm.mech.n.polarNight"); c.Headline = headline; c.Line = line; c.Start = start; c.End = end; c.Now = now;
         Cards.Add(c);
+        return c;
     }
+
+    private static void Calm(MsCard c, int color) { c.Color = color; c.Danger = false; c.Calm = true; }
 
     private void Circle(float x, float z, float r, int color, float fill) =>
         Shapes.Add(new MsShape { Kind = MsShapeKind.Circle, X = x, Z = z, R = r, Color = color, Fill = fill, Clip = true });

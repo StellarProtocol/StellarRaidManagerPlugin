@@ -13,12 +13,12 @@ namespace Stellar.RaidManager;
 internal sealed partial class MechanicCalloutTracker
 {
     private const long TeWPacman = 339515901, TeWChop = 339511901, TeWCleave = 339516301;
-    // + the Phase II (Midnight Sun) shows its rules read (MechanicCalloutTracker.Midnight.cs).
+    // + the Phase II (Midnight Sun) and III (Polar Night) shows their rules read (MechanicCalloutTracker.Midnight.cs / .Polar.Holes.cs).
     private static readonly HashSet<long> TeWarnShows = TeShows();
-    private static HashSet<long> TeShows() { var s = new HashSet<long> { TeWPacman, TeWChop, TeWCleave }; s.UnionWith(MidnightSun.WarnShows); return s; }
+    private static HashSet<long> TeShows() { var s = new HashSet<long> { TeWPacman, TeWChop, TeWCleave }; s.UnionWith(MidnightSun.WarnShows); s.UnionWith(PolarNight.WarnShows); return s; }
     private const int TeTipWheel = 1008011, TeTipWheelDone = 1008013, TeTipRing = 1008015;
 
-    private struct TeWarn { public long Show, Host, Tick; public int Seq; public bool HasPos; public float X, Z, Yaw; }
+    private struct TeWarn { public long Show, Host, Tick; public int Seq, Cat; public bool HasPos; public float X, Z, Yaw; }
     private readonly List<TeWarn> _teWarns = new();     // oldest first; ≤ TeWarnCap entries, ≤ TeWarnKeepMs old
     private int _teWarnSeq;
     private const int  TeWarnCap = 128;                 // Phase II meteors add 9 drop warns per volley
@@ -36,7 +36,7 @@ internal sealed partial class MechanicCalloutTracker
     {
         long now = Environment.TickCount64;
         while (_teWarns.Count > 0 && (_teWarns.Count >= TeWarnCap || now - _teWarns[0].Tick > TeWarnKeepMs)) _teWarns.RemoveAt(0);
-        var w = new TeWarn { Show = show, Host = host, Tick = now, Seq = ++_teWarnSeq, Yaw = float.NaN };
+        var w = new TeWarn { Show = show, Host = host, Tick = now, Seq = ++_teWarnSeq, Cat = cat, Yaw = float.NaN };
         if (Ent(host) is { } e)
         {
             if (e.GoComp != null && TryGoPos(e.GoComp, out var p) && !(p.x == 0f && p.z == 0f)) { w.HasPos = true; w.X = p.x; w.Z = p.z; }
@@ -47,7 +47,7 @@ internal sealed partial class MechanicCalloutTracker
         _teWarns.Add(w);
         // Developer Mode: the warn yaw — the Pacman notch direction is NOT verified (spec), this line is how we check it.
         if (McDiag.Logs)
-            TeLog($"warn {show} host={(Ent(host)?.MonsterId ?? 0)}/{host} pose={(w.HasPos ? $"({MjF1(w.X)},{MjF1(w.Z)}) yaw={(float.IsNaN(w.Yaw) ? "?" : MjF1(w.Yaw))}" : "none")}");
+            TeLog($"warn {show} cat={cat} host={(Ent(host)?.MonsterId ?? 0)}/{host} pose={(w.HasPos ? $"({MjF1(w.X)},{MjF1(w.Z)}) yaw={(float.IsNaN(w.Yaw) ? "?" : MjF1(w.Yaw))}" : "none")}");
     }
 
     private void OnTwilightTip(int id)
