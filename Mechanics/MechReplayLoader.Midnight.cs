@@ -27,7 +27,8 @@ internal sealed partial class ReplayData
 // most: ~300 layer steps).
 internal static partial class MechReplayLoader
 {
-    private static readonly HashSet<int> MsBuffSet = new(MidnightSun.BuffIds);
+    private static readonly HashSet<int> MsBuffSet = RuleBuffs();
+    private static HashSet<int> RuleBuffs() { var s = new HashSet<int>(MidnightSun.BuffIds); s.UnionWith(PolarNight.BuffIds); return s; }
     private static readonly HashSet<int> MsCastSet = new(MidnightSun.CastSkills);
 
     private sealed partial class State

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Stellar.RaidManager;
 
-// The REPLAY source of the Midnight Sun rules (spec §7): a loaded recording at time T, "self" = the View-as player. The
+// The REPLAY source of the Midnight Sun (and Polar Night) rules (spec §7): a loaded recording at time T, "self" = the View-as player. The
 // frame clock is the recording's t (ms). Entities = players + the rule config ids alive at T (sampled positions); buffs =
 // the Midnight Sun records covering T (ReplayData.MsBuffs, start = the buff's own create time); warns / casts = those of
 // the last MidnightSun.WarnKeepMs, Seq = their index (monotonic in time). The caller resets the rules on a seek (Jumped).
@@ -24,6 +24,7 @@ internal sealed class MsReplaySource : IMsSource
         MidnightSun.Boss, MidnightSun.BossB, MidnightSun.BossC, MidnightSun.Vortex, MidnightSun.LcA, MidnightSun.LcB,
         MidnightSun.Domain, MidnightSun.Pillar, MidnightSun.Yellow, MidnightSun.PhK, MidnightSun.PhS, MidnightSun.PhL,
         MidnightSun.PhB, MidnightSun.Orb, MidnightSun.SkyDomain, MidnightSun.Strike, MidnightSun.OrbBoom,
+        PolarNight.Core, PolarNight.CoreB, PolarNight.CoreC, PolarNight.Caster, PolarNight.LightMoon,   // Phase III (Mechanics/Polar)
     };
     private const int StripFollowMs = 2500;   // a strip caster stays in the frame this long after its cast (hit at 1.7 s)
     private static readonly HashSet<long> Shows = new(MidnightSun.WarnShows);
