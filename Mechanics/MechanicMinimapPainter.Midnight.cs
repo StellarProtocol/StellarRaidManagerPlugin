@@ -6,8 +6,8 @@ namespace Stellar.RaidManager;
 // Painter additions for Twilight's Edge Phase II "Lampsis: Midnight Sun" (approved prototypes twilight-p2-*.html). One
 // region kind, MinimapRegionKind.Ms, Style = MsShapeKind (Mechanics/Midnight/MsFrame.cs); sizes are base px × _k like the
 // rest of the painter, world shapes go through the projector.
-//   Circle   fill FillA + 2 px outline (solid, or dashed 6/4 when MsFlags 1; 0.7 alpha when MsFlags 4), clipped to the
-//            arena circle (MsFlags 2 — the prototypes' clip-path) by pulling outside points in onto the arena edge.
+//   Circle   fill FillA + 2 px outline (MsShape.W = other width, −1 = none; solid, or dashed 6/4 when MsFlags 1; 0.7 alpha when MsFlags 4),
+//            clipped to the arena circle (MsFlags 2 — the prototypes' clip-path) by pulling outside points in onto the arena edge.
 //   Box      a strip from (X, Z) along StartDeg, HalfX × 2 wide, HalfZ long — same fill / outline rules.
 //   Fan      sector ROuter around StartDeg ± EndDeg (katana phantom), fill + outline.
 //   Diamond  fixed-size marker (8 px half-diagonal), white rim, the letter inside in dark ink (phantoms K / S / L / B, "LC" = none).
@@ -30,8 +30,12 @@ internal sealed partial class MechanicMinimapPainter
         switch ((MsShapeKind)reg.Style)
         {
             case MsShapeKind.Circle:
-                MsOutline(MsCirclePoly(reg.X, reg.Z, reg.ROuter, clip), c, reg.FillA, dashed, lineA);
+            {
+                int n = MsCirclePoly(reg.X, reg.Z, reg.ROuter, clip);
+                if (reg.HalfX < 0f) { if (reg.FillA > 0f) _r.FillPolygon(_poly, n, c, reg.FillA); return; }   // W −1: no outline
+                MsOutline(n, c, reg.FillA, dashed, lineA, 2f * reg.HalfX);                                   // W 0: the default 2 px
                 return;
+            }
             case MsShapeKind.Box:
                 MsOutline(MsBoxPoly(reg.X, reg.Z, reg.StartDeg, reg.HalfX, reg.HalfZ), c, reg.FillA, dashed, lineA);
                 return;
@@ -166,17 +170,17 @@ internal sealed partial class MechanicMinimapPainter
         return 4;
     }
 
-    private void MsOutline(int n, ColorRgba c, float fillA, bool dashed, float lineA)
+    private void MsOutline(int n, ColorRgba c, float fillA, bool dashed, float lineA, float px = 0f)
     {
         if (fillA > 0f) _r.FillPolygon(_poly, n, c, fillA);
         if (dashed)
         {
             bool ghost = lineA < 0.5f;                     // hidden reminder (approved twilight-p2-hidden-yellow.html): thin 1.5, dash 5/5
-            DashedOutline(n, K(ghost ? 1.5f : 2f), K(ghost ? 5f : 6f), K(ghost ? 5f : 4f), lineA < 1f ? Fade(c, lineA) : c);
+            DashedOutline(n, K(px > 0f ? px : ghost ? 1.5f : 2f), K(ghost ? 5f : 6f), K(ghost ? 5f : 4f), lineA < 1f ? Fade(c, lineA) : c);
             return;
         }
         for (int i = 0, j = n - 1; i < n; j = i++)
-            _r.Line(_poly[2 * j], _poly[2 * j + 1], _poly[2 * i], _poly[2 * i + 1], K(2f), c, lineA);
+            _r.Line(_poly[2 * j], _poly[2 * j + 1], _poly[2 * i], _poly[2 * i + 1], K(px > 0f ? px : 2f), c, lineA);
     }
 
     private static ColorRgba Fade(ColorRgba c, float a) => new(c.R, c.G, c.B, c.A * a);
