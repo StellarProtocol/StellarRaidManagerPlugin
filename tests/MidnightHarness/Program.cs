@@ -13,10 +13,12 @@ namespace Stellar.RaidManager;
 // time, every row whose label / detail changes, every card that appears / goes, a map-mark summary when it changes, and the
 // rules' own [MechMidnight] lines. Args: <recording> [view-as player name | --all-cards] [--lang xx] [--seek-test].
 // Phase III: [view-as player name] --polar, --polar-check (Polar.cs) or --polar-cards (Polar.Conflicts.cs).
+// Card chimes: [view-as player name] --chimes (Midnight Sun, Polar Night, Barren Courtyard), --chime-check alone (Chime.cs).
 internal static class Program
 {
     private static int Main(string[] args)
     {
+        if (args.Contains("--chime-check")) return Chime.Check();
         if (args.Length < 1) { Console.WriteLine("usage: MidnightHarness <mechrec.jsonl[.gz]> [viewAsName|--all-cards] [--lang en]"); return 1; }
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         string lang = "en";
@@ -24,6 +26,7 @@ internal static class Program
         string langDir = Path.Combine(AppContext.BaseDirectory, "../../../../../Lang");
         McText.Loc = new JsonLoc(langDir, lang);
 
+        if (args.Contains("--chimes")) MechReplayLoader.HarnessAddBarren();
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var d = MechReplayLoader.Load(args[0], CancellationToken.None)!;
         Console.WriteLine($"# loaded {Path.GetFileName(args[0])}: scene {d.Scene}, {d.DurationMs / 1000} s, {d.Players.Length} players, " +
@@ -50,6 +53,7 @@ internal static class Program
         long view = 0;
         if (args.Length > 1 && !args[1].StartsWith("--"))
             view = d.Players.FirstOrDefault(p => p.Name.Equals(args[1], StringComparison.OrdinalIgnoreCase))?.Uuid ?? 0;
+        if (args.Contains("--chimes")) return Chime.Play(d, view);
         if (args.Contains("--polar-check")) return Polar.Check(d);
         if (args.Contains("--polar-cards")) return Polar.Conflicts(d);
         if (args.Contains("--polar")) { Polar.Play(d, view); return 0; }
