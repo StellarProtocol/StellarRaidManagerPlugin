@@ -96,6 +96,8 @@ internal sealed partial class PolarNight
     private const float CoreAreaR = 5f;                     // the raid stands on the core
     private const float BaitR = 34.3f, BaitCircleR = 2.2f;  // bait spot, from the arena centre (prototype)
     private const float RunMarginM = 1f, RunWallM = 0.5f;   // way out: past the fan's edge · inside the wall
+    private const float RunSpeed = 6f, RunSpareM = 3f;      // way out past the moons too: metres per second on foot · picked only this much inside the reach (0.5 s to react) // EST
+    private const float RunKeepM = 0.5f;                    // a chosen spot is kept until this near a fan / ring (swords and a locked moon still turn a little)
 
     // ── 5 Moon Crash ────────────────────────────────────────────────────────────────────────────────────────────────
     private const long  CrashSpawnMs = 42_800, CrashCastMs = 6_900;   // moon spawn / boss cast → hit (2 pulls, ± 0.1 s)

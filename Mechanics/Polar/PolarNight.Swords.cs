@@ -30,6 +30,7 @@ internal sealed partial class PolarNight
     private Sword? _swordTurn;                              // TURN THE SWORD: this one
     private float _runX, _runZ;                             // where the SWORD FAN line goes
     private bool  _runOk;
+    private long  _runHit;                                  // when the sword behind that card hits
 
     private void ResetSwords() { Swords.Clear(); _swordOnMe = _swordRun = _runOk = false; _swordTurn = null; _swordMiddle = 0; }
 
@@ -140,34 +141,57 @@ internal sealed partial class PolarNight
         if (hit == null) { _runOk = false; return; }
         _swordRun = true;
         Card("pn:sword:fan", PSword, L("rm.mech.pn.sword.fan"), L("rm.mech.pn.sword.fanLine"), hit.Cast, hit.HitAt, _now >= hit.HitAt);
-        FindRun();
+        _runHit = hit.HitAt;
     }
 
     // ── SWORD FAN: the nearest spot outside every sword's fan ───────────────────────────────────────────────────────
-    // Rings of candidates around the player, 1 m apart, so the first free one is the nearest. The last spot is kept while it is
-    // still free and not clearly farther than the new one, so the line does not flip between two equal ways out.
+    // Rings of candidates around the player, 1 m apart, so the first free one is the nearest. Best = also outside the moons'
+    // locked fans and warned rings, if a runner gets there before the swords hit; otherwise the nearest spot outside the
+    // swords alone (a sword kills, a moon hit does not). The last spot is kept while it is still as good and not clearly
+    // farther than the new one, so the line does not flip between two equal ways out; RunSpareM / RunKeepM do the same at the
+    // edge of the reach and of a fan that still turns.
     private void FindRun()
     {
         const int dirs = 36;
-        float bx = 0f, bz = 0f; int found = 0;
-        for (int r = 1; r <= 2 * (int)ArenaR && found == 0; r++)
+        float reach = RunSpeed * MathF.Max(0f, (_runHit - _now) / 1000f);
+        float bx = 0f, bz = 0f; int found = 0; bool safe = false;
+        for (int r = 1; r <= 2 * (int)ArenaR && !safe && (found == 0 || r <= reach - RunSpareM); r++)
             for (int k = 0; k < dirs; k++)
             {
                 var (ux, uz) = RunDirs[k];
                 float x = _sx + ux * r, z = _sz + uz * r;
-                if (!RunFree(x, z)) continue;
+                if (!RunFree(x, z, RunMarginM)) continue;
+                safe = r <= reach - RunSpareM && MoonFree(x, z, RunMarginM);
+                if (!safe && found > 0) continue;
                 bx = x; bz = z; found = r;
-                break;
+                if (safe || r > reach - RunSpareM) break;
             }
-        if (_runOk && RunFree(_runX, _runZ) && (found == 0 || MathF.Sqrt(Dist2(_sx, _sz, _runX, _runZ)) <= found + 2f)) return;
+        if (_runOk && RunFree(_runX, _runZ, RunKeepM))
+        {
+            float d = MathF.Sqrt(Dist2(_sx, _sz, _runX, _runZ));
+            bool good = MoonFree(_runX, _runZ, RunKeepM);
+            if (safe ? good && d <= found + 2f : (good && d <= reach) || found == 0 || d <= found + 2f) return;
+        }
         _runOk = found > 0; _runX = bx; _runZ = bz;
     }
 
-    private bool RunFree(float x, float z)
+    /// <summary>At least margin metres outside every locked moon fan and every warned ring (what the map draws solid).</summary>
+    private bool MoonFree(float x, float z, float margin)
+    {
+        foreach (var m in Moons)
+        {
+            if (!m.HasPos) continue;
+            if (FanLocked(m) && FanDist(x, z, m.X, m.Z, m.Yaw, FanR, FanHalf) < margin) return false;
+            if (RingLive(m) && Dist2(x, z, m.X, m.Z) > (RingIn - margin) * (RingIn - margin)) return false;
+        }
+        return true;
+    }
+
+    private bool RunFree(float x, float z, float margin)
     {
         if (Dist2(x, z, 0f, 0f) > (ArenaR - RunWallM) * (ArenaR - RunWallM)) return false;
         foreach (var s in Swords)
-            if (SwordLive(s) && !(FanDist(x, z, s.X, s.Z, s.Yaw, SwordR, SwordHalf) >= RunMarginM)) return false;
+            if (SwordLive(s) && !(FanDist(x, z, s.X, s.Z, s.Yaw, SwordR, SwordHalf) >= margin)) return false;
         return true;
     }
 
@@ -194,6 +218,7 @@ internal sealed partial class PolarNight
 
     private void SwordMarks()
     {
+        if (_swordRun) FindRun();                           // here, not with the card: needs this tick's moons
         foreach (var s in Swords)
         {
             if (!SwordLive(s)) continue;

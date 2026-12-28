@@ -91,6 +91,7 @@ internal static partial class Polar
             Expect(!Mid(2, 1) && !Mid(2, -1), "499.1: both outward");
         }
         SwordCases();
+        RunCheck(d);                                        // Polar.Swords.Run.cs
     }
 
     private static void SwordCases()
