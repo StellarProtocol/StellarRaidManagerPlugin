@@ -12,7 +12,7 @@ namespace Stellar.RaidManager;
 // Offline harness: plays a recording through MsReplaySource + MidnightSun at 10 Hz (the replay tick) and prints, in recording
 // time, every row whose label / detail changes, every card that appears / goes, a map-mark summary when it changes, and the
 // rules' own [MechMidnight] lines. Args: <recording> [view-as player name | --all-cards] [--lang xx] [--seek-test].
-// Phase III: [view-as player name] --polar, or --polar-check (Polar.cs).
+// Phase III: [view-as player name] --polar, --polar-check (Polar.cs) or --polar-cards (Polar.Conflicts.cs).
 internal static class Program
 {
     private static int Main(string[] args)
@@ -51,6 +51,7 @@ internal static class Program
         if (args.Length > 1 && !args[1].StartsWith("--"))
             view = d.Players.FirstOrDefault(p => p.Name.Equals(args[1], StringComparison.OrdinalIgnoreCase))?.Uuid ?? 0;
         if (args.Contains("--polar-check")) return Polar.Check(d);
+        if (args.Contains("--polar-cards")) return Polar.Conflicts(d);
         if (args.Contains("--polar")) { Polar.Play(d, view); return 0; }
         Play(d, view, verbose: true, args.Contains("--seek-test"));
         return 0;

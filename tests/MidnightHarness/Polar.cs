@@ -106,6 +106,7 @@ internal static partial class Polar
         MoonCheck(d);                                        // Polar.Moons.cs
         SwordCheck(d);                                       // Polar.Swords.cs
         CrashCheck(d);                                       // Polar.Crash.cs
+        DarkCheck(d);                                        // Polar.Darkfall.cs
         Console.WriteLine(_bad == 0 ? "# polar check OK" : $"# polar check FAILED: {_bad} mismatches");
         return _bad == 0 ? 0 : 1;
     }
