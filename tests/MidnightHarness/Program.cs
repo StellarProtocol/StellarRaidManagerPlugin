@@ -14,6 +14,7 @@ namespace Stellar.RaidManager;
 // rules' own [MechMidnight] lines. Args: <recording> [view-as player name | --all-cards] [--lang xx] [--seek-test].
 // Phase III: [view-as player name] --polar, --polar-check (Polar.cs) or --polar-cards (Polar.Conflicts.cs).
 // Card chimes: [view-as player name] --chimes (Midnight Sun, Polar Night, Barren Courtyard), --chime-check alone (Chime.cs).
+// Moonveil Valor Cyclone explosion: <recording> --cyclone-check (Cyclone.cs).
 internal static class Program
 {
     private static int Main(string[] args)
@@ -21,6 +22,7 @@ internal static class Program
         if (args.Contains("--chime-check")) return Chime.Check();
         if (args.Length < 1) { Console.WriteLine("usage: MidnightHarness <mechrec.jsonl[.gz]> [viewAsName|--all-cards] [--lang en]"); return 1; }
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        if (args.Contains("--cyclone-check")) return Cyclone.Check(args.First(a => !a.StartsWith("--")));
         string lang = "en";
         for (int i = 0; i < args.Length - 1; i++) if (args[i] == "--lang") lang = args[i + 1];
         string langDir = Path.Combine(AppContext.BaseDirectory, "../../../../../Lang");

@@ -15,6 +15,7 @@
     <Compile Include="../../Mechanics/Polar/*.cs" />
     <Compile Include="../../Mechanics/Barren/*.cs" />
     <Compile Include="../../Mechanics/CardChime.cs" />
+    <Compile Include="../../Mechanics/CycloneBlast.cs" />
     <Compile Include="../../Mechanics/MechReplayData*.cs" />
     <Compile Include="../../Mechanics/MechReplayLoader*.cs" />
     <Compile Include="../../Mechanics/McText.cs" />
