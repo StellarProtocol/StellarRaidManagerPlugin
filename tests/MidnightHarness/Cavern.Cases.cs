@@ -103,12 +103,15 @@ internal static partial class Cavern
 
         // Two hazards at once; YOU ARE n gives way.
         s = new Sim { BossYaw = 180 }; s.Players[2] = (5, 5); s.Order(1, 2, s.Now); s.Order(2, 3, s.Now); s.Step(); string a = s.Card!.Key; s.Warn(CavernZero.WRing); s.Step(); string b1 = s.Card!.Key; s.Warn(CavernZero.WScissors, yaw: 180); s.Step(); string c1 = s.Card!.Key; int rowsN = s.Z.Rows.Count;
-        s.Warn(CavernZero.WChop, yaw: 180); s.Step(); string d1 = s.Card!.Key; s.Run(1800); string e1 = s.Card!.Key; s.Run(800); string f1 = s.Card!.Key;
-        Expect(string.Join(" ", a, b1, c1, d1, e1, f1) == "cz:refract cz:ring cz:scissors cz:scissors cz:chop cz:ring" && rowsN == 3, $"the first to hit wins: {string.Join(" ", a, b1, c1, d1, e1, f1)}; {rowsN} rows");
+        s.Warn(CavernZero.WChop, yaw: 180); s.Step(); string d1 = s.Card!.Key; s.Run(1400); string e1 = s.Card!.Key; s.Run(1600); string f1 = s.Card!.Key;
+        Expect(string.Join(" ", a, b1, c1, d1, e1, f1) == "cz:refract cz:ring cz:scissors cz:scissors cz:scissors cz:ring" && rowsN == 3, $"the first to hit wins: {string.Join(" ", a, b1, c1, d1, e1, f1)}; {rowsN} rows");
         Expect(s.Chimes.GroupBy(x => x).All(g => g.Count() == 1), "chimes " + string.Join(" ", s.Chimes));
         // Scissors: behind the boss is safe; the shape follows a boss that is still turning.
         s = new Sim(); s.Warn(CavernZero.WScissors, yaw: 0); s.Step(); Expect(s.Card == null && s.Row("cz:scissors") == "Big Scissors", "scissors: row, no card in the open quarter");
         s.BossYaw = 100; s.Step(); Expect(s.Card != null && s.Z.Shapes[0].Yaw == 100, "scissors: the boss turns after the warn, shape and card follow");
+        s.Run(1600); s.BossYaw = 0; s.Step(); bool swept = s.Row("cz:scissors") == "Big Scissors · sweep" && s.Z.Shapes[0].Yaw == 100 && s.Card?.Line == "Big Scissors"; s.Run(400); bool two = s.Card != null; s.Run(800);
+        Expect(swept && two && s.Empty && s.Chimes.Count == 1, "scissors: the boss turns in the sweep, shape and card stay; over after 3.1 s; one chime");
+        s = new Sim(); s.Players[1] = (0, 5); s.Warn(CavernZero.WChop); s.Run(1000); s.Warn(CavernZero.WScissors); s.Step(); string first = s.Card!.Key; s.Run(1400); string second = s.Card!.Key; s.Run(800); Expect(first == "cz:chop" && second == "cz:chop" && s.Card?.Key == "cz:scissors" && s.Row("cz:chop") == "", $"chop warned 1 s before the scissors: {first}, {second}, then {s.Card?.Key}");
         s = new Sim(); s.Players[1] = (1.5f, 5); s.Warn(CavernZero.WChop); s.Step(); bool chopIn = s.Card?.Line == "Scissor Chop"; s.Players[1] = (1.7f, 5); s.Step(); Expect(chopIn && s.Card == null, "chop: card at 1.5 m from the middle line, none at 1.7 m");
         s = new Sim(); s.Players[1] = (0, 3); s.Warn(CavernZero.WCone); s.Step(); Expect(s.Z.Rows.Count == 0 && s.Card == null && s.Z.Shapes.Count == 1, "cone: one shape, no row, no card");
 

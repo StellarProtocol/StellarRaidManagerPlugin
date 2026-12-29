@@ -116,6 +116,8 @@ internal static partial class Cavern
         var circles = new Dictionary<long, (float X, float Z, string Label)>();        // hit time → the solid circle and its row text at the last scan
         var ld = truth.Warns.Where(w => w.Show == CavernZero.WLockdown).ToArray();
         var ring = truth.Warns.Single(w => w.Show == CavernZero.WRing);
+        var scissors = truth.Warns.Where(w => w.Show == CavernZero.WScissors).ToArray();
+        var sweeps = new Dictionary<int, string>();                                    // scan → what the scissors look like
         int same = 0, ticks = 0, late = 0, wrongCard = 0, wrongMove = 0, moves = 0, cones = 0, stuck = 0, lines8 = 0, ringTicks = 0; string first = "";
         var left = new List<string>(); var boss = d.Of(CavernZero.Boss)[0];
         for (int t = 0; t <= d.DurationMs; t += Scan)
@@ -134,7 +136,7 @@ internal static partial class Cavern
                 if (texts.LastOrDefault(x => x.Key == r.Key).Text != text) texts.Add((t, r.Key, text));
                 if (r.Key == "cz:lock" && r.Detail.Length > 0 && (left.Count == 0 || left[^1] != r.Detail)) left.Add(r.Detail);
             }
-            if (card != null) cards.Add((t, card.Key, card.Headline, card.Line, card.End));
+            if (card != null) cards.Add((t, card.Key, card.Headline, card.Line, card.Key == "cz:scissors" ? scissors.Last(w => w.T <= t).T : card.End));   // two countdowns, one cast
             Expect2(z.Cards.Count <= 1);
             bool up = Up(p, t) && p.TrySample(t, out _, out _, out _, out _);
             p.TrySample(t, out float x, out _, out float zz, out _);
@@ -149,13 +151,13 @@ internal static partial class Cavern
                 if (t >= ring.T && t < ring.T + 11_900 && D(x, zz, ring.X, ring.Z) < 15f) want.Add((ring.T + 11_900, "cz:ring"));
                 foreach (var w in truth.Warns)
                 {
-                    int dur = w.Show == CavernZero.WScissors ? 1980 : w.Show == CavernZero.WChop ? 2570 : 0;
+                    int dur = w.Show == CavernZero.WScissors ? 3100 : w.Show == CavernZero.WChop ? 2570 : 0;
                     if (dur == 0 || t < w.T || t >= w.T + dur) continue;
                     boss.TrySample(t, out float bx, out _, out float bz, out float yaw);
                     double a = Math.Atan2(x - bx, zz - bz) - yaw * Math.PI / 180, r = D(x, zz, bx, bz);
-                    bool inside = dur == 1980 ? r <= 11.25 && Math.Cos(a) >= Math.Cos(135 * Math.PI / 180)
+                    bool inside = dur == 3100 ? r <= 11.25 && Math.Cos(a) >= Math.Cos(135 * Math.PI / 180)
                                               : Math.Cos(a) * r is >= 0 and <= 24 && Math.Abs(Math.Sin(a) * r) <= 1.6;
-                    if (inside) want.Add((w.T + dur, dur == 1980 ? "cz:scissors" : "cz:chop"));
+                    if (inside) want.Add(dur == 3100 ? (w.T + 1980, "cz:scissors") : (w.T + dur, "cz:chop"));   // hitting from the end of the floor on
                 }
                 foreach (var b in d.MsBuffs)
                     if (b.Id == CavernZero.BLock && b.Target == p.Uuid && b.Start <= t && t < b.End) want.Add((b.Create + b.Dur, "cz:lock"));
@@ -165,6 +167,10 @@ internal static partial class Cavern
             if (gotKey is "cz:scissors" or "cz:chop") moves++;
             if (wantKey != gotKey) { wrongCard++; if (wantKey is "cz:scissors" or "cz:chop" || gotKey is "cz:scissors" or "cz:chop") wrongMove++; if (wrongCard < 6) Console.WriteLine($"           {S(t)} card want [{wantKey}] got [{gotKey}]"); }
 
+            var fan = z.Shapes.Where(s => s.Kind == MsShapeKind.Fan && s.Half == 135f).ToArray();
+            var srow = z.Rows.FirstOrDefault(r => r.Key == "cz:scissors");
+            if (fan.Length > 0 || srow != null)
+                sweeps[t] = $"{fan.Length} fan {(fan.Length > 0 ? fan[0].Yaw : 0):0.0}, {z.Shapes.Count(s => s.Label == "SAFE")} SAFE, {srow?.Label} to {S(srow?.End ?? 0)}";
             var solid = z.Shapes.Where(s => s.Kind == MsShapeKind.Circle && s.Color == CavernZero.CGreen && !s.Dashed).ToArray();
             if (solid.Length == 1) { var r = z.Rows.Single(r => r.Key == "cz:lockdown"); circles[r.End] = (solid[0].X, solid[0].Z, r.Label); }
             bool cone = z.Shapes.Any(s => s.Kind == MsShapeKind.Fan && s.Half == 45f);
@@ -215,7 +221,30 @@ internal static partial class Cavern
         var sc = rows["cz:scar"];
         Expect(sc[0].T is > 187_800 and <= 188_400 && texts.Where(x => x.Key == "cz:scar").Select(x => x.Text).Distinct().Single() == "Light Scar · 1/2 / One more is fatal", $"Light Scar 1/2 from {S(sc[0].T)} to {S(sc[^1].T)}");
         // Attacks in front of the boss.
-        Starts("cz:scissors", CavernZero.WScissors, 1980, 4); Starts("cz:chop", CavernZero.WChop, 2570, 3);
+        Starts("cz:scissors", CavernZero.WScissors, 3100, 4);
+        bool whole = true; int scans = 0;
+        foreach (var w in scissors)
+        {
+            boss.TrySample(w.T + 1980, out _, out _, out _, out float yaw);
+            for (int t = (w.T + Scan - 1) / Scan * Scan; t < w.T + 3100; t += Scan)
+            {
+                bool sweep = t >= w.T + 1980; scans++;
+                string wantIt = $"1 fan {yaw:0.0}, 1 SAFE, Big Scissors{(sweep ? " · sweep" : "")} to {S(w.T + (sweep ? 3100 : 1980))}";
+                if (sweeps.GetValueOrDefault(t) != wantIt) { whole = false; Console.WriteLine($"           {S(t)} want [{wantIt}] got [{sweeps.GetValueOrDefault(t)}]"); }
+            }
+        }
+        Expect(whole && sweeps.Count == scans, $"scissors: floor, then sweep, fan and SAFE on all {scans} scans of 4 casts");
+        // The recorded ATK debuff 829475 of the scissors (the cone gives it too): inside the fan = inside the warned time, with the card up.
+        foreach (var h in truth.Adds.Where(b => b.Id == 829475 && b.U == p.Uuid))
+        {
+            var w = truth.Warns.Last(x => x.T <= h.T && x.Show is CavernZero.WScissors or CavernZero.WCone && x.T <= h.T);
+            if (w.Show != CavernZero.WScissors || h.T - w.T > 5000) continue;
+            p.TrySample(h.T, out float x, out _, out float zz, out _); boss.TrySample(h.T, out float bx, out _, out float bz, out float yaw);
+            double r = D(x, zz, bx, bz), a = Math.Atan2(x - bx, zz - bz) * 180 / Math.PI - yaw; a -= 360 * Math.Round(a / 360);
+            bool inside = r <= 11.25 && Math.Abs(a) <= 135, card = cards.Any(c => c.Key == "cz:scissors" && c.T <= h.T && h.T - c.T < Scan);
+            Expect(!inside || (h.T - w.T is >= 1980 and < 3100 && card), $"  scissors hit at warn + {S(h.T - w.T)}, r {r:0.0}, {a:0} deg: {(inside ? "inside" : "OUTSIDE")} the fan, card {(card ? "up" : "not up")}");
+        }
+        Starts("cz:chop", CavernZero.WChop, 2570, 3);
         Expect(rows.Keys.All(key => key is "cz:lockdown" or "cz:ring" or "cz:refract" or "cz:lock" or "cz:scar" or "cz:scissors" or "cz:chop"), $"cone: on the map for {cones} scans, never a row or a card");
         // Chimes.
         Console.WriteLine("           chimes " + chimes.Count + ": " + string.Join("  ", chimes.Select(c => $"{S(c.T)} {c.Key[3..]}")));
