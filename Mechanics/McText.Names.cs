@@ -158,6 +158,8 @@ internal static partial class McText
         ["Lampsis · Phase I"] = "rm.mech.n.lampsisP1",
         ["Lampsis · Midnight Sun"] = "rm.mech.n.lampsisP2",
         ["Polar Night"] = "rm.mech.n.polarNight",
+        // Cavern Zero (Mechanics/CavernZero/*)
+        ["Cavern Zero"] = "rm.mech.n.cavernZero",
         // Barren Courtyard (Wasteland Court) module (Mechanics/Barren/*)
         ["Barren Courtyard"] = "rm.mech.n.barren",
         ["Pacman"] = "rm.mech.n.pacman",

@@ -79,7 +79,7 @@ internal static class MechanicCalloutData
         Rgb(0xD4D4D8), // 18 SilverSlot             light grey — the black puddle rim / its dashed carrier circle; objects only
         Rgb(0x4ADE80), // 19 SoakSlot               light green — black hole with a tank in it (approved Polar Night prototype)
         Rgb(0x8A8194), // 20 SpentSlot              dim grey — black hole already fired; objects only
-        Rgb(0x38BDF8), // 21 CalmBlueSlot           sky blue — calm on-me card (approved YOU BAIT THIS SWORD); never on the map (= teammates)
+        Rgb(0x38BDF8), // 21 CalmBlueSlot           sky blue — calm on-me card (approved YOU BAIT THIS SWORD); on the map only for a teammate's number (Cavern Zero)
     };
 
     // 0xRRGGBB → opaque ColorRgba (explicit floats; avoids depending on FromHex's byte order).
@@ -203,7 +203,11 @@ internal static class MechanicCalloutData
     // Every row is a rule (MechanicCalloutTracker.Rules.Twilight*.cs): marks count to the drop / landing, not the buff end.
     private static readonly (int Id, CalloutDef Def)[] Twilight = { };
 
-    internal enum SceneKind { CursedTomb, SeaReef, Raid, GiantTower, Tina, WastelandCourt, MirrorJudgment, Moonveil, Twilight }
+    // ── S4 dungeon Cavern Zero (boss Lampsis 33951) — spec _scratch/s4dungeons/cavernzero/SPEC.md ─────────────────────────
+    // Every row is a rule (Mechanics/CavernZero).
+    private static readonly (int Id, CalloutDef Def)[] CavernZeroRows = { };
+
+    internal enum SceneKind { CursedTomb, SeaReef, Raid, GiantTower, Tina, WastelandCourt, MirrorJudgment, Moonveil, Twilight, CavernZero }
 
     // A supported scene: its table rows plus the upstream backend filters (src-tauri .../minimap/scenes/*.rs):
     // `MechanicBuffs` = every buff id worth reading (table ids ∪ upstream mechanic_buff_ids — rules need e.g. the
@@ -333,6 +337,10 @@ internal static class MechanicCalloutData
         // Phase III (Lampsis: Polar Night, Mechanics/Polar): the same. The three scenes share ONE def (Add).
         map[13031].MechanicBuffs.UnionWith(PolarNight.BuffIds);
         map[13031].Monsters.UnionWith(PolarNight.Bases);
+        // Cavern Zero (Mechanics/CavernZero). Its own def: it shares ids with Twilight's Edge (829406, warn 339511901), and the scene
+        // kind is what keeps each boss's rules away from the other. The ember 829406 sits on a type-3 object → wide scan.
+        Add("Cavern Zero", SceneKind.CavernZero, new[] { CavernZero.Scene, CavernZero.SceneB }, CavernZeroRows,
+            CavernZero.BuffIds, CavernZero.Bases, new[] { CavernZero.Boss });
         // Barren Courtyard approved mechanics 1–7 (Mechanics/Barren): their rule buffs + entities join the Wasteland def.
         map[6615].MechanicBuffs.UnionWith(BarrenCourtyard.BuffIds);
         map[6615].Monsters.UnionWith(BarrenCourtyard.Bases);

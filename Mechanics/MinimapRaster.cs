@@ -232,12 +232,13 @@ internal sealed class MinimapRaster : IDisposable
     private const string GlyphDot = "00000000000000000000000000110001100";
     // Barren Courtyard map labels ("STACK 3/5 · 3.1", "ALL 5 · 3/5", "1 · 3.1"): a slash and a 2×2 middle dot (rows 2–3).
     private const string GlyphSlash = "00001" + "00010" + "00010" + "00100" + "01000" + "01000" + "10000",
-                         GlyphMid   = "00000" + "00000" + "01100" + "01100" + "00000" + "00000" + "00000";
+                         GlyphMid   = "00000" + "00000" + "01100" + "01100" + "00000" + "00000" + "00000",
+                         GlyphBang  = "00100" + "00100" + "00100" + "00100" + "00100" + "00000" + "00100";   // Cavern Zero: locked teammate
 
     private static string? Glyph(char ch) =>
         ch >= '0' && ch <= '9' ? Glyphs[ch - '0'] : ch == '?' ? GlyphQ : ch == '#' ? GlyphHash : ch == ' ' ? GlyphSpace
         : ch == '+' ? GlyphPlus : ch == '-' ? GlyphMinus : ch == '°' ? GlyphDeg : ch == '~' ? GlyphTilde : ch == '.' ? GlyphDot
-        : ch == '/' ? GlyphSlash : ch == '·' ? GlyphMid
+        : ch == '/' ? GlyphSlash : ch == '·' ? GlyphMid : ch == '!' ? GlyphBang
         : ch >= 'A' && ch <= 'Z' ? Letters[ch - 'A'] : ch >= 'a' && ch <= 'z' ? Letters[ch - 'a'] : null;
 
     // Round half up (JS Math.round, as the prototype) — MathF.Round's banker's rounding would make .5 edges alternate.

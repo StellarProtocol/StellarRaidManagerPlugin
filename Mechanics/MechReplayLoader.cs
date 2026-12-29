@@ -159,13 +159,18 @@ internal static partial class MechReplayLoader
         var kind = Str(s, "\"kind\":\""u8);
         if (!(kind.SequenceEqual("player"u8) || kind.SequenceEqual("monster"u8) || kind.SequenceEqual("dummy"u8)))
         {
-            if (!OtherSpawn(st, s, u, t)) st.Skip.Add(u);           // Vitals.cs: NPCs / pets / ground zones are kept apart
+            if (!OtherSpawn(st, s, u, t)) { st.Skip.Add(u); EmberSpawn(st, s, u, t); }   // Vitals.cs: NPCs / pets / ground zones are kept apart · Cavern.cs
             return;
         }
         st.Skip.Remove(u);
         var b = EntFor(st, u, t);
         if (b == null) return;
-        if (b.E.DespawnT != int.MaxValue) b.E.DespawnT = int.MaxValue;   // seen again after a despawn / scene change
+        if (b.E.DespawnT != int.MaxValue)                 // seen again after a despawn / scene change
+        {
+            b.E.DespawnT = int.MaxValue;
+            // A boss that respawns keeps its uuid and gets no "revive" line (Lampsis, Cavern Zero): it is alive again.
+            if (b.E.IsMonster) ReviveLine(st, s, t);
+        }
         if (TryLong(s, "\"base\":"u8, out long bs)) b.E.Base = (int)bs;
         if (TryLong(s, "\"own\":"u8, out long own) && own != 0) b.E.Own = own;   // top summoner (Dummies.cs: player-owned?)
         if (b.E.IsPlayer || b.E.IsMonster)                // players, and named monsters (the boss: "Lampsis")
@@ -338,6 +343,7 @@ internal static partial class MechReplayLoader
         FinishVitals(d, st);                               // Vitals.cs: HP, deaths, player casts, hits, NPCs / pets / zones
         FinishMidnight(d, st);                             // Midnight.cs: Midnight Sun rule buffs + casts
         FinishPolar(d, st);                                // Polar.cs: black hole hits, player classes
+        d.Embers = st.Embers.ToArray();                    // Cavern.cs
         if (st.LocalX.Count > 0)
         {
             st.LocalX.Sort(); st.LocalZ.Sort();

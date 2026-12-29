@@ -24,7 +24,8 @@ internal sealed partial class MechanicCalloutTracker
         bool needPos = MapEnabled || def.Kind == SceneKind.SeaReef || def.Kind == SceneKind.Raid
                        || def.Kind == SceneKind.MirrorJudgment || def.Kind == SceneKind.Moonveil
                        || def.Kind == SceneKind.Twilight    // Twilight: on-me geometry + Rune Wheel zone counts
-                       || def.Kind == SceneKind.WastelandCourt;   // Barren Courtyard: tank circle / wave ring / orb cards
+                       || def.Kind == SceneKind.WastelandCourt    // Barren Courtyard: tank circle / wave ring / orb cards
+                       || def.Kind == SceneKind.CavernZero;       // Cavern Zero: inside / outside the circles
 
         // Once a second also check every OTHER entity (any type) for the scene's mechanic buff ids (WideScan.cs).
         bool wide = BeginWide(now);

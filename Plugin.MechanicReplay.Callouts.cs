@@ -10,8 +10,8 @@ namespace Stellar.RaidManager;
 //              check of the replayed callouts (on-me cards, My Sin, inside red / yellow / strip) and the minimap's white arrow
 //              use this player. Switchable while it plays (the rules rebuild from the recording at once).
 //   Callouts — chip, ON by default (session only): the Lampsis: Midnight Sun rules run on the recording with the replay clock
-//              (MechanicCalloutTracker.Midnight.Replay.cs) and own the callout list / cards / map marks; OFF, a non-Twilight
-//              recording, unloading the replay or Developer Mode off → back to live. Older mechanics are not replayed (spec).
+//              (MechanicCalloutTracker.Midnight.Replay.cs) and own the callout list / cards / map marks; OFF, a recording of
+//              any scene but Twilight's Edge / Cavern Zero (its rules run the same way), unloading the replay or Developer Mode off → back to live. Older mechanics are not replayed (spec).
 // The replay has no camera "follow" target today (free camera / overview only), so View as changes nothing there.
 public sealed partial class Plugin
 {
@@ -30,7 +30,7 @@ public sealed partial class Plugin
     // 10 Hz (ReplayTick, before RpBuildView): run the replay rules when the shown time / player moved.
     private void RpCalloutsTick()
     {
-        if (_rp == null || !_rpCallouts || !_rp.IsTwilight) { RpCalloutsOff(); return; }
+        if (_rp == null || !_rpCallouts || !(_rp.IsTwilight || _rp.IsCavern)) { RpCalloutsOff(); return; }
         int t = (int)_rpT;
         long view = RpViewUuid();
         if (_mechTracker.ReplayOwnsOutput && t == _rpCoT && view == _rpCoView) return;   // paused: nothing to redo

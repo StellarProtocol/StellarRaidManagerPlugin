@@ -101,6 +101,7 @@ internal sealed class MsCard
     public string Key = "", Caption = "", Headline = "", Line = "";
     public int    Color, Prio;         // palette slot; lower Prio = shown first
     public bool   Danger;              // red ring at every time
+    public bool   Quiet;               // this mechanic had its chime already (Cavern Zero: one per mechanic)
     public bool   Calm;                // (not Danger) card colour at every time: no red ring / timer in the last 3 s
     public long   Start, End;          // End ≤ Start = no timer
     public bool   Now;                 // timer shows NOW (McRow.IsHitNow) instead of a frozen "0.0s" — Barren Void Mark past
@@ -126,6 +127,7 @@ internal enum MsShapeKind : byte
     Sword,      // X,Z sword marker, tip down (fixed px size, screen-upright)
     Arc,        // X,Z centre, R radius, Yaw = start bearing, Half = sweep (deg, − = counter-clockwise), W px: dashed path (Moon Crash)
     Dart,       // X,Z → X2,Z2 straight arrow (Darkfall lights)
+    Dot,        // X,Z yellow disc with a dark rim, R = px radius: drawn as the raid's phantom marker (Sector Style 7), Cavern Zero only
 }
 
 /// <summary>One minimap mark (world coordinates; the tracker turns it into a MinimapRegion).</summary>
