@@ -134,6 +134,7 @@ internal static partial class McText
         ["Archer Line"] = "rm.mech.n.archerLine",
         ["Sonic Wave"] = "rm.mech.n.sonicWave",
         ["Valor Cyclone · heal check"] = "rm.mech.n.valorCyclone",
+        ["Valor Cyclone · explosion"] = "rm.mech.n.valorCycloneBlast",
         ["Iaido Slash"] = "rm.mech.n.iaidoSlash",
         ["Nappo Bombs"] = "rm.mech.n.nappoBombs",
         ["Bomb"] = "rm.mech.n.bomb",

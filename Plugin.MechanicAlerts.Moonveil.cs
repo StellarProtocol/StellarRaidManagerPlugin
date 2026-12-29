@@ -9,7 +9,8 @@ namespace Stellar.RaidManager;
 //     after it). Big line = the action ("MOVE" rm.mech.alert.move, "GET IN" / "JUMP" rm.mech.mv.*); small caption = the
 //     spec's detail line when it has one ("Getting hit lowers the Assist gauge", "Two hits can be fatal", "Your damage
 //     is reduced outside"), else the mechanic name. GET IN (Valor Cyclone) is a REMINDER, not an alarm: row colour, no
-//     chime. While JUMP shows, the marked player's "Spread — YOU" card steps aside (MvHideOnMe) — spec "then JUMP".
+//     chime. GET OUT (the Cyclone's explosion, "It explodes · step out or mitigate") is a danger card that chimes once per
+//     cyclone, also when it follows a MOVE card (CycloneBlast.TakeChime). While JUMP shows, the marked player's "Spread — YOU" card steps aside (MvHideOnMe) — spec "then JUMP".
 //   • Hide and Seek — one polled card for the whole 16 s phase, exactly the approved prototype §1: caption "ON YOU ·
 //     <PROP>" in the prop colour, big line "MOVE" (red ring) / "OK · stay" (green ring) from the GAME's verdict
 //     ("<Prop> — YOU", orange ring, while no verdict has arrived), the row timer, and the NEW optional third line
@@ -40,19 +41,28 @@ public sealed partial class Plugin
                 Occ = new McOccurrence { Key = "mv:move", Color = color, Row = row ?? new McRow() },
                 Caption = (detail.Length > 0 ? _loc.T(detail) : McText.T(name)).ToUpperInvariant(),
                 Action = _loc.T(act == MechanicCalloutTracker.MvActGetIn ? "rm.mech.mv.getIn"
+                              : act == MechanicCalloutTracker.MvActGetOut ? "rm.mech.ms.getOut"
                               : act == MechanicCalloutTracker.MvActJump ? "rm.mech.mv.jump" : "rm.mech.alert.move"),
                 Color = color, Reminder = act == MechanicCalloutTracker.MvActGetIn,   // GET IN: Cyclone purple at every time
             };
             if (McDiag.Logs) McDiag.Info($"[MechAlert] moonveil {_mvBanner.Action} banner: \"{_mvBanner.Caption}\"");
-            if (entering && _alertSound && act != MechanicCalloutTracker.MvActGetIn) PlayAlertSound();
+            bool chime = act == MechanicCalloutTracker.MvActGetOut ? _mechTracker.TakeCycloneChime()
+                                                                   : entering && act != MechanicCalloutTracker.MvActGetIn;
+            if (chime && _alertSound) PlayAlertSound();
         }
         return _mvBanner;
     }
 
-    // The marked player's "Spread — YOU" card steps aside while everyone's JUMP card shows.
+    // The marked player's "Spread — YOU" card steps aside while everyone's JUMP card shows; a Bomb / Piercing Arrow / Clone
+    // Arrow that hits after the Cyclone's blast steps aside for GET OUT and returns when that card goes.
     private bool MvHideOnMe(Banner b) =>
-        b.Occ.Key == MechanicCalloutTracker.MvKeySonic && _mechTracker.MoonveilMoveAct == MechanicCalloutTracker.MvActJump
+        _mechTracker.MoonveilMarkWaits && MvMarkCard(b.Occ.Key)
+        || b.Occ.Key == MechanicCalloutTracker.MvKeySonic && _mechTracker.MoonveilMoveAct == MechanicCalloutTracker.MvActJump
         && _mechTracker.MoonveilMoveName.Length > 0;
+
+    private static bool MvMarkCard(string key) =>
+        key == MechanicCalloutTracker.MvKeyArrow || key == MechanicCalloutTracker.MvKeyClones
+        || key.StartsWith("881921:mv:", StringComparison.Ordinal);
 
     // ── Hide and Seek ────────────────────────────────────────────────────────────────────────────────────────
     private Banner? _hsBanner;
