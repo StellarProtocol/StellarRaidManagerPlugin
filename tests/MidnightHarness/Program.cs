@@ -14,6 +14,7 @@ namespace Stellar.RaidManager;
 // rules' own [MechMidnight] lines. Args: <recording> [view-as player name | --all-cards] [--lang xx] [--seek-test].
 // Phase III: [view-as player name] --polar, --polar-check (Polar.cs) or --polar-cards (Polar.Conflicts.cs).
 // Card chimes: [view-as player name] --chimes (Midnight Sun, Polar Night, Barren Courtyard), --chime-check alone (Chime.cs).
+// Cavern Zero: <recording> [view-as player name] --cavern, <any recording> --cavern-check (Cavern.cs, Cavern.Cases.cs).
 // Moonveil Valor Cyclone explosion: <recording> --cyclone-check (Cyclone.cs).
 internal static class Program
 {
@@ -56,6 +57,8 @@ internal static class Program
         if (args.Length > 1 && !args[1].StartsWith("--"))
             view = d.Players.FirstOrDefault(p => p.Name.Equals(args[1], StringComparison.OrdinalIgnoreCase))?.Uuid ?? 0;
         if (args.Contains("--chimes")) return Chime.Play(d, view);
+        if (args.Contains("--cavern-check")) return Cavern.Check(d, args[0]);
+        if (args.Contains("--cavern")) { Cavern.Play(d, view); return 0; }
         if (args.Contains("--polar-check")) return Polar.Check(d);
         if (args.Contains("--polar-cards")) return Polar.Conflicts(d);
         if (args.Contains("--polar")) { Polar.Play(d, view); return 0; }
