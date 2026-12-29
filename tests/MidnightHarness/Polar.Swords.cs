@@ -22,6 +22,7 @@ internal static partial class Polar
             var src = new MsReplaySource(d) { ViewAs = p.Uuid };
             var pn = new PolarNight(); var f = new MsFrame();
             bool body = false; float dx = 0f, dz = 0f;       // died at 10 stacks: a body until that player moves 3 m
+            var aimed = new Dictionary<long, (int T, float Yaw, bool Turned)>();   // sword that aims at p: p last within 15 deg of its yaw, yaw when that began, turned since
             var tens = d.MsBuffs.Where(b => b.Target == p.Uuid && b.Id == PolarNight.BCorrosion && b.Layer >= 10).ToArray();
             for (int t = 0; t <= d.DurationMs; t += 100)
             {
@@ -43,19 +44,35 @@ internal static partial class Polar
                     Expect(miss <= 0.5f, $"{at}: hit by a sword {miss:0.0} m outside the solid fans");
                 }
                 if (t < cast) continue;
-                bool live = t < cast + 10_700, last = live && t >= cast + 6_500, frozen = t >= cast + 9_800;
+                // Every sword on its own cast (they can come 0.3 s apart). Seen up to 0.1 s after the cast, the warning up to 0.3 s before it.
+                var own = casts.Where(c => c.T >= cast && c.T <= cast + 1000).ToDictionary(c => c.Caster, c => c.T);
+                int Age(PolarNight.Sword s) => own.TryGetValue(s.Uuid, out int c) ? t - c : -1;
+                bool Live(PolarNight.Sword s) => Age(s) < 10_700;
+                bool Frozen(PolarNight.Sword s) => Age(s) >= 9_800;
+                bool InFan(PolarNight.Sword s) => pos && Far(s.X, s.Z, x, z) <= 60f && Off(Dir(s.X, s.Z, x, z) - s.Yaw) <= 60f;
                 if (p == d.Players[0] && t == cast + 10_400 / 100 * 100 - cast % 100 + 100)
                     foreach (var s in pn.Swords) ends.Add((cast, s.Z, s.Middle));
-                Expect(pn.Shapes.Count(s => s.Kind == MsShapeKind.Sword) == (live && t >= cast + 100 ? 2 : pn.Shapes.Count(s => s.Kind == MsShapeKind.Sword)), $"{at}: 2 swords on the map");
+                int must = own.Values.Count(c => t >= c + 100 && t < c + 10_600), may = own.Values.Count(c => t >= c - 300 && t < c + 10_800), drawn = pn.Shapes.Count(s => s.Kind == MsShapeKind.Sword);
+                Expect(own.Count == 2 && drawn >= must && drawn <= may, $"{at}: {drawn} swords on the map, expected {must}-{may}");
+                bool row = pn.Rows.Any(r => r.Key == "pn:sword");  // no gap from the first cast to the last hit
+                Expect(row ? t < own.Values.Max() + 10_600 : t < cast + 100 || t >= own.Values.Max() + 10_400, $"{at}: sword row {row}");
                 foreach (var s in pn.Swords)
                 {
-                    if (frozen || s.Target != p.Uuid) continue;
+                    if (Frozen(s)) continue;
+                    // More than 15 deg off: still the target for 0.5 s, but only as the nearest living player and of a sword that turned with them.
+                    float off = Off(Dir(s.X, s.Z, x, z) - s.Yaw);
+                    bool keep = off > 15.01f && up && aimed.TryGetValue(s.Uuid, out var seen) && seen.Turned && t - seen.T <= 500 && NearestIs(s);
+                    if (s.Target != p.Uuid) { Expect(!keep, $"{at}: target dropped {off:0} deg off the yaw"); aimed.Remove(s.Uuid); continue; }
                     Expect(up, $"{at}: dead, but a sword target");
-                    Expect(Off(Dir(s.X, s.Z, x, z) - s.Yaw) <= 15.01f, $"{at}: target {Off(Dir(s.X, s.Z, x, z) - s.Yaw):0} deg off the yaw");
+                    Expect(off <= 15.01f || keep, $"{at}: target {off:0} deg off the yaw");
+                    if (off <= 15.01f) { var a = aimed.GetValueOrDefault(s.Uuid, (T: t, Yaw: s.Yaw, Turned: false)); aimed[s.Uuid] = (t, a.Yaw, a.Turned || Off(s.Yaw - a.Yaw) > 2f); }
+                    else if (keep) { string n = $"{T(cast).Trim()} kept {p.Name}"; who[n] = who.GetValueOrDefault(n) + 1; }
                 }
-                var mine = pn.Swords.Where(s => live && s.Target == p.Uuid).ToList();
-                bool inside = pos && pn.Swords.Any(s => Far(s.X, s.Z, x, z) <= 60f && Off(Dir(s.X, s.Z, x, z) - s.Yaw) <= 60f);
-                bool turn = up && !frozen && mine.Any(s => s.Middle), bait = up && !turn && mine.Any(s => !s.Middle), fan = up && last && inside && !turn && !bait;
+                bool NearestIs(PolarNight.Sword s) => !f.Ents.Any(e => e.IsPlayer && !e.Dead && e.HasPos && e.Uuid != p.Uuid && Far(s.X, s.Z, e.X, e.Z) < Far(s.X, s.Z, x, z)
+                                                          && !d.MsBuffs.Any(b => b.Target == e.Uuid && b.Id == PolarNight.BCorrosion && b.Layer >= 10 && b.Start <= t && t < b.End + 20_000));
+                var mine = pn.Swords.Where(s => Live(s) && s.Target == p.Uuid).ToList();
+                bool turn = up && mine.Any(s => s.Middle && !Frozen(s)), bait = up && !turn && mine.Any(s => !s.Middle);
+                bool fan = up && !turn && !bait && pn.Swords.Any(s => Live(s) && Age(s) >= 6_500 && InFan(s));
                 void Card(string k, bool want)
                 {
                     bool have = pn.Cards.Any(c => c.Key == "pn:sword:" + k);
@@ -91,6 +108,7 @@ internal static partial class Polar
             Expect(!Mid(2, 1) && !Mid(2, -1), "499.1: both outward");
         }
         SwordCases();
+        SwordFlickerCases();                                // Polar.Swords.Flicker.cs
         RunCheck(d);                                        // Polar.Swords.Run.cs
     }
 
@@ -141,9 +159,9 @@ internal static partial class Polar
         Case("mine, outward", Card("sword:bait") && pn.Cards[0] is { Calm: true, Color: PolarNight.CBlue } && Baits() == 1 && Detail().StartsWith("1 "));
         Tick(5100, 0f, -34f, 180f, 180f, ring: true);
         Case("ring while baiting", Card("sword:bait") && !Card("ring"));
-        Tick(5200, 8f, -34f, 180f, 180f, ring: true);
+        Tick(5700, 8f, -34f, 180f, 180f, ring: true);              // past the 0.5 s a lagging sword keeps its target
         Case("ring, not a target", !Card("sword:bait") && Card("ring"));
-        Tick(5300, 0f, -34f, 180f, 180f, dead: true);
+        Tick(5800, 0f, -34f, 180f, 180f, dead: true);
         Case("dead", pn.Cards.Count == 0);
         Tick(6000, 0f, 3f, 10f, 180f);
         Case("both outward", Detail() == "Both face outward" && pn.Rows[0].Color == PolarNight.CSoak && Baits() == 0);
