@@ -16,8 +16,9 @@ namespace Stellar.RaidManager;
 //   .Twilight.Wheel.cs    Rune Wheel (ring yaws, zone counts, errors vs the solved relation)
 //   Minimap.Twilight.cs   the boss-room minimap;  Plugin.MechanicAlerts.Twilight.cs  the on-me cards;
 //   MechanicMinimapPainter.Wheel.cs  the Rune Wheel overlay drawn inside the boss-room minimap.
-// Phase II (Midnight Sun) = Mechanics/Midnight + MechanicCalloutTracker.Midnight*.cs. Out of scope (spec): Nightmare's own
-// Phase I skills (3395173-79), Phase III, Enrage, Destruction Ray, Full-screen
+// Phase II (Midnight Sun) = Mechanics/Midnight + MechanicCalloutTracker.Midnight*.cs; Phase III (Polar Night) =
+// Mechanics/Polar + MechanicCalloutTracker.Polar.cs. Out of scope (spec): Nightmare's own
+// Phase I skills (3395173-79), Enrage, Destruction Ray, Full-screen
 // Burst, Blink Pursuit.
 internal sealed partial class MechanicCalloutTracker
 {
@@ -93,7 +94,7 @@ internal sealed partial class MechanicCalloutTracker
     private void ResetTwilight()
     {
         ResetTwilightWarns(); ResetTwilightPacman(); ResetTwilightSpear(); ResetTwilightPhantom(); ResetTwilightBoss();
-        ResetTwilightWheel(); ResetMidnight(); ClearTwilightOutput();
+        ResetTwilightWheel(); ResetMidnight(); ResetPolar(); ClearTwilightOutput();
     }
 
     private void TwilightRows()
@@ -108,6 +109,7 @@ internal sealed partial class MechanicCalloutTracker
         TwilightWheelRows(now);
         TeEndMove();
         MidnightRows(now);                       // Phase II Lampsis: Midnight Sun (MechanicCalloutTracker.Midnight.cs)
+        PolarRows(now);                          // Phase III Lampsis: Polar Night (MechanicCalloutTracker.Polar.cs)
     }
 
     // ── On-me Scissor Chop / Frontal Cleave (polled by Plugin.MechanicAlerts.Twilight.cs) ───────────────────────────
@@ -143,6 +145,7 @@ internal sealed partial class MechanicCalloutTracker
         TwilightMoveAct = -1; TwilightPacMark = 0;
         Wheel.Active = false;
         ClearMidnightCards();
+        DetachPolarHits();                       // callouts off / left the raid: no combat handler (Polar.Holes.cs)
     }
 
     private void TeLog(string msg) => McDiag.Info($"[MechTwilight] {MjClock()} {msg}");

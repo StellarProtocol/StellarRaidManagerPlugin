@@ -156,6 +156,7 @@ internal static partial class McBuffEffectPatch
         var ids = PlayEffectIds(logic, out _, host, buff);
         if (ids.Count > 0) Store(host, buff, ids);
         if (McDiag.Logs) Observe(via, host, buff, PInt(info, "BaseId"), -1, logic, ids);   // .Diag.cs
+        if (RecRaw != null) RawRecord(via, host, buff, PInt(info, "BaseId"), -1, info, logic);   // recorder only (.Raw.cs)
     }
 
     // A BuffEffect (sync): outer PlayEffect ids override on AddBuff/BuffChange; Customize replaces; Remove drops.
@@ -173,6 +174,7 @@ internal static partial class McBuffEffectPatch
             if (type == EventCustomize) { var custom = CustomizeValues(logic); if (custom.Count > 0) { Store(host, buff, custom); ids = custom; } }
         }
         if (McDiag.Logs) Observe(via, host, buff, 0, type, logic, ids);   // .Diag.cs
+        if (RecRaw != null) RawRecord(via, host, buff, 0, type, eff, logic);   // recorder only (.Raw.cs)
     }
 
     private static void Store(long host, int buff, List<int> ids)

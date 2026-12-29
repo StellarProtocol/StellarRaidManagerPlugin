@@ -188,7 +188,7 @@ internal sealed class MinimapRaster : IDisposable
         }
     }
 
-    // ── 5×7 bitmap font: digits, A–Z, '?' / '#' / '+' / '-' / '°' / '~' / space (region labels "1F".."3F", markers 1..6,
+    // ── 5×7 bitmap font: digits, A–Z, '?' / '#' / '+' / '-' / '°' / '~' / '.' / '/' / '·' / space (region labels "1F".."3F", markers 1..6,
     // map words, Rune Wheel pills). Replaced the 3×5 font (approved prototype rm-wheel-pill-font.html, middle column, user
     // 2026-12-16) on EVERY minimap. Callers keep passing the OLD 3×5 cell size as `scale` — the 5×7 cell is scale × 5/7, so
     // every label keeps its visual height (7 × cell = 5 × scale). Glyphs are row-major strings, 5 cols × 7 rows.
@@ -230,10 +230,14 @@ internal sealed class MinimapRaster : IDisposable
                          GlyphDeg   = "01100100101001001100000000000000000", GlyphTilde = "00000000000100010101000100000000000";
     // Midnight Sun map countdowns ("TANK 2.6", "STAND 2.1"): a 2×2 period on the baseline.
     private const string GlyphDot = "00000000000000000000000000110001100";
+    // Barren Courtyard map labels ("STACK 3/5 · 3.1", "ALL 5 · 3/5", "1 · 3.1"): a slash and a 2×2 middle dot (rows 2–3).
+    private const string GlyphSlash = "00001" + "00010" + "00010" + "00100" + "01000" + "01000" + "10000",
+                         GlyphMid   = "00000" + "00000" + "01100" + "01100" + "00000" + "00000" + "00000";
 
     private static string? Glyph(char ch) =>
         ch >= '0' && ch <= '9' ? Glyphs[ch - '0'] : ch == '?' ? GlyphQ : ch == '#' ? GlyphHash : ch == ' ' ? GlyphSpace
         : ch == '+' ? GlyphPlus : ch == '-' ? GlyphMinus : ch == '°' ? GlyphDeg : ch == '~' ? GlyphTilde : ch == '.' ? GlyphDot
+        : ch == '/' ? GlyphSlash : ch == '·' ? GlyphMid
         : ch >= 'A' && ch <= 'Z' ? Letters[ch - 'A'] : ch >= 'a' && ch <= 'z' ? Letters[ch - 'a'] : null;
 
     // Round half up (JS Math.round, as the prototype) — MathF.Round's banker's rounding would make .5 edges alternate.

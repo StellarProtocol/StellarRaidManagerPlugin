@@ -11,7 +11,8 @@ namespace Stellar.RaidManager;
 // YOU, DODGE IN, MOVE AWAY FROM THE TANK, TANK BUSTER ON YOU, OUT OF THE STRIP, STAY IN THE CIRCLE, JUMP AGAIN, ORB n
 // ABSORBED, n ORB(S) STILL UP); the two most important show, in the existing Twilight card look: caption = the mechanic
 // name in the card colour, big headline, third line, timer column (the prototypes' inline "n s" numbers live there).
-// Danger cards keep the red ring at every time. One chime when a new card appears (live only — the replay is silent).
+// Danger cards keep the red ring at every time. One chime when a card appears that was in neither slot
+// for 4 s (Mechanics/CardChime.cs; live only — the replay is silent).
 // Mechanic Replay with Callouts ON (Plugin.MechanicReplay.Callouts.cs): the same cards come from the recording, and every
 // card gets the small yellow "REPLAY · as <name>" tag above it (Banner.Card.cs).
 public sealed partial class Plugin
@@ -22,11 +23,16 @@ public sealed partial class Plugin
     {
         var c = _alertOn ? _mechTracker.MidnightCard(k) : null;
         if (c == null) { _msBanner[k] = null; return null; }
+        // Taken for both slots at once, so the slot polled first does not matter; also with the sound off (no late chime).
+        if (_mechTracker.TakeCardChime() is { } chime && _alertSound)
+        {
+            if (McDiag.Logs) McDiag.Info($"[MechAlert] card chime: {chime}");
+            PlayAlertSound();
+        }
         var b = _msBanner[k];
         if (b == null || b.Occ.Key != c.Key || !ReferenceEquals(b.Action, c.Headline) || !ReferenceEquals(b.Rule, c.Line)
             || !ReferenceEquals(b.Occ.Row, _mechTracker.MsCardRows[k]))
         {
-            bool fresh = b == null || b.Occ.Key != c.Key;
             _msBanner[k] = b = new Banner
             {
                 Occ = new McOccurrence { Key = c.Key, Color = c.Color, Row = _mechTracker.MsCardRows[k] },
@@ -35,7 +41,6 @@ public sealed partial class Plugin
                 CapColor = MechanicCalloutData.SlotColor(c.Color), HasCapColor = true,
             };
             if (McDiag.Logs) McDiag.Info($"[MechAlert] midnight card: \"{b.Caption} | {b.Action} | {b.Rule}\"");
-            if (fresh && _alertSound && !_mechTracker.ReplayOwnsOutput) PlayAlertSound();
         }
         return b;
     }

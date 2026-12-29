@@ -19,6 +19,7 @@ public sealed partial class Plugin
     private readonly ColorRgba[] _mechFill      = new ColorRgba[MechHudSlots];
     private readonly ColorRgba[] _mechTimerCol  = new ColorRgba[MechHudSlots];
     private readonly bool[]      _mechRing      = new bool[MechHudSlots];
+    private readonly int[]       _mechOutline   = new int[MechHudSlots];     // palette slot + 1 of a row ring (Barren Omen flash), 0 = none
     private readonly string[]    _mechTimer     = new string[MechHudSlots];
 
     // label (phased rows add " · <phase word>"), cached on (source label, phase word — itself cached per language)
@@ -33,7 +34,12 @@ public sealed partial class Plugin
     private int  MechNameLines(int i)  { MechHudFrame(); return i < _mechVisible ? _mechNameLines[i] : 0; }
     private float MechSlotFrac(int i)  { MechHudFrame(); return _mechFrac[i]; }
     private ColorRgba? MechSlotFill(int i) { MechHudFrame(); return _mechFill[i]; }
-    private bool MechSlotRing(int i)   { MechHudFrame(); return _mechRing[i]; }
+    // Ring: a row's own Outline slot wins over the red ≤ 3 s ring (McRow.Outline).
+    private ColorRgba? MechSlotRingColor(int i)
+    {
+        MechHudFrame();
+        return _mechOutline[i] > 0 ? MechanicCalloutData.SlotColor(_mechOutline[i] - 1) : _mechRing[i] ? Danger : null;
+    }
     private string MechSlotTimer(int i) { MechHudFrame(); return _mechTimer[i] ?? ""; }
     private ColorRgba? MechSlotTimerColor(int i) { MechHudFrame(); return _mechTimerCol[i]; }
     private string MechSlotLabel(int i) { MechHudFrame(); return _mechLabel[i] ?? ""; }
@@ -64,6 +70,7 @@ public sealed partial class Plugin
         {
             var line = lines[k];
             _mechIsSeq[k] = false;
+            _mechOutline[k] = 0; _mechSeg[k] = -1;
             if (line.Header != null) { MechHeaderState(k, line.Header); continue; }
             var row = line.Row!;
             if (row.Ring is { } seq) { MechSeqState(k, row, seq, barA); continue; }   // step pills (Ring.cs)
@@ -74,6 +81,7 @@ public sealed partial class Plugin
                 // Untimed: full, steady, quieter fill and "—" (mockup §2 state 4).
                 _mechFrac[k] = 1f; _mechFill[k] = mc with { A = barA * 0.6f }; _mechRing[k] = false;
                 _mechTimer[k] = MechNoTimer; _mechTimerCol[k] = c.MenuMuted;
+                MechRowExtras(k, row, barA);
                 continue;
             }
             // List rows: fill stays the mechanic colour and the timer stays normal text at ALL times — the red ring at
@@ -83,8 +91,23 @@ public sealed partial class Plugin
             _mechRing[k] = row.IsHitNow || MechRingDue(shown);
             _mechTimer[k] = row.IsHitNow ? MechNowText : MechSecText(shown);
             _mechTimerCol[k] = c.HudText;
+            MechRowExtras(k, row, barA);
         }
         McPerf.End(McPerf.Hud, perf);
+    }
+
+    // Barren Courtyard rule rows (McRow.Bar / BarColor / Right / Outline): a value fill instead of the time drain, a word in
+    // the timer column, a coloured ring. Every other row keeps the defaults → nothing changes for them.
+    private void MechRowExtras(int k, McRow row, float barA)
+    {
+        if (row.Bar >= 0f)
+        {
+            _mechFrac[k] = MathF.Min(1f, row.Bar);
+            _mechFill[k] = MechanicCalloutData.SlotColor(row.BarColor >= 0 ? row.BarColor : row.Color) with { A = barA };
+        }
+        if (row.Right.Length > 0) { _mechTimer[k] = row.Right; _mechTimerCol[k] = Hud.HudText; }
+        _mechOutline[k] = row.Outline >= 0 ? row.Outline + 1 : 0;
+        MechSegState(k, row);                                  // segmented stack row (Segments.cs)
     }
 
     private void MechHeaderState(int k, string h)

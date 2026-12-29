@@ -62,6 +62,7 @@ internal sealed partial class MechanicCalloutTracker
         ResetRecorderState();
         EnsureEffectPatch();
         McBuffEffectPatch.Active = true;                 // capture PlayEffect ids in any scene while recording
+        McBuffEffectPatch.RecRaw = RecBuffRaw;           // full BuffInfo / BuffEffect dumps (buff_raw, McBuffEffectPatch.Raw.cs)
         AttachWarnRecorder();                            // ground telegraphs + tips in any scene (Recorder.Warn.cs)
 
         var sb = Ev("session");
@@ -82,6 +83,7 @@ internal sealed partial class MechanicCalloutTracker
         _recTickSub?.Dispose(); _recTickSub = null;
         _recVitalsSub?.Dispose(); _recVitalsSub = null;
         DetachWarnRecorder();
+        McBuffEffectPatch.RecRaw = null;
         DetachCombatRecorder();
         var sb = Ev("end"); Kv(sb, "reason", reason); Kv(sb, "events", _recEvents + 1); Emit(sb);
         // The background thread drains, finishes the gzip stream (trailer) and closes. Stop doesn't wait; dispose / unload
@@ -93,6 +95,15 @@ internal sealed partial class MechanicCalloutTracker
         _recClock.Stop();
         McBuffEffectPatch.Active = SceneSupported && Enabled;   // back to the tracker's own gating
         ReleaseWarnPatchIfUnused();                             // uninstall the telegraph hook unless the diag still wants it
+    }
+
+    // buff_raw: one full BuffInfo / BuffEffect dump (body built by McBuffEffectPatch.Raw.cs, game thread, rare + de-duplicated).
+    private void RecBuffRaw(string body)
+    {
+        if (_rec == null) return;
+        var sb = Ev("buff_raw");
+        sb.Append(body);
+        Emit(sb);
     }
 
     // "Mark moment" (button / unbound hotkey): a numbered user_mark event.

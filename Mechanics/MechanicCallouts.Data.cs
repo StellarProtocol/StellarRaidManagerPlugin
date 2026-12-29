@@ -52,7 +52,10 @@ internal static class MechanicCalloutData
     // GreySlot (15): hidden / not-yet-revealed OBJECTS (Moonveil Hidden Bomb unopened footprints + the hidden bomb) —
     // never a player highlight.
     internal const int BaseSlots = 12, BlueSlot = 12, CyanSlot = 13, IceSlot = 14, WaterSlot = CyanSlot, GreySlot = 15,
-                       PurpleSlot = 16;   // = MidnightSun.CPurple (literal there)
+                       PurpleSlot = 16,   // = MidnightSun.CPurple (literal there)
+                       InkSlot = 17, SilverSlot = 18,   // Barren Courtyard black puddle fill / its light rim (= BarrenCourtyard.CInk / CSilver)
+                       SoakSlot = 19, SpentSlot = 20,   // Polar Night black holes (= PolarNight.CSoak / CSpent)
+                       CalmBlueSlot = 21;   // = PolarNight.CBlue
     internal static readonly ColorRgba[] Palette =
     {
         Rgb(0xFACC15), // 0 yellow
@@ -72,6 +75,11 @@ internal static class MechanicCalloutData
         Rgb(0xFFFFFF), // 14 IceSlot                white — Ice only (user, 2026-10-08)
         Rgb(0x9B8AA5), // 15 GreySlot               muted grey — hidden objects (approved Hidden Bomb prototype)
         Rgb(0xC084FC), // 16 PurpleSlot             light purple — Midnight Sun phantoms (approved prototype); never a player highlight
+        Rgb(0x15151A), // 17 InkSlot                near-black — Barren Courtyard BLACK puddle fill (approved prototype); objects only
+        Rgb(0xD4D4D8), // 18 SilverSlot             light grey — the black puddle rim / its dashed carrier circle; objects only
+        Rgb(0x4ADE80), // 19 SoakSlot               light green — black hole with a tank in it (approved Polar Night prototype)
+        Rgb(0x8A8194), // 20 SpentSlot              dim grey — black hole already fired; objects only
+        Rgb(0x38BDF8), // 21 CalmBlueSlot           sky blue — calm on-me card (approved YOU BAIT THIS SWORD); never on the map (= teammates)
     };
 
     // 0xRRGGBB → opaque ColorRgba (explicit floats; avoids depending on FromHex's byte order).
@@ -177,14 +185,9 @@ internal static class MechanicCalloutData
     };
 
     // ── S4 Wasteland Court (s4-wasteland-court) ──────────────────────────────────────────────────────────────
-    // Rules: Void-Mark pairing (884659 effect ids), resolve/penalty, swap orbs, near/far chain, Shadow phase,
-    // energy-orb tracking (884641 with the energy-ball caster check + per-player colour).
-    private static readonly (int Id, CalloutDef Def)[] WastelandCourt =
-    {
-        (884614, new("Wheels", "Fate Wheel · Stack",  7) { Key = KeyMode.PerTarget }),
-        (884615, new("Wheels", "Woe Wheel · Spread",  3) { Key = KeyMode.PerTarget }),
-        (884616, new("Wheels", "Despair Wheel",       2) { Key = KeyMode.PerTarget }),
-    };
+    // Every row is a rule: the approved Barren Courtyard module (Mechanics/Barren, mechanics 1–7; ids from
+    // BarrenCourtyard.BuffIds / Bases). The CN-port Wheels table rows were replaced by its Wheels rule (live OK / FAIL).
+    private static readonly (int Id, CalloutDef Def)[] WastelandCourt = { };
 
     // ── S4 Mirror Judgment (6591-6594) — spec _scratch/s4dungeons/SPEC_mirror_judgment.md ────────────────────
     // EVERY row is a rule (MechanicCalloutTracker.Rules.Mirror*.cs): the countdowns run to the drop/warn, not to the
@@ -327,6 +330,12 @@ internal static class MechanicCalloutData
             map[s].MechanicBuffs.UnionWith(MidnightSun.BuffIds);
             map[s].Monsters.UnionWith(MidnightSun.Bases);
         }
+        // Phase III (Lampsis: Polar Night, Mechanics/Polar): the same. The three scenes share ONE def (Add).
+        map[13031].MechanicBuffs.UnionWith(PolarNight.BuffIds);
+        map[13031].Monsters.UnionWith(PolarNight.Bases);
+        // Barren Courtyard approved mechanics 1–7 (Mechanics/Barren): their rule buffs + entities join the Wasteland def.
+        map[6615].MechanicBuffs.UnionWith(BarrenCourtyard.BuffIds);
+        map[6615].Monsters.UnionWith(BarrenCourtyard.Bases);
         return map;
     }
 }

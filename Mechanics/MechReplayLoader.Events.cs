@@ -114,6 +114,7 @@ internal static partial class MechReplayLoader
         if (!Vec(s, "\"scale\":["u8, out float sx, out _, out float sz) || !(sx > 0f) || !(sz > 0f)) return;
         var w = new ReplayWarn { T = t, Show = show, Type = 255, ScaleX = sx, ScaleZ = sz };
         if (TryLong(s, "\"host\":"u8, out long host)) w.Host = host;
+        if (TryLong(s, "\"cat\":"u8, out long cat)) w.Cat = (int)cat;
         w.DurMs = TryNum(s, "\"dur\":"u8, out double dur) && dur > 0 ? (int)Math.Min(60_000, dur * 1000) : 2000;
         int i = s.IndexOf("\"shape\":["u8);
         if (i >= 0)

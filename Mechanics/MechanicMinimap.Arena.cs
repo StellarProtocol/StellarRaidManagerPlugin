@@ -97,10 +97,13 @@ internal static class MinimapArenas
         return s;
     }
 
-    // ── s4-wasteland-court/arena.ts: centre (−25.05, 129.06, 39.86), 22×22, rotation 0, Y ±18, margin 4, outline rect.
+    // ── s4-wasteland-court/arena.ts: centre (−25.05, 129.06, 39.86) = the boss spawn, view 22×22, rotation 0, Y ±18, margin 4.
+    // Outline = circle r 20 (Barren Courtyard analysis 2026-12-22: 99 % of recorded player positions lie within r 20 of the
+    // boss; the CN port drew a 22×22 rect). Orientation unchanged. Boss-room-only (user 2026-12-22): the window shows only
+    // while the local player is within the r 20 circle + 4 m (HideOutside; GateR, a round gate matching the round arena).
     public static readonly MinimapArenaSpec Wasteland = new MinimapArenaSpec
-    { Key = "wasteland", Cx = -25.05f, Cy = 129.06f, Cz = 39.86f, HalfX = 22f, HalfZ = 22f, Rot = 0, YRange = 18f, Margin = 4f }
-        .Rect(22f, 22f);
+    { Key = "wasteland", Cx = -25.05f, Cy = 129.06f, Cz = 39.86f, HalfX = 22f, HalfZ = 22f, Rot = 0, YRange = 18f, Margin = 4f,
+      HideOutside = true, GateR = BarrenCourtyard.ArenaR + 4f };
 
     // ── s3-giant-tower/arena.ts: centre (−187.5, 89, −385), 28×28, rotation 3 (upstream 1, flipped 180° by user request), Y ±22, margin 4; outline rect + portal
     // ring r20. Upstream draws NO regions in this scene (portals / gravity are dot colours and rows only).
@@ -144,6 +147,7 @@ internal static class MinimapArenas
             Twilight.Bands.Add((MechanicCalloutTracker.TeZoneIn[i], MechanicCalloutTracker.TeZoneOut[i], MechanicCalloutTracker.TeZoneLabel[i]));
         ReefMatrix.Circles.Add(16f); Tina.Circles.Add(16f); Giant.Circles.Add(20f);
         Mirror.Circles.Add(MechanicCalloutTracker.MjArenaR);
+        Wasteland.Circles.Add(BarrenCourtyard.ArenaR);
         Moonveil.Circles.Add(MechanicCalloutTracker.MvRoomR);
     }
 }

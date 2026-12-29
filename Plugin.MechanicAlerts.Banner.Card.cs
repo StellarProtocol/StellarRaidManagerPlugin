@@ -14,8 +14,10 @@ namespace Stellar.RaidManager;
 // size change just shows another branch next refresh — no re-register, saved position safe — and a branch builds lazily
 // the first time it shows, so unused steps cost nothing. The Conditional wraps the WHOLE card (never inside the bubble).
 // Card scale = Banner size × 1.0 (Experiment × 0.75 — its default size is 4, Raid Manager's 1.5): the default 1.5 →
-// 1.5× the mockup's card (caption 15 / action 32 / timer 42 px, 510 px wide) — the old 42 px headline's height, a
-// moderate card, not a screen-wide strip. 6× = 2040 px, still inside the 2400 window.
+// 1.5× the base card (caption 15 / action 32 / timer 42 px, 780 px wide) — the old 42 px headline's height, a
+// moderate card, not a screen-wide strip. Base width 520 (AlertCardW): up to 4.5× (2340 px) fits the 2400 window;
+// 5–6× (2600–3120 px) would be wider than it, so AlertCardWidth clamps the card to the window minus the column padding
+// (2380 px, user-approved 2026-12-22): the text column absorbs it, fonts / paddings / timer column stay at scale.
 //
 // Fixed card width (the text column and the timer column both have fixed widths, the texts Ellipsize), so the bubble
 // never resizes with its text. The per-tick timer sits in its own fixed-width inner bubble, so the card bubble
@@ -29,6 +31,10 @@ public sealed partial class Plugin
     private static readonly float[] AlertSizes = { 1f, 1.5f, 2f, 2.5f, 3f, 3.5f, 4f, 4.5f, 5f, 5.5f, 6f };
     private const float AlertCardScale = 1f;
     private const float AlertCardFillA = 0.82f;
+    // Base card width (design px, × the Banner size). 340 in the mockup; widened to 520 (user 2026-12-22) because the
+    // third "rule" line ("Your mark: White [Black] White · stand in the same orb", ~52 bold 12 px chars ≈ 390 px in
+    // game) was cut with "…". Fonts, paddings, gap and the 74 px timer column are unchanged — only the text column grew.
+    private const float AlertCardW = 520f;
 
     private long _alertFrameTick = -1;
     private readonly Banner?[]   _alertShown    = new Banner?[AlertSlots];
@@ -45,8 +51,15 @@ public sealed partial class Plugin
     // or the Banner size changes). The line keeps its full-size height, so the card never changes height.
     private static readonly float[] AlertActFit = { 1f, 0.85f, 0.7f };
 
+    private const int AlertColPad = 10;      // BuildAlertHudRoot column padding (each side; ColumnElement.Padding is int)
+
+    // Card width at scale f, never wider than the banner window minus the column padding (Banner size 5–6× would be
+    // 2600–3120 px in the 2400 window). The ONE place the clamp lives: AlertCard's MaxWidth and AlertTextW (text column
+    // + shrink-to-fit estimate) both derive from it, so the fit step matches the column actually drawn.
+    private static float AlertCardWidth(float f) => MathF.Min(MathF.Round(AlertCardW * f), BannerW - 2f * AlertColPad);
+
     private static float AlertTextW(float f) =>
-        MathF.Round(340f * f) - 2f * MathF.Round(14f * f) - MathF.Round(14f * f) - MathF.Round(74f * f);
+        AlertCardWidth(f) - 2f * MathF.Round(14f * f) - MathF.Round(14f * f) - MathF.Round(74f * f);
 
     private int AlertFitStep(Banner b)
     {
@@ -134,13 +147,13 @@ public sealed partial class Plugin
             }
         }
         // Hidden no-else Conditionals leave the layout entirely, so the gap only sits between cards actually on screen.
-        return new ColumnElement(items, Gap: 12f) { Padding = 10 };
+        return new ColumnElement(items, Gap: 12f) { Padding = AlertColPad };
     }
 
     private HudElement AlertCard(int i, float f, bool rule, int fit)
     {
         // Timer column 74 (mockup) holds "8.8s" / "88s" / "NOW" at 28 px (a longer localized NOW → AlertNowText).
-        float w = MathF.Round(340f * f), padX = MathF.Round(14f * f), padY = MathF.Round(7f * f);
+        float w = AlertCardWidth(f), padX = MathF.Round(14f * f), padY = MathF.Round(7f * f);
         float gap = MathF.Round(14f * f), tw = MathF.Round(74f * f);
         float textW = AlertTextW(f);
         int capFont = (int)MathF.Round(10f * f), actFont = (int)MathF.Round(21f * f), numFont = (int)MathF.Round(28f * f);

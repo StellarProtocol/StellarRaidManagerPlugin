@@ -217,6 +217,7 @@ internal struct ReplayWarn
     public int T, DurMs;
     public long Show, Host;
     public byte Type, Num, Count;      // Count = Share2.WarningCount ("wcount", 0 = not recorded)
+    public int  Cat;                   // the warning's category id (MsWarn.Cat)
     public bool FixRot, HasPos;
     public float Sector, Circle, Line, ScaleX, ScaleZ, OffX, OffY, OffZ, PX, PY, PZ, Yaw;
 }

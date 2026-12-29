@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Stellar.RaidManager;
 
@@ -16,6 +17,7 @@ namespace Stellar.RaidManager;
 internal sealed partial class MechanicCalloutTracker
 {
     private MidnightSun? _rpMs;
+    private readonly PolarNight _rpPn = new();               // Phase III on the same frame
     private MsReplaySource? _rpMsSrc;
     private ReplayData? _rpMsData;
     private readonly MsFrame _rpMsFrame = new();
@@ -30,21 +32,24 @@ internal sealed partial class MechanicCalloutTracker
     {
         if (!ReferenceEquals(d, _rpMsData) || _rpMs == null || _rpMsSrc == null)
         {
-            _rpMsData = d; _rpMs = new MidnightSun(); _rpMsSrc = new MsReplaySource(d);
+            _rpMsData = d; _rpMs = new MidnightSun(); _rpMsSrc = new MsReplaySource(d); _rpPn.Reset();
         }
         if (!ReplayOwnsOutput)
         {
             ReplayOwnsOutput = true;
             ClearOutput();
+            _cardChime.Reset();
             if (McDiag.Logs) McDiag.Info("[MechMidnight] replay callouts ON (the list / cards follow the recording)");
         }
         ReplayTag = tag;
         var src = _rpMsSrc;
         src.T = t; src.ViewAs = viewAs;
-        if (src.Jumped) { _rpMs.Reset(); _rpRowsReset = true; }
+        if (src.Jumped) { _rpMs.Reset(); _rpPn.Reset(); _rpRowsReset = true; }
         src.Fill(_rpMsFrame);
         _rpMs.Log = McDiag.Logs ? (_rpMsLog ??= s => McDiag.Info($"[MechMidnight] replay {_rpMsFrame.Now / 60000:00}:{_rpMsFrame.Now / 1000 % 60:00} {s}")) : null;
         _rpMs.Tick(_rpMsFrame);
+        _rpPn.Log = _rpMs.Log;
+        _rpPn.Tick(_rpMsFrame);
 
         // Rows: the live pipeline, then frozen at the replay countdowns.
         if (_rpRowsReset) { _rows.Clear(); _rpRowsReset = false; }
@@ -56,15 +61,22 @@ internal sealed partial class MechanicCalloutTracker
             var a = Upsert(r.Key, MsGroup, r.Label, r.Color, r.Order, 0, dur, dur > 0 ? tick - (t - r.Start) : 0);
             a.Detail = r.Detail;
         }
+        foreach (var r in _rpPn.Rows) PnUpsert(r, tick - (t - r.Start));
         Reconcile();
-        foreach (var r in _rpMs.Rows)
+        FreezeRows(_rpMs.Rows, tick, t);
+        FreezeRows(_rpPn.Rows, tick, t);
+        Flatten();
+        PublishMsCards(_rpPn.Cards.Count > 0 ? _rpPn.Cards : _rpMs.Cards, t);
+    }
+
+    private void FreezeRows(List<MsRow> rows, long tick, int t)
+    {
+        foreach (var r in rows)
         {
             if (!_rows.TryGetValue(r.Key, out var row)) continue;
             row.Frozen = true;
             if (row.HasTimer) { row.SnapTick = tick; row.SnapRemain = MathF.Max(0f, (r.End - t) / 1000f); }
         }
-        Flatten();
-        PublishMidnightCards(_rpMs, t);
     }
 
     private Action<string>? _rpMsLog;
@@ -75,16 +87,17 @@ internal sealed partial class MechanicCalloutTracker
     {
         if (!ReplayOwnsOutput) return;
         ReplayOwnsOutput = false; ReplayTag = "";
-        _rpMs?.Reset();
+        _rpMs?.Reset(); _rpPn.Reset();
         _rpMs = null; _rpMsSrc = null; _rpMsData = null;
         ClearOutput();
         ClearMidnightCards();
+        _cardChime.Reset();                                    // back to live: its first card chimes
         if (McDiag.Logs) McDiag.Info("[MechMidnight] replay callouts OFF (back to live)");
     }
 
     // BuildReplayMap (Replay.cs): the replay rules' marks, when they own the output.
     private void ReplayMidnightMap(MinimapView v)
     {
-        if (ReplayOwnsOutput && _rpMs != null) MsMapRegions(v, _rpMs);
+        if (ReplayOwnsOutput && _rpMs != null) { MsMapRegions(v, _rpMs); PnMapRegions(v, _rpPn); }
     }
 }

@@ -41,7 +41,16 @@ internal sealed class McRow
     // resolved at display time so a live language switch applies.
     public float  PhaseSplitSec = -1f;
     public string Phase1 = "", Phase2 = "";
-    public bool  IsPhased     => PhaseSplitSec > 0f && HasTimer;
+    // Barren Courtyard rule rows (MsRow → here, MechanicCalloutTracker.Barren.cs): Bar ≥ 0 = the row's fill fraction instead
+    // of the time drain (boss shield, "in circle n/5") in palette slot BarColor (−1 = the row colour); Right = text in the
+    // timer column instead of the countdown ("Rings 2/4", "OMEN +15"); Outline = a palette-slot ring around the row (the
+    // Omen-arrival flash), −1 = the normal red ≤ 3 s ring. Defaults leave every other row unchanged.
+    public float  Bar = -1f;
+    public int    BarColor = -1, Outline = -1;
+    public string Right = "";
+    // Segmented row (Plugin.MechanicCalloutsHud.Segments.cs): filled cells of its 10-cell line, −1 = a normal row.
+    public int    Seg = -1;
+    public bool  IsPhased    => PhaseSplitSec > 0f && HasTimer;
     public bool  InFirstPhase => IsPhased && ShownRemainSec > PhaseSplitSec;
     public float PhaseRemainSec => InFirstPhase ? ShownRemainSec - PhaseSplitSec : ShownRemainSec;
     public string PhaseText   => McText.F(InFirstPhase ? Phase1 : Phase2, $"{PhaseRemainSec:0.0}");
@@ -150,6 +159,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
         {
             _tick?.Dispose(); _tick = null;
             ClearOutput();
+            _cardChime.Reset();
         }
         McBuffEffectPatch.Active = Recording;   // re-armed by the next poll in a supported scene (or kept for a recording)
     }
@@ -182,7 +192,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
     {
         _names.Clear(); _rows.Clear(); _ents.Clear(); _buffs.Clear(); _firstSeen.Clear(); _keyCache.Clear();
         ResetMonsterIds(); _mkDict = null; _casts.Clear(); _castState.Clear(); _entColor.Clear(); _mapValid = false;
-        ResetWide(); ResetOccurrences(); ResetPinballProbe(); ResetPinballBalls(); ResetExpiry(); ResetRing(); ResetFloor(); ResetCrystals(); ResetAimLines(); ResetSpinFan(); ResetMirror(); ResetMoonveil(); ResetTwilight();
+        ResetWide(); ResetOccurrences(); ResetPinballProbe(); ResetPinballBalls(); ResetExpiry(); ResetRing(); ResetFloor(); ResetCrystals(); ResetAimLines(); ResetSpinFan(); ResetMirror(); ResetMoonveil(); ResetTwilight(); ResetBarren(); _cardChime.Reset();
         ResetWarnDiag(); ResetCarrierMemory(); ResetDevScene();   // developer diagnostics (WarnDiag / Carriers / Readout)
         _raidArena = RaidArena.Kind.Unknown; ClearLocalDanger();
         McBuffEffectPatch.Clear();          // buff uuids are recycled across scenes (Buff-Tracking.md §8)
@@ -209,6 +219,7 @@ internal sealed partial class MechanicCalloutTracker : IDisposable
         var pm = McPerf.Begin();
         _pollSeq++;                              // new poll → EntMgr() re-reads the singleton (FastReflection.cs)
         PollCore();
+        ObserveCardChime();                      // card chime: both card slots, once per finished poll (CardChime.cs)
         McPerf.End(McPerf.Poll, pm);
     }
 

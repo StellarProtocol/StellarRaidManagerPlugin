@@ -72,6 +72,7 @@ internal static partial class MechReplayLoader
     private static void DmgLine(State st, ReadOnlySpan<byte> s, int t)
     {
         if (!TryLong(s, "\"u\":"u8, out long u) || ((u >> 6) & 31) != 10 || !TryLong(s, "\"amt\":"u8, out long amt)) return;
+        HoleHit(st, s, t, u);                                    // Polar.cs
         TryLong(s, "\"abs\":"u8, out long abs);
         byte f = 0;
         if (TryLong(s, "\"heal\":"u8, out long h) && h != 0) f |= ReplayDmg.Heal;

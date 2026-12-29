@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Stellar.RaidManager;
 
-// The REPLAY source of the Midnight Sun rules (spec §7): a loaded recording at time T, "self" = the View-as player. The
+// The REPLAY source of the Midnight Sun (and Polar Night) rules (spec §7): a loaded recording at time T, "self" = the View-as player. The
 // frame clock is the recording's t (ms). Entities = players + the rule config ids alive at T (sampled positions); buffs =
 // the Midnight Sun records covering T (ReplayData.MsBuffs, start = the buff's own create time); warns / casts = those of
 // the last MidnightSun.WarnKeepMs, Seq = their index (monotonic in time). The caller resets the rules on a seek (Jumped).
@@ -12,6 +12,7 @@ internal sealed class MsReplaySource : IMsSource
 {
     private readonly ReplayData _d;
     private readonly Func<long, string> _name;
+    private readonly List<ReplayEnt> _pnDummies = new();   // the recording's Polar Night dummies: black holes (6 sets of 4 per kill), Twin Swords
     public int T;                          // recording time to fill for
     public long ViewAs;                    // 0 = the recorder
     private int _lastT = -1;
@@ -24,14 +25,18 @@ internal sealed class MsReplaySource : IMsSource
         MidnightSun.Boss, MidnightSun.BossB, MidnightSun.BossC, MidnightSun.Vortex, MidnightSun.LcA, MidnightSun.LcB,
         MidnightSun.Domain, MidnightSun.Pillar, MidnightSun.Yellow, MidnightSun.PhK, MidnightSun.PhS, MidnightSun.PhL,
         MidnightSun.PhB, MidnightSun.Orb, MidnightSun.SkyDomain, MidnightSun.Strike, MidnightSun.OrbBoom,
+        PolarNight.Core, PolarNight.CoreB, PolarNight.CoreC, PolarNight.Caster, PolarNight.LightMoon, PolarNight.DarkMoon, PolarNight.DarkLight,   // Phase III (Mechanics/Polar)
     };
     private const int StripFollowMs = 2500;   // a strip caster stays in the frame this long after its cast (hit at 1.7 s)
-    private static readonly HashSet<long> Shows = new(MidnightSun.WarnShows);
+    private static readonly HashSet<long> Shows = RuleShows();
+    private static HashSet<long> RuleShows() { var s = new HashSet<long>(MidnightSun.WarnShows); s.UnionWith(PolarNight.WarnShows); return s; }
 
     public MsReplaySource(ReplayData d)
     {
         _d = d;
         _name = u => _d.Ent(u)?.Name ?? "";
+        foreach (var c in d.MsCasts)
+            if (c.Skill is PolarNight.CHole or PolarNight.CSword && d.Ent(c.Caster) is { } e && !_pnDummies.Contains(e)) _pnDummies.Add(e);
     }
 
     public long SelfUuid => ViewAs != 0 ? ViewAs : _d.Local;
@@ -65,7 +70,7 @@ internal sealed class MsReplaySource : IMsSource
             var w = warns[i];
             if (!Shows.Contains(w.Show)) continue;
             f.Warns.Add(new MsWarn { Seq = i, Show = w.Show, Host = w.Host, Tick = w.T, HasPos = w.HasPos, X = w.PX, Z = w.PZ,
-                                     Yaw = w.Yaw });
+                                     Yaw = w.Yaw, Cat = w.Cat });
         }
         var casts = _d.MsCasts;
         long lastCaster = 0;
@@ -81,7 +86,19 @@ internal sealed class MsReplaySource : IMsSource
                 && c.Caster != lastCaster && _d.Ent(c.Caster) is { } ce)
             { AddEnt(f, ce, MidnightSun.StripCaster); lastCaster = c.Caster; }
         }
+        FillPolar(f, from);
         return true;
+    }
+
+    // Polar Night: the hole / sword dummies alive at T (base 1000 as well → only those with the rule casts), the hole hits, and
+    // the viewed player's recorded HP.
+    private void FillPolar(MsFrame f, int from)
+    {
+        foreach (var h in _pnDummies) AddEnt(f, h, PolarNight.HoleBase);
+        if (_d.Ent(f.Self) is { } me && me.HpAt(T, out long hp, out _, out _)) f.SelfHp = hp;
+        var hits = _d.HoleHits;
+        for (int i = 0; i < hits.Length && hits[i].T <= T; i++)
+            if (hits[i].T >= from) f.Hits.Add(new MsHit { Seq = i, Target = hits[i].Target, Tick = hits[i].T });
     }
 
     private void AddEnt(MsFrame f, ReplayEnt e, int baseId)
@@ -90,7 +107,8 @@ internal sealed class MsReplaySource : IMsSource
         // Dead: players from death / revive; others (Light Constructs) also at a recorded HP ≤ 0 (a construct can reach 0
         // without a death line, despawn or buff removal — recording 195120, 501.0).
         bool dead = e.DeadAt(T, out _) || (!e.IsPlayer && e.HpAt(T, out long hp, out _, out _) && hp <= 0);
-        var m = new MsEnt { Uuid = e.Uuid, Base = baseId, IsPlayer = e.IsPlayer, Yaw = float.NaN, Dead = dead };
+        var m = new MsEnt { Uuid = e.Uuid, Base = baseId, IsPlayer = e.IsPlayer, Yaw = float.NaN, Dead = dead,
+                            Own = e.Own, Tank = e.IsPlayer && PolarNight.IsTankClass(e.ClassAt(T)) };
         if (e.TrySample(T, out float x, out _, out float z, out float yaw)) { m.HasPos = true; m.X = x; m.Z = z; m.Yaw = yaw; }
         f.Ents.Add(m);
     }
