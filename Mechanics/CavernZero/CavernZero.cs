@@ -63,7 +63,9 @@ internal sealed partial class CavernZero
     private const int   ScarMax = 2;                        // the 2nd stack kills
 
     // ── 5 / 6 Attacks in front of the boss ──────────────────────────────────────────────────────────────────────────
-    private const long  FanMs = 1_980, ChopMs = 2_570;
+    private const long  ConeMs = 1_980, ChopMs = 2_570;
+    private const long  ScissorsWarnMs = 1_980;             // the red floor; nobody is hit yet
+    private const long  ScissorsSweepMs = 3_100;            // warn → the two blades have met at the rear gap (hits at + 2.5 to 2.7 s, video 3.0 s)
     private const float ScissorsR = 11.25f, ScissorsHalf = 135f;
     private const float ConeR = 14.5f, ConeHalf = 45f;
     private const float ChopW = 3.2f, ChopL = 24f;          // warn scale here; the raid's Scissor Chop (same id) is 5.76 × 43.2
@@ -169,9 +171,9 @@ internal sealed partial class CavernZero
             {
                 case WLockdown: AddCircle(w); break;
                 case WRing:     StartRing(w); break;
-                case WScissors: StartHit(0, w, FanMs); break;
+                case WScissors: StartHit(0, w, ScissorsSweepMs); break;
                 case WChop:     StartHit(1, w, ChopMs); break;
-                case WCone:     StartHit(2, w, FanMs); break;
+                case WCone:     StartHit(2, w, ConeMs); break;
             }
         }
         _warnSeq = newest;

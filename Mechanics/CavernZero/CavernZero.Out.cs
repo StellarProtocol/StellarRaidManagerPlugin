@@ -17,7 +17,7 @@ internal sealed partial class CavernZero
 
     private readonly Dictionary<string, MsRow> _rowPool = new();
     private readonly MsCard _card = new();
-    private (string Key, long Id, string Head, string Line, long Start, long End, bool Info) _best;
+    private (string Key, long Id, string Head, string Line, long Start, long End, long Hit, bool Info) _best;
     private bool _has;
     private string _upKey = ""; private long _upId;         // the card of the last tick
     private readonly (string Key, long Id)[] _shown = new (string, long)[16];   // cards that had their chime
@@ -42,13 +42,13 @@ internal sealed partial class CavernZero
         Rows.Add(r);
     }
 
-    /// <summary>A card that applies now. id = the start of its mechanic (what "one chime" counts), end = the hit, 0 = no countdown.</summary>
-    private void Offer(string key, long id, string headline, string line, long start, long end, bool info = false)
+    /// <summary>A card that applies now. id = the start of its mechanic (what "one chime" counts), end = the countdown, 0 = none; hit = when it hits, if not at the end.</summary>
+    private void Offer(string key, long id, string headline, string line, long start, long end, long hit = 0, bool info = false)
     {
-        if (_has && (info != _best.Info ? info : Hit(end) >= Hit(_best.End))) return;
-        _best = (key, id, headline, line, start, end, info);
+        if (hit == 0) hit = end == 0 ? long.MaxValue : end;
+        if (_has && (info != _best.Info ? info : hit >= _best.Hit)) return;
+        _best = (key, id, headline, line, start, end, hit, info);
         _has = true;
-        static long Hit(long end) => end == 0 ? long.MaxValue : end;
     }
 
     private void EndOut()

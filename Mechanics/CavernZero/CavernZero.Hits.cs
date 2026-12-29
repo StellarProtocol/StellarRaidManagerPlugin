@@ -2,10 +2,13 @@ using System;
 
 namespace Stellar.RaidManager;
 
-// 5 BIG SCISSORS (warn 339510301: 270°, r 11.25; the quarter behind it is safe) and SCISSOR CHOP (warn 339511901: a box from the
+// 5 BIG SCISSORS (warn 339510301: 270°, r 11.25; the quarter behind it is safe: hits and misses in
+// the recording agree) and SCISSOR CHOP (warn 339511901: a box from the
 // boss forward): shape, row, card only while inside. 6 the FRONT CONE (339510401, 11 times in one kill): the shape only.
 // The boss can still be turning when the warning starts (32° at one cone) and settles within half a second, so the shapes
 // follow its live place and direction and use the warn's only while the boss is not in the frame.
+// The scissors only HIT after their red floor is gone: two blades sweep from the front along both sides to the rear gap. Shape, SAFE,
+// row and card therefore run on to the end of the sweep, with the shape fixed where the floor ended (the blades do not follow the boss).
 internal sealed partial class CavernZero
 {
     private struct Hit { public long Start, End, Host; public float X, Z, Yaw; public bool HasPos; }
@@ -34,7 +37,8 @@ internal sealed partial class CavernZero
     private bool Live(int k, out Hit h)
     {
         ref var x = ref _hits[k];
-        if (_now < x.End && TryEnt(x.Host, out var e) && e.HasPos && !float.IsNaN(e.Yaw)) { x.X = e.X; x.Z = e.Z; x.Yaw = e.Yaw; x.HasPos = true; }
+        bool follow = k != 0 || _now < x.Start + ScissorsWarnMs;
+        if (_now < x.End && follow && TryEnt(x.Host, out var e) && e.HasPos && !float.IsNaN(e.Yaw)) { x.X = e.X; x.Z = e.Z; x.Yaw = e.Yaw; x.HasPos = true; }
         if (float.IsNaN(x.Yaw)) x.HasPos = false;
         h = x;
         return _now < x.End;
@@ -44,8 +48,12 @@ internal sealed partial class CavernZero
     {
         var h = _hits[k];
         if (_now >= h.End) return;
-        Row(key, L(name), CRed, order, h.Start, h.End, "");
-        if (_me && h.HasPos && Inside(k, h)) Offer(key, h.Start, L("rm.mech.cz.move"), L(name), h.Start, h.End);
+        // Scissors: first the floor counts down, then the sweep. Same card and same cast (id), so no second chime; "hits" stays the end of
+        // the floor, which makes a running sweep the most urgent card.
+        bool sweep = k == 0 && _now >= h.Start + ScissorsWarnMs;
+        long hit = k == 0 ? h.Start + ScissorsWarnMs : h.End, start = sweep ? hit : h.Start, end = sweep ? h.End : hit;
+        Row(key, L(sweep ? "rm.mech.cz.n.scissorsSweep" : name), CRed, order, start, end, "");
+        if (_me && h.HasPos && Inside(k, h)) Offer(key, h.Start, L("rm.mech.cz.move"), L(name), start, end, hit);
     }
 
     private bool Inside(int k, in Hit h)
