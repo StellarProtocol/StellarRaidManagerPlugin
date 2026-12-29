@@ -93,6 +93,7 @@ internal sealed partial class PolarNight
     private const long  SwordSolidMs = 4_000;               // last seconds: solid fan, SWORD FAN card (user)
     private const float SwordTurnedDeg = 2f;                // off its spawn direction (the middle) by this = following someone
     private const float AimTolDeg = 15f;                    // yaw vs the nearest player's bearing
+    private const long  AimKeepMs = 500;                    // a sword turns slower than its target runs: still aimed at this long after it last pointed at them
     private const float CoreAreaR = 5f;                     // the raid stands on the core
     private const float BaitR = 34.3f, BaitCircleR = 2.2f;  // bait spot, from the arena centre (prototype)
     private const float RunMarginM = 1f, RunWallM = 0.5f;   // way out: past the fan's edge · inside the wall

@@ -8,7 +8,9 @@ namespace Stellar.RaidManager;
 // the nearest player and freezes at +9.8 s → someone standing BEHIND it (edge side) turns the fan off the raid.
 //   AIM      always the dummy's live yaw, never computed from players (it followed a 10-stack body once).
 //   TARGET   the nearest living player, and only once the sword has turned away from the middle (Tracking) and points at them
-//            within AimTolDeg. Kept from the freeze on: the sword no longer follows.
+//            within AimTolDeg. A target that outruns the turning sword is kept AimKeepMs while it stays the nearest,
+//            if the sword has turned with it: not a player who only walks past a sword that aims at a body (504.1).
+//            Kept from the freeze on: the sword no longer follows.
 //   MIDDLE   the area r CoreAreaR around the arena centre, where the raid stands, touches the fan.
 // Identity: base 1000 is shared with player skill objects → a dummy that cast 10360095 or hosts the warning 1036009501 and is
 // not player-owned. The warning comes ~0.1 s before the cast is seen; the cast's own time replaces it.
@@ -17,8 +19,10 @@ internal sealed partial class PolarNight
     internal sealed class Sword
     {
         public long  Uuid, Cast, Seen, Target;              // Target = the player it aims at, 0 = none
+        public long  AimedAt;                               // last time it pointed at Target within AimTolDeg
         public bool  Sure, HasPos, Present, Tracking, Middle;   // Sure: Cast is the cast's own time
-        public float X, Z, Yaw = float.NaN;
+        public bool  Follows, Lags;                         // it turned since it first pointed at Target; the yaw is behind a kept Target
+        public float X, Z, Yaw = float.NaN, AimYaw;         // AimYaw: when it first pointed at Target
         public long  HitAt => Cast + SwordHitMs;
         public long  FreezeAt => Cast + SwordFreezeMs;
     }
@@ -59,7 +63,7 @@ internal sealed partial class PolarNight
         _swordOnMe = _swordRun = false; _swordTurn = null; _swordMiddle = 0;
         foreach (var c in _f.Casts) if (c.Skill == CSword) SwordSeen(c.Caster, c.Tick, true);
         if (Swords.Count == 0) return;
-        Sword? first = null, bait = null; int live = 0, middle = 0;
+        Sword? next = null, bait = null; int live = 0, middle = 0;
         for (int i = Swords.Count - 1; i >= 0; i--)
         {
             var s = Swords[i];
@@ -70,15 +74,15 @@ internal sealed partial class PolarNight
             if (!SwordLive(s)) continue;
             Aim(s);
             live++; if (s.Middle) middle++;
-            if (first == null || s.Cast < first.Cast) first = s;
+            if (_now < s.HitAt && (next == null || s.Cast < next.Cast)) next = s;   // cast 0.3 s apart: the row runs on to the last hit
             if (!_meUp || s.Target != _self) continue;
             _swordOnMe = true;
             if (!s.Middle) bait = s; else if (_now < s.FreezeAt) _swordTurn = s;
         }
         _swordMiddle = middle;
         if (live == 0) { _runOk = false; return; }
-        if (_now < first!.HitAt)
-            Row("pn:sword", L("rm.mech.pn.n.swords"), middle > 0 ? CRed : CSoak, 403, first.Cast, first.HitAt,
+        if (next != null)
+            Row("pn:sword", L("rm.mech.pn.n.swords"), middle > 0 ? CRed : CSoak, 403, next.Cast, next.HitAt,
                 middle > 0 ? SwordsMiddle(middle) : L("rm.mech.pn.sword.out"));
         SwordCards(bait);
         SwordFans();
@@ -103,9 +107,9 @@ internal sealed partial class PolarNight
         s.Tracking |= MathF.Abs(Wrap(s.Yaw - centre)) > SwordTurnedDeg;
         float wide = d > CoreAreaR ? MathF.Asin(CoreAreaR / d) * 180f / MathF.PI : 180f;
         s.Middle = d - CoreAreaR <= SwordR && MathF.Abs(Wrap(centre - s.Yaw)) <= SwordHalf + wide;
-        if (_now >= s.FreezeAt && s.Target != 0) return;
+        if (_now >= s.FreezeAt && s.Target != 0 && !s.Lags) return;
         long was = s.Target;
-        s.Target = 0;
+        s.Target = 0; s.Lags = false;
         if (!s.Tracking) return;
         float best = float.MaxValue; int ix = -1;
         for (int i = 0; i < _f.Ents.Count; i++)
@@ -117,8 +121,14 @@ internal sealed partial class PolarNight
         }
         if (ix < 0) return;
         var near = _f.Ents[ix];
-        if (MathF.Abs(Wrap(Bearing(s.X, s.Z, near.X, near.Z) - s.Yaw)) > AimTolDeg) return;
-        s.Target = near.Uuid;
+        if (MathF.Abs(Wrap(Bearing(s.X, s.Z, near.X, near.Z) - s.Yaw)) > AimTolDeg)
+        {
+            if (was == near.Uuid && s.Follows && _now - s.AimedAt <= AimKeepMs) { s.Target = was; s.Lags = true; }
+            return;
+        }
+        s.Target = near.Uuid; s.AimedAt = _now;
+        if (was != s.Target) { s.AimYaw = s.Yaw; s.Follows = false; }
+        s.Follows |= MathF.Abs(Wrap(s.Yaw - s.AimYaw)) > SwordTurnedDeg;
         if (Log != null && was != s.Target) Log($"twin sword ({s.X:0},{s.Z:0}) aims at {NameOf(near.Uuid)}, yaw {s.Yaw:0}{(s.Middle ? ", through the middle" : "")}");
     }
 
