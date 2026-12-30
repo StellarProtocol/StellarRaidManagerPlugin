@@ -127,16 +127,29 @@ internal sealed partial class MechanicCalloutTracker
 
     // The local player carries a live danger mark → its "— YOU" card is up (a live bomb on them, Piercing Arrow,
     // Clone Arrow lock): the Cyclone GET IN reminder must not show next to it (Rules.Moonveil.cs MvEndMove).
-    private bool MvLocalMarked()
+    private bool MvLocalMarked() => MvLocalMarkHit() != long.MaxValue;
+
+    // Tick at which the first live danger mark on the local player hits (long.MaxValue = no mark).
+    private long MvLocalMarkHit()
     {
-        long now = Environment.TickCount64, ms = MvBombMs;
-        foreach (var s in _mvBombs) if (s.T0 + ms > now && MjIsLocal(s.Host)) return true;
+        long now = Environment.TickCount64, ms = MvBombMs, first = long.MaxValue;
+        foreach (var s in _mvBombs) if (s.T0 + ms > now && MjIsLocal(s.Host)) first = Math.Min(first, s.T0 + ms);
         foreach (var b in _buffs)
         {
-            if (!MjIsLocal(b.Target)) continue;
-            if (b.BaseId == MvArrowBuff && now < MjBuffTick(b, now) + (long)(MvArrowSec * 1000f)) return true;
-            if (MvCloneLive(b, now)) return true;
+            float sec = b.BaseId == MvArrowBuff ? MvArrowSec : b.BaseId == MvCloneBuff ? MvCloneSec : 0f;
+            if (sec <= 0f || !MjIsLocal(b.Target)) continue;
+            long hit = MjBuffTick(b, now) + (long)(sec * 1000f);
+            if (now < hit) first = Math.Min(first, hit);
         }
+        return first;
+    }
+
+    // Illusion Clones running: the boss's cast (it vanishes then), a clone in the room, or a lock on somebody.
+    private bool MvClonesUp(long now)
+    {
+        foreach (var c in _casts) if (c.SkillId == MvCloneCast && now - c.Tick <= MvCloneCastMs) return true;
+        if (AnyMonster(MvClone)) return true;
+        foreach (var b in _buffs) if (MvCloneLive(b, now)) return true;
         return false;
     }
 

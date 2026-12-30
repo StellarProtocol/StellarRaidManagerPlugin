@@ -18,6 +18,7 @@ internal sealed partial class MechanicCalloutTracker
 {
     private MidnightSun? _rpMs;
     private readonly PolarNight _rpPn = new();               // Phase III on the same frame
+    private readonly CavernZero _rpCz = new();               // Cavern Zero recordings, same frame
     private MsReplaySource? _rpMsSrc;
     private ReplayData? _rpMsData;
     private readonly MsFrame _rpMsFrame = new();
@@ -32,7 +33,7 @@ internal sealed partial class MechanicCalloutTracker
     {
         if (!ReferenceEquals(d, _rpMsData) || _rpMs == null || _rpMsSrc == null)
         {
-            _rpMsData = d; _rpMs = new MidnightSun(); _rpMsSrc = new MsReplaySource(d); _rpPn.Reset();
+            _rpMsData = d; _rpMs = new MidnightSun(); _rpMsSrc = new MsReplaySource(d); _rpPn.Reset(); _rpCz.Reset();
         }
         if (!ReplayOwnsOutput)
         {
@@ -44,12 +45,14 @@ internal sealed partial class MechanicCalloutTracker
         ReplayTag = tag;
         var src = _rpMsSrc;
         src.T = t; src.ViewAs = viewAs;
-        if (src.Jumped) { _rpMs.Reset(); _rpPn.Reset(); _rpRowsReset = true; }
+        if (src.Jumped) { _rpMs.Reset(); _rpPn.Reset(); _rpCz.Reset(); _rpRowsReset = true; }
         src.Fill(_rpMsFrame);
         _rpMs.Log = McDiag.Logs ? (_rpMsLog ??= s => McDiag.Info($"[MechMidnight] replay {_rpMsFrame.Now / 60000:00}:{_rpMsFrame.Now / 1000 % 60:00} {s}")) : null;
         _rpMs.Tick(_rpMsFrame);
         _rpPn.Log = _rpMs.Log;
         _rpPn.Tick(_rpMsFrame);
+        _rpCz.Log = _rpMs.Log;
+        if (d.IsCavern) _rpCz.Tick(_rpMsFrame);
 
         // Rows: the live pipeline, then frozen at the replay countdowns.
         if (_rpRowsReset) { _rows.Clear(); _rpRowsReset = false; }
@@ -62,11 +65,13 @@ internal sealed partial class MechanicCalloutTracker
             a.Detail = r.Detail;
         }
         foreach (var r in _rpPn.Rows) PnUpsert(r, tick - (t - r.Start));
+        foreach (var r in _rpCz.Rows) CzUpsert(r, tick - (t - r.Start));
         Reconcile();
         FreezeRows(_rpMs.Rows, tick, t);
         FreezeRows(_rpPn.Rows, tick, t);
+        FreezeRows(_rpCz.Rows, tick, t);
         Flatten();
-        PublishMsCards(_rpPn.Cards.Count > 0 ? _rpPn.Cards : _rpMs.Cards, t);
+        PublishMsCards(d.IsCavern ? _rpCz.Cards : _rpPn.Cards.Count > 0 ? _rpPn.Cards : _rpMs.Cards, t);
     }
 
     private void FreezeRows(List<MsRow> rows, long tick, int t)
@@ -87,7 +92,7 @@ internal sealed partial class MechanicCalloutTracker
     {
         if (!ReplayOwnsOutput) return;
         ReplayOwnsOutput = false; ReplayTag = "";
-        _rpMs?.Reset(); _rpPn.Reset();
+        _rpMs?.Reset(); _rpPn.Reset(); _rpCz.Reset();
         _rpMs = null; _rpMsSrc = null; _rpMsData = null;
         ClearOutput();
         ClearMidnightCards();

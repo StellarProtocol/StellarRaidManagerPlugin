@@ -28,6 +28,7 @@ internal sealed partial class MechanicCalloutTracker
             case SceneKind.MirrorJudgment: MirrorJudgmentRows(); break;   // Rules.Mirror*.cs
             case SceneKind.Moonveil:       MoonveilRows(); break;         // Rules.Moonveil*.cs
             case SceneKind.Twilight:       TwilightRows(); break;         // Rules.Twilight*.cs
+            case SceneKind.CavernZero:     CavernRows(); break;           // MechanicCalloutTracker.Cavern.cs
         }
     }
 

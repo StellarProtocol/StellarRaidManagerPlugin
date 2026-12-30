@@ -8,7 +8,7 @@ namespace Stellar.RaidManager;
 // size (pre-drawn at that exact size); world-sized circles simply draw smaller. The WINDOW only renders while the local
 // player is inside the boss ROOM
 // (HideOutside gate = the wall + 4 m — the same per-arena opt-in as Mirror Judgment). Mobbing rooms: no map.
-// Layer order (first = bottom): Valor Cyclone "stand here" circle → Hide and Seek need / avoid circles → Iaido strips →
+// Layer order (first = bottom): Valor Cyclone "stand here" circle (last 5 s: hatched red + "OUT n") → Hide and Seek need / avoid circles → Iaido strips →
 // Guitar Rings → bomb circles + Big Circle → gift markers → Illusion Clone lines → prop icons (decoys, then teammates')
 // → the local player's dashed verdict ring → dots (boss red, party sky-blue, you = white arrow). Each shape lives exactly
 // as long as its countdown (fired from its warn start — Rules.Moonveil*.cs). Colours follow the palette rule: shapes on
@@ -26,11 +26,21 @@ internal sealed partial class MechanicCalloutTracker
         _mjPolyUsed = 0;                                   // pooled strip polygons (Minimap.Mirror.cs MjPoly)
         long now = Environment.TickCount64;
 
-        if (_mvCyclone)
+        if (_mvBlast.Hot && _mvBlast.HasPos)
+        {
+            // About to explode: hatched danger disc + the seconds left above the boss (words on the map stay English).
+            var hot = MinimapRegion.Disc(_mvBlast.X, _mvBlast.Z, CycloneBlast.RadiusM, 3);
+            hot.Style = 4;
+            _map.Regions.Add(hot);
+            var t = MinimapRegion.Text(_mvBlast.X - spec.Cx, _mvBlast.Z - spec.Cz, MvOutText[Math.Min(_mvBlast.Secs, MvOutText.Length) - 1]);
+            t.Style = 5; t.ROuter = MvCycloneOutTextM; t.Color = MechanicCalloutData.IceSlot;   // Style 5 = lifted on screen, any map rotation
+            _map.Regions.Add(t);
+        }
+        else if (_mvBlast.Live && _mvBlast.HasPos)
         {
             // NON-danger "stand here": mechanic-colour outline + light fill, never hatched. Style 6 = full-circle outline;
             // the default sector style outlines the apex too, which drew a centre→edge radius line (test 1).
-            var cyc = MinimapRegion.Disc(_mvCycloneX, _mvCycloneZ, MvCycloneR, 9);   // purple (user)
+            var cyc = MinimapRegion.Disc(_mvBlast.X, _mvBlast.Z, CycloneBlast.RadiusM, 9);   // purple (user)
             cyc.Style = 6;
             _map.Regions.Add(cyc);
         }
@@ -46,12 +56,25 @@ internal sealed partial class MechanicCalloutTracker
             _map.Regions.Add(m);
         }
         AddCloneLines(now);
+        AddCycloneExit();
         if (hide) AddPropIcons();
 
         // Boss = red; an Illusion Clone = a small red enemy marker, only while its arrow line is drawn (_mvLineClones).
         AddDots(e => InSpecArena(spec, e), e => e.MonsterId == MvBoss || _mvLineClones.Contains(e.Uuid) ? 3 : -1,
                 smallMonster: e => e.MonsterId == MvClone);
         return true;
+    }
+
+    private static readonly string[] MvOutText = { "OUT 1", "OUT 2", "OUT 3", "OUT 4", "OUT 5" };   // no per-scan formatting
+
+    // GET OUT's nearest way out: green dashed line from the player, only while that card is the one showing.
+    private void AddCycloneExit()
+    {
+        if (MoonveilMoveAct != MvActGetOut || MoonveilMoveName.Length == 0 || !_hasLocalPos) return;
+        var (x, z) = _mvBlast.Exit(_localPos.x, _localPos.z, MvRoomCx, MvRoomCz, MvRoomWalkR);
+        var l = MinimapRegion.Line(_localPos.x, _localPos.z, x, z, 1);
+        l.Style = 1;
+        _map.Regions.Add(l);
     }
 
     // Need = green circle (default disc), avoid = hatched red (Style 4), both r 5 around each matching prop.

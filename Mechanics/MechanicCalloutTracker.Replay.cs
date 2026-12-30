@@ -60,6 +60,7 @@ internal sealed partial class MechanicCalloutTracker
         v.Clear();
         bool te = d.IsTwilight;
         if (te) MinimapArenas.Twilight.Apply(v);
+        else if (d.IsCavern) CzMap(v, _rpCz);              // arena + marks (empty while the callouts are live)
         else
         {
             // Any other scene: a plain 80 m box around where the recording player mostly stood (players + markers only).
@@ -86,6 +87,8 @@ internal sealed partial class MechanicCalloutTracker
         if (te && (d.FindBase(TeBoss, t) ?? d.FindBase(MidnightSun.Boss, t) ?? d.FindBase(MidnightSun.BossB, t) ?? d.FindBase(MidnightSun.BossC, t))
                 is { } boss && boss.TrySample(t, out float bx, out _, out float bz, out _))
             v.Dots.Add(new MinimapDot { X = bx, Z = bz, Slot = 3, Kind = MinimapDotKind.Monster });
+        if (d.IsCavern && d.FindBase(CavernZero.Boss, t) is { } cb && cb.TrySample(t, out float cx, out _, out float cz, out _))
+            v.Dots.Add(new MinimapDot { X = cx, Z = cz, Slot = 3, Kind = MinimapDotKind.Monster });
         foreach (var e in d.Players)
         {
             if (!players || t < e.SpawnT || t >= e.DespawnT || !e.TrySample(t, out float x, out _, out float z, out float yaw)) continue;

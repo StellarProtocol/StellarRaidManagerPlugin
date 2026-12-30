@@ -28,9 +28,9 @@ internal sealed partial class ReplayData
 internal static partial class MechReplayLoader
 {
     private static readonly HashSet<int> MsBuffSet = RuleBuffs();
-    private static HashSet<int> RuleBuffs() { var s = new HashSet<int>(MidnightSun.BuffIds); s.UnionWith(PolarNight.BuffIds); return s; }
+    private static HashSet<int> RuleBuffs() { var s = new HashSet<int>(MidnightSun.BuffIds); s.UnionWith(PolarNight.BuffIds); s.UnionWith(CavernZero.BuffIds); return s; }
     private static readonly HashSet<int> MsCastSet = RuleCasts();
-    private static HashSet<int> RuleCasts() { var s = new HashSet<int>(MidnightSun.CastSkills); s.UnionWith(PolarNight.CastSkills); return s; }
+    private static HashSet<int> RuleCasts() { var s = new HashSet<int>(MidnightSun.CastSkills); s.UnionWith(PolarNight.CastSkills); s.UnionWith(CavernZero.CastSkills); return s; }
 
     private sealed partial class State
     {

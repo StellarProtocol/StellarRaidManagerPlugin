@@ -8,7 +8,7 @@ namespace Stellar.RaidManager;
 // the Midnight Sun records covering T (ReplayData.MsBuffs, start = the buff's own create time); warns / casts = those of
 // the last MidnightSun.WarnKeepMs, Seq = their index (monotonic in time). The caller resets the rules on a seek (Jumped).
 // Pure managed (no game objects) — the offline harness drives it too. ≤ 10 Hz; lists are reused (no per-tick allocation).
-internal sealed class MsReplaySource : IMsSource
+internal sealed partial class MsReplaySource : IMsSource
 {
     private readonly ReplayData _d;
     private readonly Func<long, string> _name;
@@ -65,10 +65,11 @@ internal sealed class MsReplaySource : IMsSource
 
         int from = T - (int)MidnightSun.WarnKeepMs;
         var warns = _d.Warns;
+        var shows = _d.IsCavern ? CavernShows : Shows;
         for (int i = Lower(warns, from); i < warns.Length && warns[i].T <= T; i++)
         {
             var w = warns[i];
-            if (!Shows.Contains(w.Show)) continue;
+            if (!shows.Contains(w.Show)) continue;
             f.Warns.Add(new MsWarn { Seq = i, Show = w.Show, Host = w.Host, Tick = w.T, HasPos = w.HasPos, X = w.PX, Z = w.PZ,
                                      Yaw = w.Yaw, Cat = w.Cat });
         }
@@ -87,6 +88,7 @@ internal sealed class MsReplaySource : IMsSource
             { AddEnt(f, ce, MidnightSun.StripCaster); lastCaster = c.Caster; }
         }
         FillPolar(f, from);
+        if (_d.IsCavern) FillCavern(f);                      // CavernZero/MsReplaySource.Cavern.cs
         return true;
     }
 

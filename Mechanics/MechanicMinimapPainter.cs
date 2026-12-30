@@ -110,6 +110,7 @@ internal sealed partial class MechanicMinimapPainter : IDisposable
     public void Paint(MinimapView v)
     {
         SetProjector(v);
+        _msClipR = v.MsClipR > 0f ? v.MsClipR : MidnightSun.ArenaR;
         _clampR = v.ClampR;                       // Moonveil wall-circle clamp for dots / icons (.Moonveil.cs)
         // The game-map layer is world-anchored (origin) and changes with the art load; the background opacity is baked
         // into the same layer → all three are in the key; so is a live Rune Wheel (emphasised zone bands, .Wheel.cs).

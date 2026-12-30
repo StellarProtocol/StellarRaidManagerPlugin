@@ -140,8 +140,16 @@ internal static class MinimapArenas
       HalfZ = MechanicCalloutTracker.TeViewHalf, Rot = 3, YRange = 8f, Margin = 2f,
       HideOutside = true, GateR = MechanicCalloutTracker.TeArenaR + 4f };
 
+    // ── S4 dungeon Cavern Zero boss room (spec _scratch/s4dungeons/cavernzero/SPEC.md): only the r 20 around (0, 0) where every
+    // mechanic happens; north up like the prototype. The wall is unknown (players were seen out to r 35.6): dots farther out sit
+    // on the edge (ClampR, BuildCavernMap). Shown only on the boss floor (y 323.8; the rest of the dungeon is at y 293).
+    public static readonly MinimapArenaSpec Cavern = new MinimapArenaSpec
+    { Key = "cavern", Cx = 0f, Cy = CavernZero.FloorY, Cz = 0f, HalfX = CavernZero.ViewR, HalfZ = CavernZero.ViewR, Rot = 3, YRange = 12f,
+      Margin = CavernZero.RoomR - CavernZero.ViewR, HideOutside = true, GateR = CavernZero.RoomR };
+
     static MinimapArenas()
     {
+        Cavern.Circles.Add(CavernZero.ViewR);
         Twilight.Circles.Add(MechanicCalloutTracker.TeArenaR);
         for (int i = 0; i < 3; i++)
             Twilight.Bands.Add((MechanicCalloutTracker.TeZoneIn[i], MechanicCalloutTracker.TeZoneOut[i], MechanicCalloutTracker.TeZoneLabel[i]));

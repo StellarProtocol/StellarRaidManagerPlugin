@@ -52,13 +52,15 @@ internal sealed partial class MechanicCalloutTracker
     private void MirrorWarnGate(SceneDef? def)
     {
         var kind = def?.Kind;
-        if (kind == SceneKind.MirrorJudgment || kind == SceneKind.Moonveil || kind == SceneKind.Twilight)
+        if (kind == SceneKind.MirrorJudgment || kind == SceneKind.Moonveil || kind == SceneKind.Twilight || kind == SceneKind.CavernZero)
         {
-            bool mv = kind == SceneKind.Moonveil, te = kind == SceneKind.Twilight;
-            var sink = te ? (_teSink ??= OnTwilightWarn) : mv ? (_mvSink ??= OnMoonveilWarn) : (_mjSink ??= OnMirrorWarn);
-            if (ReferenceEquals(McWarnPatch.Live, sink) && McWarnPatch.Installed) return;
+            bool mv = kind == SceneKind.Moonveil, te = kind == SceneKind.Twilight, cz = kind == SceneKind.CavernZero;
+            var sink = te || cz ? (_teSink ??= OnTwilightWarn) : mv ? (_mvSink ??= OnMoonveilWarn) : (_mjSink ??= OnMirrorWarn);
+            // Cavern Zero shares the raid's sink and buffer (_teWarns), never its show ids → the id list is compared too.
+            var shows = cz ? CzWarnShows : te ? TeWarnShows : mv ? MvWarnShows : MjWarnShows;
+            if (ReferenceEquals(McWarnPatch.Live, sink) && ReferenceEquals(McWarnPatch.LiveShows, shows) && McWarnPatch.Installed) return;
             EnsureWarnPatch();
-            McWarnPatch.LiveShows = te ? TeWarnShows : mv ? MvWarnShows : MjWarnShows;
+            McWarnPatch.LiveShows = shows;
             McWarnPatch.Live = sink;
             // Twilight's Edge also reads tip banners (Rune Wheel start / success, Phantom Ring) — Rules.Twilight.Warns.cs.
             // Moonveil reads the Hidden Bomb tips (start / bomb located / fail) — Rules.Moonveil.HiddenBomb.cs.

@@ -22,6 +22,7 @@ internal sealed partial class MechanicMinimapPainter
 {
     private static readonly ColorRgba MsInk = Rgba(29, 26, 34, 1f);           // #1d1a22 (prototype dark letter ink)
     private const int MsCircleSteps = 48;
+    private float _msClipR = MidnightSun.ArenaR;                              // what MsFlags 2 cuts to (MinimapView.MsClipR)
 
     private void DrawMs(in MinimapRegion reg)
     {
@@ -126,7 +127,7 @@ internal sealed partial class MechanicMinimapPainter
     {
         int n = MsCircleSteps;
         if (_poly.Length < 2 * n) _poly = new float[2 * n];
-        float lim = MidnightSun.ArenaR;
+        float lim = _msClipR;
         for (int i = 0; i < n; i++)
         {
             float a = i * (MathF.PI * 2f / n);
@@ -206,7 +207,7 @@ internal sealed partial class MechanicMinimapPainter
 
     private int MsFanClipPoly(in MinimapRegion reg)
     {
-        const float lim = MidnightSun.ArenaR;
+        float lim = _msClipR;
         int steps = Math.Clamp((int)MathF.Ceiling(reg.EndDeg / 2f), 6, 90), max = 2 * (steps + 1);
         if (_poly.Length < 2 * max) _poly = new float[2 * max];
         if (_near.Length < max) _near = new float[max];

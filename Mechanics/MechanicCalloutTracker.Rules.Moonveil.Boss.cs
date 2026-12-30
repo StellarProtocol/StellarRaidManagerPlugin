@@ -7,7 +7,9 @@ namespace Stellar.RaidManager;
 //   B1 Valor Cyclone (heal check) — boss buff 881950 (30 s): everyone inside r 8.5 (EST) around the boss's LIVE position
 //      takes ticks, standing outside cuts your damage → everyone stays in, healers sustain. Row "Valor Cyclone · heal
 //      check" counting to the buff end; minimap a NON-danger "stand here" circle (Minimap.Moonveil.cs); on-me GET IN +
-//      "Your damage is reduced outside" only while the local player is OUTSIDE (a reminder: row colour, no chime).
+//      "Your damage is reduced outside" only while the local player is OUTSIDE (a reminder: row colour, no chime), until
+//      8 s before the end. The end is an EXPLOSION at the boss's spot: in the last 5 s the circle turns red ("OUT n"), the
+//      row becomes "Valor Cyclone · explosion", and a player inside gets GET OUT + the nearest way out (CycloneBlast.cs).
 //   B2 Iaido Slash ×5 — 5 box warns 334012001 (2.0 s each, ≈2.8 s apart), each a 7 × 42 m strip from the boss's spot AT
 //      that warn along its yaw then. Row "Iaido Slash · n/5" to the next hit; MOVE + "Getting hit lowers the Assist gauge"
 //      inside a live strip; minimap hatched strips.
@@ -43,27 +45,52 @@ internal sealed partial class MechanicCalloutTracker
     }
 
     // ── B1 ───────────────────────────────────────────────────────────────────────────────────────────────────
-    // The cyclone's centre this scan (boss live position), for the minimap; HasCyclone false when the buff is not up.
-    private bool _mvCyclone;
-    private float _mvCycloneX, _mvCycloneZ;
+    // Phase, centre, inside / outside and the GET OUT chime = CycloneBlast (Mechanics/CycloneBlast.cs); this side only feeds it
+    // the scan and turns its answers into the row and the card (circle, "OUT n" and way out: Minimap.Moonveil.cs).
+    private readonly CycloneBlast _mvBlast = new();
 
     private void CycloneRow(long now)
     {
-        _mvCyclone = false;
+        var f = new CycloneBlast.Frame { Now = now };
+        McEnt? boss = null;
         foreach (var b in _buffs)
         {
-            if (b.BaseId != MvCycloneBuff || Ent(b.Target) is not { MonsterId: MvBoss } boss) continue;
-            Upsert(MvKeyCyclone, MvGroup, "Valor Cyclone · heal check", 9, 210, b.Create, b.Dur);
-            if (!boss.HasPos) return;
-            _mvCyclone = true; _mvCycloneX = boss.Pos.x; _mvCycloneZ = boss.Pos.z;
-            if (MjLocalOk && !MjInCircle(_localPos.x, _localPos.z, boss.Pos.x, boss.Pos.z, MvCycloneR))
-            {
-                long end = MjBuffTick(b, now) + b.Dur;
-                if (end - now <= (long)(MvCycloneLateSec * 1000f)) return;   // too late to matter (user)
-                MvOffer("Valor Cyclone · heal check", MvKeyCyclone, end, MvActGetIn, "rm.mech.mv.dmgOutside", 9);
-            }
+            if (b.BaseId != MvCycloneBuff || Ent(b.Target) is not { MonsterId: MvBoss } e) continue;
+            long t = MjBuffTick(b, 0);
+            boss = e; f.Buff = true; f.Create = b.Create; f.Dur = b.Dur;
+            f.End = t > 0 ? t + (b.Dur > 0 ? b.Dur : CycloneBlast.DurMs) : 0;
+            break;
+        }
+        if (!f.Buff && !_mvBlast.Live) return;                               // no cyclone: nothing else to read
+        if (!f.Buff) { boss = FindBoss(); f.Clones = MvClonesUp(now); f.Over = MvWipedOrLeft(); }
+        if (boss != null)
+        {
+            f.Boss = true; f.BossDead = BcBossHpZero(boss);
+            // A vanished boss may be parked anywhere: only a spot in the room moves the circle.
+            f.HasPos = boss.HasPos && MinimapArenas.Moonveil.InGate(boss.Pos.x, boss.Pos.y, boss.Pos.z);
+            f.X = boss.Pos.x; f.Z = boss.Pos.z;
+        }
+        _mvBlast.Observe(f);
+        if (!_mvBlast.Live) return;
+        if (_mvBlast.Hot)
+        {
+            // Same row key: the row stays where it is and restarts as a 5 s countdown to the blast.
+            Upsert(MvKeyCyclone, MvGroup, "Valor Cyclone · explosion", 3, 210, 0, CycloneBlast.LeadMs, _mvBlast.End - CycloneBlast.LeadMs);
+            if (MjLocalOk && _mvBlast.GetOut(_localPos.x, _localPos.z))
+                MvOffer("Valor Cyclone · explosion", MvKeyCyclone, _mvBlast.End, MvActGetOut, "rm.mech.mv.explodes");
             return;
         }
+        Upsert(MvKeyCyclone, MvGroup, "Valor Cyclone · heal check", 9, 210, _mvBlast.Create, _mvBlast.Dur);
+        if (MjLocalOk && _mvBlast.GetIn(_localPos.x, _localPos.z))
+            MvOffer("Valor Cyclone · heal check", MvKeyCyclone, _mvBlast.End, MvActGetIn, "rm.mech.mv.dmgOutside", 9);
+    }
+
+    // The fight around a cyclone whose buff is gone is over: nobody alive here, or the local player is out of the boss room.
+    private bool MvWipedOrLeft()
+    {
+        if (_hasLocalPos && !MinimapArenas.Moonveil.InGate(_localPos.x, _localPos.y, _localPos.z)) return true;
+        foreach (var e in _ents.Values) if (e.IsPlayer && !e.IsDead) return false;
+        return true;
     }
 
     // ── Step feeds (each warn processed once) ───────────────────────────────────────────────────────────────

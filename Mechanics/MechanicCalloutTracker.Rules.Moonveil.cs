@@ -28,6 +28,7 @@ internal sealed partial class MechanicCalloutTracker
     // (−54.76, −578.71), walked r 27.0 / max 27.58). Replaces the 22 m fight circle and the test-1 geometry square.
     internal const float MvRoomCx = -54.8f, MvRoomCz = -578.7f;    // wall centre
     internal const float MvRoomR = 27.5f;                          // wall = walked radius 27.0 + ≈0.5 m body (outline + clamp)
+    private const float MvRoomWalkR = 27f;                         // the walked radius itself: a way out must end inside it
     internal const float MvViewHalf = 29.5f;                       // view half-extent: wall + 2 m margin
 
     // ── Mobbing ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -42,8 +43,10 @@ internal sealed partial class MechanicCalloutTracker
     private const long  MvSonicWaveMs = 6000;              // marks created this long after the last = a new attack
 
     // ── Boss ─────────────────────────────────────────────────────────────────────────────────────────────────
-    private const float MvCycloneR = 8.5f;                 // EST Valor Cyclone radius (max hit distance seen 8.3 m)
-    private const float MvCycloneLateSec = 3.0f;           // user-reviewed 2026-11-30: too late to matter — no GET IN in its last 3 s
+    // B1 Valor Cyclone: radius, 5 s blast lead, 8 s GET IN cut-off, way-out margin = Mechanics/CycloneBlast.cs (the harness
+    // compiles that file alone).
+    private const float MvCycloneOutTextM = 5f;            // "OUT n" this far above the centre on the map (display only)
+    private const long  MvCloneCastMs = 8000;              // Illusion Clones cast this recent = clones up (cast → first locks ≈ 3.5 s)
     private const float MvIaidoSec = 2.0f;                 // warn 334012001 dur 2.0 s → each slash
     private const float MvIaidoWidthM = 7f;                // box 7 × 42 m from the boss (recorder 1×6 × the ×7 parent —
     private const float MvIaidoLenM = 42f;                 //   the visible decal, as for the Mirror Judgment boxes)
@@ -75,6 +78,7 @@ internal sealed partial class MechanicCalloutTracker
                       MvCloneBuff = 881951, MvHideBuff = 881910, MvPropBuff0 = 881900, MvSilverBuff = 881961,
                       MvGuardianBuff = 881962;
     private const int MvBoss = 33420, MvClone = 33412, MvDecoy0 = 33406;
+    private const int MvCloneCast = 3340124;               // Illusion Clones, cast by the boss (it vanishes with it)
 
     // Row keys (constant strings — no per-scan formatting). Buff-backed keys start with the buff id (see header).
     internal const string MvKeyDrop = "833048:mv", MvKeySonic = "833036:mv", MvKeyArrow = "881919:mv",
@@ -106,18 +110,23 @@ internal sealed partial class MechanicCalloutTracker
         MvEndMove();
     }
 
-    // ── On-me MOVE / GET IN / JUMP (polled by Plugin.MechanicAlerts.Moonveil.cs) ────────────────────────────
+    // ── On-me MOVE / GET IN / JUMP / GET OUT (polled by Plugin.MechanicAlerts.Moonveil.cs) ────────────────────────────
     // Every scan the rules OFFER what the local player should do now; the soonest-firing offer wins (GET IN's 30 s
-    // Cyclone end therefore loses to any real danger, like the Mirror MOVE model).
-    internal const int MvActMove = 0, MvActGetIn = 1, MvActJump = 2;
+    // Cyclone end therefore loses to any real danger, like the Mirror MOVE model). GET OUT (the Cyclone's blast) is a real
+    // danger like MOVE: never suppressed the way GET IN is.
+    internal const int MvActMove = 0, MvActGetIn = 1, MvActJump = 2, MvActGetOut = 3;
     /// <summary>English mechanic name of the current on-me action ("" = none).</summary>
     public string MoonveilMoveName { get; private set; } = "";
-    /// <summary>MvActMove / MvActGetIn / MvActJump.</summary>
+    /// <summary>MvActMove / MvActGetIn / MvActJump / MvActGetOut.</summary>
     public int    MoonveilMoveAct { get; private set; }
     /// <summary>Catalog key of the small detail caption ("" = the mechanic name instead).</summary>
     public string MoonveilMoveDetail { get; private set; } = "";
     /// <summary>Palette slot of the card (red danger; the Cyclone reminder uses its own row colour).</summary>
     public int    MoonveilMoveColor { get; private set; }
+    /// <summary>GET OUT is up and the blast hits before the mark on the local player: that mark's "— YOU" card waits its turn.</summary>
+    public bool   MoonveilMarkWaits { get; private set; }
+    /// <summary>The GET OUT card came up: chime? (once per cyclone, CycloneBlast).</summary>
+    public bool   TakeCycloneChime() => _mvBlast.TakeChime();
     /// <summary>The mechanic's live row (countdown on the card) or null.</summary>
     public McRow? MoonveilMoveRow => _mvMoveKey.Length > 0 && _rows.TryGetValue(_mvMoveKey, out var r) ? r : null;
 
@@ -142,6 +151,14 @@ internal sealed partial class MechanicCalloutTracker
         // ...nor shows next to a danger "— YOU" card (Bomb / Piercing Arrow / Clone Arrow on the local player).
         // GET IN is also hidden while ANY Moonveil danger mechanic is live (user, test 2: GET IN next to an Iaido series).
         if (_mvOfferAct == MvActGetIn && (MvLocalMarked() || MvAnyDangerLive())) { _mvOfferName = ""; _mvOfferKey = ""; }
+        // GET OUT and a mark on the local player (Bomb / Piercing Arrow / Clone Arrow): one card, whichever hits first.
+        MoonveilMarkWaits = false;
+        if (_mvOfferName.Length > 0 && _mvOfferAct == MvActGetOut)
+        {
+            long mark = MvLocalMarkHit();
+            if (mark < _mvOfferFire) { _mvOfferName = ""; _mvOfferKey = ""; }
+            else MoonveilMarkWaits = mark != long.MaxValue;
+        }
         if (McDiag.Logs && _mvOfferName != MoonveilMoveName)
             McDiag.Info($"[MechMoonveil] {MjClock()} on-me {(_mvOfferName.Length == 0 ? "clear" : $"act={_mvOfferAct} {_mvOfferName}")}" +
                         (_hasLocalPos ? $" local=({MjF1(_localPos.x)},{MjF1(_localPos.z)})" : ""));
@@ -151,7 +168,8 @@ internal sealed partial class MechanicCalloutTracker
 
     private void ClearMoonveilOutput()
     {
-        MoonveilMoveName = ""; MoonveilMoveAct = 0; MoonveilMoveDetail = ""; _mvMoveKey = "";
+        MoonveilMoveName = ""; MoonveilMoveAct = 0; MoonveilMoveDetail = ""; _mvMoveKey = ""; MoonveilMarkWaits = false;
+        _mvBlast.Reset();
         ClearHideSeekState();
     }
 

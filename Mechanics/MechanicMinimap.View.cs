@@ -31,6 +31,8 @@ internal sealed class MinimapView
     // > 0: dots and Icon regions farther than this (world m) from the origin are drawn ON this circle instead (Moonveil
     // boss-room wall — "anything outside clamps to the edge"); 0 = no clamp (every other arena).
     public float ClampR;
+    // Radius the clipped Ms shapes are cut to around (0, 0); 0 = the Twilight's Edge platform (r 34.7). Cavern Zero: its r 20 view.
+    public float MsClipR;
     // Twilight's Edge Rune Wheel overlay (MechanicMinimapPainter.Wheel.cs) — the tracker's live wheel state while a wheel
     // runs, else null. Read by reference at paint time (main thread), nothing copied per scan.
     public TeWheelView? Wheel;
@@ -42,7 +44,7 @@ internal sealed class MinimapView
     public void Clear()
     {
         Lines.Clear(); Circles.Clear(); Squares.Clear(); Bands.Clear(); Regions.Clear(); Dots.Clear(); Markers.Clear();
-        RotationQuarters = 0; LayoutKey = ""; OriginX = OriginZ = 0f; ClampR = 0f; Wheel = null;
+        RotationQuarters = 0; LayoutKey = ""; OriginX = OriginZ = 0f; ClampR = MsClipR = 0f; Wheel = null;
         StaticRegions.Clear(); StaticKey = "";
     }
 }

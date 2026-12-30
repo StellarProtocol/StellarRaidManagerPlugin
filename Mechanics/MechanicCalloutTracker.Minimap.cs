@@ -64,6 +64,7 @@ internal sealed partial class MechanicCalloutTracker
             case SceneKind.MirrorJudgment: if (!BuildMirrorMap()) return; break;
             case SceneKind.Moonveil:       if (!BuildMoonveilMap()) return; break;   // Minimap.Moonveil.cs
             case SceneKind.Twilight:       if (!BuildTwilightMap()) return; break;   // Minimap.Twilight.cs
+            case SceneKind.CavernZero:     if (!BuildCavernMap()) return; break;     // MechanicCalloutTracker.Cavern.cs
             default: return;                     // no minimap for this scene yet
         }
         if (MapEnabled) ReadMarkers();         // party markers (Markers.cs) — only while the map is on
